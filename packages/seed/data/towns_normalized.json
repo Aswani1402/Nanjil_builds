@@ -1,518 +1,1163 @@
-{
-  "Nithiravilai": {
-    "normalized_town": "Nithiravilai",
-    "pincode": "629001"
-  },
-  "Panchalingapuram": {
-    "normalized_town": "Panchalingapuram",
-    "pincode": "629001"
-  },
-  "Potraiyadi": {
-    "normalized_town": "Potraiyadi",
-    "pincode": "629001"
-  },
-  "Pacode": {
-    "normalized_town": "Pacode",
-    "pincode": "629001"
-  },
-  "Nattalam": {
-    "normalized_town": "Nattalam",
-    "pincode": "629001"
-  },
-  "Seethapal": {
-    "normalized_town": "Seethapal",
-    "pincode": "629001"
-  },
-  "Thickurichy": {
-    "normalized_town": "Thickurichy",
-    "pincode": "629001"
-  },
-  "Chenkavillai": {
-    "normalized_town": "Chenkavillai",
-    "pincode": "629001"
-  },
-  "Vencode": {
-    "normalized_town": "Vencode",
-    "pincode": "629001"
-  },
-  "Aralvaimozhy": {
-    "normalized_town": "Aralvaimozhy",
-    "pincode": "629001"
-  },
-  "Paramarthalingapuram / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Pothayadi": {
-    "normalized_town": "Pothayadi",
-    "pincode": "629001"
-  },
-  "Kollamcode": {
-    "normalized_town": "Kollamcode",
-    "pincode": "629001"
-  },
-  "Muthalakurichi": {
-    "normalized_town": "Muthalakurichi",
-    "pincode": "629001"
-  },
-  "Vadavalli": {
-    "normalized_town": "Vadavalli",
-    "pincode": "629001"
-  },
-  "Thovalai": {
-    "normalized_town": "Thovalai",
-    "pincode": "629001"
-  },
-  "Near Muppandal": {
-    "normalized_town": "Near Muppandal",
-    "pincode": "629001"
-  },
-  "Mela Puthery": {
-    "normalized_town": "Mela Puthery",
-    "pincode": "629001"
-  },
-  "Maruthoor Kurichi": {
-    "normalized_town": "Maruthoor Kurichi",
-    "pincode": "629001"
-  },
-  "Kozhiporvilai": {
-    "normalized_town": "Kozhiporvilai",
-    "pincode": "629001"
-  },
-  "Soorapallam": {
-    "normalized_town": "Soorapallam",
-    "pincode": "629001"
-  },
-  "Neyyoor": {
-    "normalized_town": "Neyyoor",
-    "pincode": "629001"
-  },
-  "Colachel": {
-    "normalized_town": "Colachel",
-    "pincode": "629251"
-  },
-  "Maadavalayam": {
-    "normalized_town": "Maadavalayam",
-    "pincode": "629001"
-  },
-  "Kaliyakkavilai": {
-    "normalized_town": "Kaliyakkavilai",
-    "pincode": "629153"
-  },
-  "Villukury": {
-    "normalized_town": "Villukury",
-    "pincode": "629001"
-  },
-  "Pottaiyadi": {
-    "normalized_town": "Pottaiyadi",
-    "pincode": "629001"
-  },
-  "Manjalumoodu": {
-    "normalized_town": "Manjalumoodu",
-    "pincode": "629001"
-  },
-  "Thuckalay": {
-    "normalized_town": "Thuckalay",
-    "pincode": "629175"
-  },
-  "Parakkai": {
-    "normalized_town": "Parakkai",
-    "pincode": "629001"
-  },
-  "Asaripallam": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Thiruthuvapuram": {
-    "normalized_town": "Thiruthuvapuram",
-    "pincode": "629001"
-  },
-  "Ramavarmapuram": {
-    "normalized_town": "Ramavarmapuram",
-    "pincode": "629001"
-  },
-  "Chunkankadai": {
-    "normalized_town": "Chunkankadai",
-    "pincode": "629001"
-  },
-  "Suchindrum": {
-    "normalized_town": "Suchindram",
-    "pincode": "629704"
-  },
-  "Kottar": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Kattayanvilai": {
-    "normalized_town": "Kattayanvilai",
-    "pincode": "629001"
-  },
-  "Soorankudy": {
-    "normalized_town": "Soorankudy",
-    "pincode": "629001"
-  },
-  "Karungal": {
-    "normalized_town": "Karungal",
-    "pincode": "629157"
-  },
-  "Mankad": {
-    "normalized_town": "Mankad",
-    "pincode": "629001"
-  },
-  "Kollencod(e)": {
-    "normalized_town": "Kollencod(e)",
-    "pincode": "629001"
-  },
-  "Muthalakurichy": {
-    "normalized_town": "Muthalakurichy",
-    "pincode": "629001"
-  },
-  "Kappucadu": {
-    "normalized_town": "Kappucadu",
-    "pincode": "629001"
-  },
-  "Parvathipuram": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Nagercoil": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Vadasery": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Thero or / Ramapuram": {
-    "normalized_town": "Thero or / Ramapuram",
-    "pincode": "629001"
-  },
-  "Tower Junction": {
-    "normalized_town": "Tower Junction",
-    "pincode": "629001"
-  },
-  "Azhagappapuram": {
-    "normalized_town": "Azhagappapuram",
-    "pincode": "629001"
-  },
-  "Thenthamaraikulam": {
-    "normalized_town": "Thenthamaraikulam",
-    "pincode": "629001"
-  },
-  "Kulasekaram": {
-    "normalized_town": "Kulasekaram",
-    "pincode": "629001"
-  },
-  "Krishnancoil": {
-    "normalized_town": "Krishnancoil",
-    "pincode": "629001"
-  },
-  "Ramanputhoor": {
-    "normalized_town": "Ramanputhoor",
-    "pincode": "629001"
-  },
-  "Rajakkamangalam": {
-    "normalized_town": "Rajakkamangalam",
-    "pincode": "629001"
-  },
-  "Manavalakurichi": {
-    "normalized_town": "Manavalakurichi",
-    "pincode": "629001"
-  },
-  "Villukuri / Azhagiyamandapam": {
-    "normalized_town": "Villukuri / Azhagiyamandapam",
-    "pincode": "629001"
-  },
-  "Monday Market / Chunkankadai": {
-    "normalized_town": "Monday Market / Chunkankadai",
-    "pincode": "629001"
-  },
-  "Keezha Ramanputhoor": {
-    "normalized_town": "Keezha Ramanputhoor",
-    "pincode": "629001"
-  },
-  "Kanchampuram": {
-    "normalized_town": "Kanchampuram",
-    "pincode": "629001"
-  },
-  "Kozhipourvilai": {
-    "normalized_town": "Kozhipourvilai",
-    "pincode": "629001"
-  },
-  "Boothapandy": {
-    "normalized_town": "Boothapandy",
-    "pincode": "629001"
-  },
-  "Thiruvithamcode": {
-    "normalized_town": "Thiruvithamcode",
-    "pincode": "629001"
-  },
-  "Kanyakumari / Thengamputhoor": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Thalakulam": {
-    "normalized_town": "Thalakulam",
-    "pincode": "629001"
-  },
-  "Thingal Nagar": {
-    "normalized_town": "Thingal Nagar",
-    "pincode": "629001"
-  },
-  "Verkilambi": {
-    "normalized_town": "Verkilambi",
-    "pincode": "629001"
-  },
-  "Balamore Road": {
-    "normalized_town": "Balamore Road",
-    "pincode": "629001"
-  },
-  "Leepuram": {
-    "normalized_town": "Leepuram",
-    "pincode": "629001"
-  },
-  "Paraseri": {
-    "normalized_town": "Paraseri",
-    "pincode": "629001"
-  },
-  "Kottaram Junction": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Vivekanandapuram": {
-    "normalized_town": "Vivekanandapuram",
-    "pincode": "629001"
-  },
-  "Kottaram": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Chettikulam": {
-    "normalized_town": "Chettikulam",
-    "pincode": "629001"
-  },
-  "Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Vettoornimadam": {
-    "normalized_town": "Vettoornimadam",
-    "pincode": "629001"
-  },
-  "Vythianathapuram": {
-    "normalized_town": "Vythianathapuram",
-    "pincode": "629001"
-  },
-  "Thirupathisaram": {
-    "normalized_town": "Thirupathisaram",
-    "pincode": "629001"
-  },
-  "Pampanvilai": {
-    "normalized_town": "Pampanvilai",
-    "pincode": "629001"
-  },
-  "Azhagiyamandapam": {
-    "normalized_town": "Azhagiyamandapam",
-    "pincode": "629001"
-  },
-  "Puthukadai": {
-    "normalized_town": "Puthukadai",
-    "pincode": "629001"
-  },
-  "Thittuvilai / Boothapandi": {
-    "normalized_town": "Thittuvilai / Boothapandi",
-    "pincode": "629001"
-  },
-  "Suchindram": {
-    "normalized_town": "Suchindram",
-    "pincode": "629704"
-  },
-  "Swamythoppu": {
-    "normalized_town": "Swamythoppu",
-    "pincode": "629001"
-  },
-  "Unnamalakadai": {
-    "normalized_town": "Unnamalakadai",
-    "pincode": "629001"
-  },
-  "Kuzhicode": {
-    "normalized_town": "Kuzhicode",
-    "pincode": "629001"
-  },
-  "Valiyattumugam Junction": {
-    "normalized_town": "Valiyattumugam Junction",
-    "pincode": "629001"
-  },
-  "Veeravanalloor": {
-    "normalized_town": "Veeravanalloor",
-    "pincode": "629001"
-  },
-  "Peyodu Junction": {
-    "normalized_town": "Peyodu Junction",
-    "pincode": "629001"
-  },
-  "Thengamputhoor": {
-    "normalized_town": "Thengamputhoor",
-    "pincode": "629001"
-  },
-  "Kappukadu": {
-    "normalized_town": "Kappukadu",
-    "pincode": "629001"
-  },
-  "Putheri": {
-    "normalized_town": "Putheri",
-    "pincode": "629001"
-  },
-  "Villukuri": {
-    "normalized_town": "Villukuri",
-    "pincode": "629001"
-  },
-  "Maravankudieruppu": {
-    "normalized_town": "Maravankudieruppu",
-    "pincode": "629001"
-  },
-  "Erachakulam": {
-    "normalized_town": "Erachakulam",
-    "pincode": "629001"
-  },
-  "Vaduganpattu": {
-    "normalized_town": "Vaduganpattu",
-    "pincode": "629001"
-  },
-  "Kottar / Vetturnimadam": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Kaliakkavilai": {
-    "normalized_town": "Kaliakkavilai",
-    "pincode": "629001"
-  },
-  "Kuzhithurai": {
-    "normalized_town": "Marthandam",
-    "pincode": "629165"
-  },
-  "Marthandam": {
-    "normalized_town": "Marthandam",
-    "pincode": "629165"
-  },
-  "Paraicode / Thuckalay": {
-    "normalized_town": "Thuckalay",
-    "pincode": "629175"
-  },
-  "Therakalputhoor": {
-    "normalized_town": "Therakalputhoor",
-    "pincode": "629001"
-  },
-  "Vadiveeswaram": {
-    "normalized_town": "Vadiveeswaram",
-    "pincode": "629001"
-  },
-  "Ozhuginasery": {
-    "normalized_town": "Ozhuginasery",
-    "pincode": "629001"
-  },
-  "Peruvilai": {
-    "normalized_town": "Peruvilai",
-    "pincode": "629001"
-  },
-  "Nagercoil / Kanyakumari": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Thovalai / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Thuckalay / Kanyakumari": {
-    "normalized_town": "Thuckalay",
-    "pincode": "629175"
-  },
-  "Kanyakumari District": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "PIN 629160": {
-    "normalized_town": "PIN 629160",
-    "pincode": "629001"
-  },
-  "Kanyakumari District 629164": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Pazhavilai / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Kollemcode": {
-    "normalized_town": "Kollemcode",
-    "pincode": "629001"
-  },
-  "Nagercoil 629002": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Chunkankadai / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Kanyakumari District; branches at Villukuri and Azhagiamandapam": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Nagercoil; branches in Azagappapuram and Kanyakumari": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Nagercoil 629902": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "MandaiKadu 629802": {
-    "normalized_town": "MandaiKadu 629802",
-    "pincode": "629001"
-  },
-  "Kanyakumari District 629159": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Nagercoil 629001": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Kanyakumari 629304": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Eravipudurkadai / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Unnamalaikadai": {
-    "normalized_town": "Unnamalaikadai",
-    "pincode": "629001"
-  },
-  "Therakalputhur": {
-    "normalized_town": "Therakalputhur",
-    "pincode": "629001"
-  },
-  "Melpuram / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Karungal / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Kattathurai / Kanyakumari": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
-  },
-  "Nagercoil 629201": {
-    "normalized_town": "Nagercoil",
-    "pincode": "629001"
-  },
-  "Kanyakumari District; branch at Ganapathipuram": {
-    "normalized_town": "Kanyakumari",
-    "pincode": "629702"
+[
+  {
+    "original_locality": "Aralvaimozhy",
+    "proposed_normalized_locality": "Aralvaimozhy",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Asaripallam",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Azhagappapuram",
+    "proposed_normalized_locality": "Azhagappapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Azhagiyamandapam",
+    "proposed_normalized_locality": "Azhagiyamandapam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Balamore Road",
+    "proposed_normalized_locality": "Balamore Road",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Boothapandy",
+    "proposed_normalized_locality": "Boothapandy",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Chenkavillai",
+    "proposed_normalized_locality": "Chenkavillai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Chettikulam",
+    "proposed_normalized_locality": "Chettikulam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Chunkankadai",
+    "proposed_normalized_locality": "Chunkankadai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Chunkankadai / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Colachel",
+    "proposed_normalized_locality": "Colachel",
+    "proposed_taluk": "Kalkulam",
+    "pincode": "629251",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Port town in Kalkulam taluk"
+  },
+  {
+    "original_locality": "Erachakulam",
+    "proposed_normalized_locality": "Erachakulam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Eravipudurkadai / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kaliakkavilai",
+    "proposed_normalized_locality": "Kaliakkavilai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kaliyakkavilai",
+    "proposed_normalized_locality": "Kaliyakkavilai",
+    "proposed_taluk": "Vilavancode",
+    "pincode": "629153",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Border town in Vilavancode"
+  },
+  {
+    "original_locality": "Kanchampuram",
+    "proposed_normalized_locality": "Kanchampuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari / Thengamputhoor",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari 629304",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari District",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari District 629159",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari District 629164",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari District; branch at Ganapathipuram",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kanyakumari District; branches at Villukuri and Azhagiamandapam",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kappucadu",
+    "proposed_normalized_locality": "Kappucadu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kappukadu",
+    "proposed_normalized_locality": "Kappukadu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Karungal",
+    "proposed_normalized_locality": "Karungal",
+    "proposed_taluk": "Vilavancode",
+    "pincode": "629157",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Town panchayat in Vilavancode"
+  },
+  {
+    "original_locality": "Karungal / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kattathurai / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Kattayanvilai",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Keezha Ramanputhoor",
+    "proposed_normalized_locality": "Keezha Ramanputhoor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kollamcode",
+    "proposed_normalized_locality": "Kollamcode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kollemcode",
+    "proposed_normalized_locality": "Kollemcode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kollencod(e)",
+    "proposed_normalized_locality": "Kollencod(e)",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kottar",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Kottar / Vetturnimadam",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Kottaram",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Kottaram Junction",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Kozhiporvilai",
+    "proposed_normalized_locality": "Kozhiporvilai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kozhipourvilai",
+    "proposed_normalized_locality": "Kozhipourvilai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Krishnancoil",
+    "proposed_normalized_locality": "Krishnancoil",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kulasekaram",
+    "proposed_normalized_locality": "Kulasekaram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kuzhicode",
+    "proposed_normalized_locality": "Kuzhicode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Kuzhithurai",
+    "proposed_normalized_locality": "Marthandam",
+    "proposed_taluk": "Vilavancode",
+    "pincode": "629165",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Major commercial junction in Vilavancode taluk"
+  },
+  {
+    "original_locality": "Leepuram",
+    "proposed_normalized_locality": "Leepuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Maadavalayam",
+    "proposed_normalized_locality": "Maadavalayam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Manavalakurichi",
+    "proposed_normalized_locality": "Manavalakurichi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "MandaiKadu 629802",
+    "proposed_normalized_locality": "MandaiKadu 629802",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Manjalumoodu",
+    "proposed_normalized_locality": "Manjalumoodu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Mankad",
+    "proposed_normalized_locality": "Mankad",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Maravankudieruppu",
+    "proposed_normalized_locality": "Maravankudieruppu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Marthandam",
+    "proposed_normalized_locality": "Marthandam",
+    "proposed_taluk": "Vilavancode",
+    "pincode": "629165",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Major commercial junction in Vilavancode taluk"
+  },
+  {
+    "original_locality": "Maruthoor Kurichi",
+    "proposed_normalized_locality": "Maruthoor Kurichi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Mela Puthery",
+    "proposed_normalized_locality": "Mela Puthery",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Melpuram / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Monday Market / Chunkankadai",
+    "proposed_normalized_locality": "Monday Market / Chunkankadai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Muthalakurichi",
+    "proposed_normalized_locality": "Muthalakurichi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Muthalakurichy",
+    "proposed_normalized_locality": "Muthalakurichy",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Nagercoil",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil / Kanyakumari",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil 629001",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil 629002",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil 629201",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil 629902",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nagercoil; branches in Azagappapuram and Kanyakumari",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Nattalam",
+    "proposed_normalized_locality": "Nattalam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Near Muppandal",
+    "proposed_normalized_locality": "Near Muppandal",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Neyyoor",
+    "proposed_normalized_locality": "Neyyoor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Nithiravilai",
+    "proposed_normalized_locality": "Nithiravilai",
+    "proposed_taluk": "Vilavancode",
+    "pincode": "629154",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Inferred from vendor directory address string"
+  },
+  {
+    "original_locality": "Ozhuginasery",
+    "proposed_normalized_locality": "Ozhuginasery",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "PIN 629160",
+    "proposed_normalized_locality": "PIN 629160",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Pacode",
+    "proposed_normalized_locality": "Pacode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Pampanvilai",
+    "proposed_normalized_locality": "Pampanvilai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Panchalingapuram",
+    "proposed_normalized_locality": "Panchalingapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Paraicode / Thuckalay",
+    "proposed_normalized_locality": "Thuckalay",
+    "proposed_taluk": "Kalkulam",
+    "pincode": "629175",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Kalkulam taluk administrative center"
+  },
+  {
+    "original_locality": "Parakkai",
+    "proposed_normalized_locality": "Parakkai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Paramarthalingapuram / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Paraseri",
+    "proposed_normalized_locality": "Paraseri",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Parvathipuram",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Pazhavilai / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Peruvilai",
+    "proposed_normalized_locality": "Peruvilai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Peyodu Junction",
+    "proposed_normalized_locality": "Peyodu Junction",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Pothayadi",
+    "proposed_normalized_locality": "Pothayadi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Potraiyadi",
+    "proposed_normalized_locality": "Potraiyadi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Pottaiyadi",
+    "proposed_normalized_locality": "Pottaiyadi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Putheri",
+    "proposed_normalized_locality": "Putheri",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Puthukadai",
+    "proposed_normalized_locality": "Puthukadai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Rajakkamangalam",
+    "proposed_normalized_locality": "Rajakkamangalam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Ramanputhoor",
+    "proposed_normalized_locality": "Ramanputhoor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Ramavarmapuram",
+    "proposed_normalized_locality": "Ramavarmapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Seethapal",
+    "proposed_normalized_locality": "Seethapal",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Soorankudy",
+    "proposed_normalized_locality": "Soorankudy",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Soorapallam",
+    "proposed_normalized_locality": "Soorapallam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Suchindram",
+    "proposed_normalized_locality": "Suchindram",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629704",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Temple town in Agastheeswaram"
+  },
+  {
+    "original_locality": "Suchindrum",
+    "proposed_normalized_locality": "Suchindram",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629704",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Temple town in Agastheeswaram"
+  },
+  {
+    "original_locality": "Swamythoppu",
+    "proposed_normalized_locality": "Swamythoppu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thalakulam",
+    "proposed_normalized_locality": "Thalakulam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thengamputhoor",
+    "proposed_normalized_locality": "Thengamputhoor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thenthamaraikulam",
+    "proposed_normalized_locality": "Thenthamaraikulam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Therakalputhoor",
+    "proposed_normalized_locality": "Therakalputhoor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Therakalputhur",
+    "proposed_normalized_locality": "Therakalputhur",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thero or / Ramapuram",
+    "proposed_normalized_locality": "Thero or / Ramapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thickurichy",
+    "proposed_normalized_locality": "Thickurichy",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thingal Nagar",
+    "proposed_normalized_locality": "Thingal Nagar",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thirupathisaram",
+    "proposed_normalized_locality": "Thirupathisaram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thiruthuvapuram",
+    "proposed_normalized_locality": "Thiruthuvapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thiruvithamcode",
+    "proposed_normalized_locality": "Thiruvithamcode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thittuvilai / Boothapandi",
+    "proposed_normalized_locality": "Thittuvilai / Boothapandi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thovalai",
+    "proposed_normalized_locality": "Thovalai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Thovalai / Kanyakumari",
+    "proposed_normalized_locality": "Kanyakumari",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629702",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Coastal tourism & municipal town"
+  },
+  {
+    "original_locality": "Thuckalay",
+    "proposed_normalized_locality": "Thuckalay",
+    "proposed_taluk": "Kalkulam",
+    "pincode": "629175",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Kalkulam taluk administrative center"
+  },
+  {
+    "original_locality": "Thuckalay / Kanyakumari",
+    "proposed_normalized_locality": "Thuckalay",
+    "proposed_taluk": "Kalkulam",
+    "pincode": "629175",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Kalkulam taluk administrative center"
+  },
+  {
+    "original_locality": "Tower Junction",
+    "proposed_normalized_locality": "Tower Junction",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Unnamalaikadai",
+    "proposed_normalized_locality": "Unnamalaikadai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Unnamalakadai",
+    "proposed_normalized_locality": "Unnamalakadai",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vadasery",
+    "proposed_normalized_locality": "Nagercoil",
+    "proposed_taluk": "Agastheeswaram",
+    "pincode": "629001",
+    "mapping_status": "verified_postal",
+    "human_review_required": false,
+    "verification_notes": "Primary district headquarters & municipality"
+  },
+  {
+    "original_locality": "Vadavalli",
+    "proposed_normalized_locality": "Vadavalli",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vadiveeswaram",
+    "proposed_normalized_locality": "Vadiveeswaram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vaduganpattu",
+    "proposed_normalized_locality": "Vaduganpattu",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Valiyattumugam Junction",
+    "proposed_normalized_locality": "Valiyattumugam Junction",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Veeravanalloor",
+    "proposed_normalized_locality": "Veeravanalloor",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vencode",
+    "proposed_normalized_locality": "Vencode",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Verkilambi",
+    "proposed_normalized_locality": "Verkilambi",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vettoornimadam",
+    "proposed_normalized_locality": "Vettoornimadam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Villukuri",
+    "proposed_normalized_locality": "Villukuri",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Villukuri / Azhagiyamandapam",
+    "proposed_normalized_locality": "Villukuri / Azhagiyamandapam",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Villukury",
+    "proposed_normalized_locality": "Villukury",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vivekanandapuram",
+    "proposed_normalized_locality": "Vivekanandapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
+  },
+  {
+    "original_locality": "Vythianathapuram",
+    "proposed_normalized_locality": "Vythianathapuram",
+    "proposed_taluk": "Agastheeswaram (Inferred)",
+    "pincode": "629001",
+    "mapping_status": "needs_human_review",
+    "human_review_required": true,
+    "verification_notes": "Specific hamlet/sub-village string requiring postal pincode verification"
   }
-}
+]

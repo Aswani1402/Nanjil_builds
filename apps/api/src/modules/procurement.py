@@ -44,7 +44,9 @@ class QuoteLineItemSchema(BaseModel):
     quantity: int
     unit: str
     unit_price_paise: int
-    tax_rate_bps: int = 1800 # 18.00% GST default
+    tax_rate_bps: int = 0 # Configurable basis points: 0, 500, 1200, 1800, 2800 etc.
+    tax_source: Optional[str] = "vendor_declared"
+    tax_notes: Optional[str] = None
 
 class SubmitQuoteRequest(BaseModel):
     rfq_id: str
@@ -269,6 +271,9 @@ def submit_quote(req: SubmitQuoteRequest, db: Session = Depends(get_db)):
             unit=item.unit,
             unit_price_paise=item.unit_price_paise,
             tax_rate_bps=item.tax_rate_bps,
+            tax_basis_paise=line_subtotal,
+            tax_source=item.tax_source or "vendor_declared",
+            tax_notes=item.tax_notes,
             tax_paise=line_tax,
             total_paise=line_total
         )
@@ -367,7 +372,7 @@ def compare_quotes(rfq_id: str, user: User = Depends(get_current_user), db: Sess
             "recommended_quote_id": best_quote["quote_id"],
             "vendor_name": best_quote["vendor_name"],
             "lowest_total_inr": best_quote["total_inr"],
-            "reason": "Lowest landed commercial price with standard 18% GST and local delivery."
+            "reason": "Lowest landed commercial price based on vendor-declared tax rates and local delivery."
         }
     }
 
@@ -431,6 +436,9 @@ def award_quote_and_create_po(
             unit=qi.unit,
             unit_price_paise=qi.unit_price_paise,
             tax_rate_bps=qi.tax_rate_bps,
+            tax_basis_paise=qi.tax_basis_paise,
+            tax_source=qi.tax_source,
+            tax_notes=qi.tax_notes,
             tax_paise=qi.tax_paise,
             total_paise=qi.total_paise
         )

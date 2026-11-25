@@ -35,9 +35,12 @@ class QuoteLineItem(Base):
     quantity = Column(BigInteger, default=1, nullable=False)
     unit = Column(String(50), default="Unit", nullable=False)
     
-    # Financial calculation fields
+    # Financial calculation fields (Integer paise)
     unit_price_paise = Column(BigInteger, default=0, nullable=False)
-    tax_rate_bps = Column(Integer, default=1800, nullable=False) # 1800 basis points = 18.00% GST
+    tax_rate_bps = Column(Integer, default=0, nullable=False) # e.g. 0, 500, 1200, 1800, 2800 basis points
+    tax_basis_paise = Column(BigInteger, default=0, nullable=False) # Taxable value
+    tax_source = Column(String(100), default="vendor_declared", nullable=False) # vendor_declared, exempt, zero_rated, custom
+    tax_notes = Column(Text, nullable=True)
     tax_paise = Column(BigInteger, default=0, nullable=False)
     total_paise = Column(BigInteger, default=0, nullable=False)
 
@@ -81,7 +84,10 @@ class PurchaseOrderItem(Base):
     quantity = Column(BigInteger, default=1, nullable=False)
     unit = Column(String(50), default="Unit", nullable=False)
     unit_price_paise = Column(BigInteger, default=0, nullable=False)
-    tax_rate_bps = Column(Integer, default=1800, nullable=False)
+    tax_rate_bps = Column(Integer, default=0, nullable=False)
+    tax_basis_paise = Column(BigInteger, default=0, nullable=False)
+    tax_source = Column(String(100), default="vendor_declared", nullable=False)
+    tax_notes = Column(Text, nullable=True)
     tax_paise = Column(BigInteger, default=0, nullable=False)
     total_paise = Column(BigInteger, default=0, nullable=False)
 
