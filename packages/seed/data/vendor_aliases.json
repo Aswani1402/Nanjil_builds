@@ -1,0 +1,1082 @@
+[
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "MEP & Building Services / Electrical cables, wiring and distribution",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Fathima Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nathan Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nathan Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nathan Hardware",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nila Traders (Parakkai Hardware Shop)",
+    "alias": "Machinery & Tools / Power tools and hand tools",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nila Traders (Parakkai Hardware Shop)",
+    "alias": "MEP & Building Services / Plumbing pipes, valves and fittings",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Nila Traders (Parakkai Hardware Shop)",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "Thankayyan Nadar Hardware",
+    "alias": "Interior / Hardware and finishing materials",
+    "category_name": "Exterior",
+    "subcategory_name": "Hardware and general building materials"
+  },
+  {
+    "vendor_name": "R.L. Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Interior",
+    "subcategory_name": "Decorative and specialist finishes"
+  },
+  {
+    "vendor_name": "Jeba Electricals",
+    "alias": "Industrial, Commercial & Institutional / Building operations and maintenance",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Electrical cables, wiring and distribution"
+  },
+  {
+    "vendor_name": "Jeba Electricals",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Electrical cables, wiring and distribution"
+  },
+  {
+    "vendor_name": "M.D.J.R Traders",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Water treatment, sewage and utilities"
+  },
+  {
+    "vendor_name": "M.D.J.R Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Water treatment, sewage and utilities"
+  },
+  {
+    "vendor_name": "M.D.J.R Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Water treatment, sewage and utilities"
+  },
+  {
+    "vendor_name": "M.D.J.R Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "MEP & Building Services",
+    "subcategory_name": "Water treatment, sewage and utilities"
+  },
+  {
+    "vendor_name": "Vinayaka Steels",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Adhesives, sealants and grouts"
+  },
+  {
+    "vendor_name": "Vinayaka Steels",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Adhesives, sealants and grouts"
+  },
+  {
+    "vendor_name": "Vinayaka Steels",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Adhesives, sealants and grouts"
+  },
+  {
+    "vendor_name": "Vinayaka Steels",
+    "alias": "Materials, Metals, Timber & Chemicals / Waterproofing and damp proofing",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Adhesives, sealants and grouts"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Adhvik Hardwares / Adhvik Build Mart",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Waterproofing and damp proofing",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Ambika Global Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "S.R Construction",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Raja Traders Cement Dealer",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Raja Traders Cement Dealer",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Raja Traders Cement Dealer",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Sree Kumaran Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Concrete and cementitious materials",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "Sree Kumaran Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Aggregates and masonry units"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "A.M Building Materials",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Arul Raja Stores",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Arul Raja Stores",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Arul Raja Stores",
+    "alias": "Materials, Metals, Timber & Chemicals / Waterproofing and damp proofing",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Blesso Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Blesso Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Blesso Traders",
+    "alias": "Safety, Security & Site Welfare / Personal protective equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Blesso Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Green Farm Irrigation & Landscape",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Green Farm Irrigation & Landscape",
+    "alias": "Materials, Metals, Timber & Chemicals / Waterproofing and damp proofing",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Green Farm Irrigation & Landscape",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.K. Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Roofing and fa�ade accessories",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.K. Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "M.P Hardwares and Paints",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Manuvel Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Muthu Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Prabha Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Prabha Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "R.R Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "R.R Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "R.R Traders",
+    "alias": "Industrial, Commercial & Institutional / Building operations and maintenance",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "R.R Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Raja Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Door, window and architectural hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "SR Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Unique Construction Chemicals",
+    "alias": "Materials, Metals, Timber & Chemicals / Waterproofing and damp proofing",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Unique Construction Chemicals",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Unique Construction Chemicals",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Concrete and cementitious materials"
+  },
+  {
+    "vendor_name": "Global Scientific Supplies",
+    "alias": "Industrial, Commercial & Institutional / Laboratory and cleanroom facilities",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Construction chemicals and environmental materials"
+  },
+  {
+    "vendor_name": "AG Wood Works",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "AG Wood Works",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "ARJ Timbers",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Century Ply - Jeya Plywood and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Century Ply - Jeya Plywood and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Century Ply - Jeya Plywood and Hardwares",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Century Ply - Jeya Plywood and Hardwares",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "JD Wood Company",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Glass and Plywood",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Glass and Plywood",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Glass and Plywood",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Glass and Plywood",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Plywood",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Plywood",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Krishna Plywood",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "M.S. Agencies",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "M.S. Agencies",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "M.S. Agencies",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "M.S. Agencies",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Maa Bhawani Hardwares Nagercoil",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Maa Bhawani Hardwares Nagercoil",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Nagercoil Plywood and Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Nagercoil Plywood and Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Nagercoil Plywood and Hardware",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Peniel Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Peniel Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Peniel Hardwares",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Rehoboth Timbers & Furniture",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Satish Hardware & Paints",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Selvam Timber Depot and Sawmill",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "SK Hardwares, Erumbukadu",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sri Srinivasa Agencies",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Glass and glazing raw products",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Sunil Plywoods Glass and Hardwares",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Swedham Doors",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Swedham Doors",
+    "alias": "Materials, Metals, Timber & Chemicals / Plastics, polymers and composites",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Swedham Doors",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Door, window and architectural hardware"
+  },
+  {
+    "vendor_name": "Angel Timbers",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Timber, engineered wood and bamboo"
+  },
+  {
+    "vendor_name": "Borotik India Wood Tech Private Limited",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Timber, engineered wood and bamboo"
+  },
+  {
+    "vendor_name": "Lebitus",
+    "alias": "Materials, Metals, Timber & Chemicals / Steel and structural metals",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Fasteners, anchors and fixings"
+  },
+  {
+    "vendor_name": "Lebitus",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Fasteners, anchors and fixings"
+  },
+  {
+    "vendor_name": "Maa Bhawani Hardwares",
+    "alias": "Doors, Windows, Hardware & Fixtures / Fasteners, anchors and fixings",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Fasteners, anchors and fixings"
+  },
+  {
+    "vendor_name": "Maria Glass Plywood Paint and Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Paints, coatings and surface protection",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Glass and glazing raw products"
+  },
+  {
+    "vendor_name": "Maria Glass Plywood Paint and Hardware",
+    "alias": "Materials, Metals, Timber & Chemicals / Timber, engineered wood and bamboo",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Glass and glazing raw products"
+  },
+  {
+    "vendor_name": "ASI Exports",
+    "alias": "Water, Waste, Landscape & External Utilities / Solid waste and recycling infrastructure",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "J.A. & Co Pipes",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "J.A. & Co Pipes",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "J.A. & Co Pipes",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "K.Rm.R. Chockalinga Nadar & Co.",
+    "alias": "Industrial, Commercial & Institutional / Industrial process and plant equipment",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "K.Rm.R. Chockalinga Nadar & Co.",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "K.Rm.R. Chockalinga Nadar & Co.",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "K.Rm.R. Chockalinga Nadar & Co.",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "SL Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Solid waste and recycling infrastructure",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Plastics, polymers and composites"
+  },
+  {
+    "vendor_name": "S.M. Hameed Sultan & Co",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Roofing and fa�ade accessories"
+  },
+  {
+    "vendor_name": "S.M. Hameed Sultan & Co",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Roofing and fa�ade accessories"
+  },
+  {
+    "vendor_name": "Giften Steel Works",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Steel and structural metals"
+  },
+  {
+    "vendor_name": "Goodluck Metal Engineering Works",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Steel and structural metals"
+  },
+  {
+    "vendor_name": "Manju Engineering Works",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Steel and structural metals"
+  },
+  {
+    "vendor_name": "Mohan Stainless Steels",
+    "alias": "Doors, Windows, Hardware & Fixtures / Glass and fa�ade hardware",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "subcategory_name": "Steel and structural metals"
+  },
+  {
+    "vendor_name": "Bismi Traders (Old Furniture and Hotel Bakery Equipment)",
+    "alias": "Industrial, Commercial & Institutional / Hotel and hospitality equipment",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Commercial kitchen and food service"
+  },
+  {
+    "vendor_name": "Bismi Traders (Old Furniture and Hotel Bakery Equipment)",
+    "alias": "Industrial, Commercial & Institutional / Retail and shopping fit-out",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Commercial kitchen and food service"
+  },
+  {
+    "vendor_name": "Khan Steels",
+    "alias": "Industrial, Commercial & Institutional / Hotel and hospitality equipment",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Commercial kitchen and food service"
+  },
+  {
+    "vendor_name": "Sri Jothi Modern Kitchen Equipments",
+    "alias": "Industrial, Commercial & Institutional / Hotel and hospitality equipment",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Commercial kitchen and food service"
+  },
+  {
+    "vendor_name": "AV TRADERS",
+    "alias": "Safety, Security & Site Welfare / Collective protection and emergency",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Industrial process and plant equipment"
+  },
+  {
+    "vendor_name": "AV TRADERS",
+    "alias": "Safety, Security & Site Welfare / Personal protective equipment",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Industrial process and plant equipment"
+  },
+  {
+    "vendor_name": "AV TRADERS",
+    "alias": "Doors, Windows, Hardware & Fixtures / Pipework supports and industrial hardware",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Industrial process and plant equipment"
+  },
+  {
+    "vendor_name": "Blessing Cartons",
+    "alias": "Water, Waste, Landscape & External Utilities / Solid waste and recycling infrastructure",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Industrial process and plant equipment"
+  },
+  {
+    "vendor_name": "TSR Instruments and Solutions",
+    "alias": "Industrial, Commercial & Institutional / Laboratory and cleanroom facilities",
+    "category_name": "Industrial, Commercial & Institutional",
+    "subcategory_name": "Industrial process and plant equipment"
+  },
+  {
+    "vendor_name": "Himalaya Fire Safety Engineers",
+    "alias": "Safety, Security & Site Welfare / Personal protective equipment",
+    "category_name": "Safety, Security & Site Welfare",
+    "subcategory_name": "Collective protection and emergency"
+  },
+  {
+    "vendor_name": "Zion Safety Solutions",
+    "alias": "Safety, Security & Site Welfare / Personal protective equipment",
+    "category_name": "Safety, Security & Site Welfare",
+    "subcategory_name": "Collective protection and emergency"
+  },
+  {
+    "vendor_name": "General Marketing Company",
+    "alias": "Water, Waste, Landscape & External Utilities / Landscape and irrigation",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "subcategory_name": "Pipework supports and industrial hardware"
+  },
+  {
+    "vendor_name": "General Marketing Company",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "subcategory_name": "Pipework supports and industrial hardware"
+  },
+  {
+    "vendor_name": "Lavanya Sanitary Centre",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "subcategory_name": "Pipework supports and industrial hardware"
+  },
+  {
+    "vendor_name": "Mahadev Plumbing and Electrical",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "subcategory_name": "Pipework supports and industrial hardware"
+  },
+  {
+    "vendor_name": "T.D Traders",
+    "alias": "Water, Waste, Landscape & External Utilities / Pipeline and utility network construction",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "subcategory_name": "Pipework supports and industrial hardware"
+  }
+]

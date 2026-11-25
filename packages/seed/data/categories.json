@@ -1,0 +1,52 @@
+[
+  {
+    "id": "cat_001",
+    "name": "Exterior",
+    "slug": "exterior"
+  },
+  {
+    "id": "cat_002",
+    "name": "Interior",
+    "slug": "interior"
+  },
+  {
+    "id": "cat_003",
+    "name": "Machinery & Tools",
+    "slug": "machinery-tools"
+  },
+  {
+    "id": "cat_004",
+    "name": "MEP & Building Services",
+    "slug": "mep-building-services"
+  },
+  {
+    "id": "cat_005",
+    "name": "Healthcare & Hospital",
+    "slug": "healthcare-hospital"
+  },
+  {
+    "id": "cat_006",
+    "name": "Materials, Metals, Timber & Chemicals",
+    "slug": "materials-metals-timber-chemicals"
+  },
+  {
+    "id": "cat_007",
+    "name": "Industrial, Commercial & Institutional",
+    "slug": "industrial-commercial-institutional"
+  },
+  {
+    "id": "cat_008",
+    "name": "Safety, Security & Site Welfare",
+    "slug": "safety-security-site-welfare"
+  },
+  {
+    "id": "cat_009",
+    "name": "Doors, Windows, Hardware & Fixtures",
+    "slug": "doors-windows-hardware-fixtures"
+  },
+  {
+    "id": "cat_010",
+    "name": "Water, Waste, Landscape & External Utilities",
+    "slug": "water-waste-landscape-external-utilities"
+  }
+]

@@ -1,0 +1,1290 @@
+[
+  {
+    "id": "sub_0001",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Site preparation and earthworks",
+    "slug": "site-preparation-and-earthworks"
+  },
+  {
+    "id": "sub_0002",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Foundations and substructure",
+    "slug": "foundations-and-substructure"
+  },
+  {
+    "id": "sub_0003",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Stone, sand and aggregates",
+    "slug": "stone-sand-and-aggregates"
+  },
+  {
+    "id": "sub_0004",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Cement, binders and concrete products",
+    "slug": "cement-binders-and-concrete-products"
+  },
+  {
+    "id": "sub_0005",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Bricks, blocks and masonry",
+    "slug": "bricks-blocks-and-masonry"
+  },
+  {
+    "id": "sub_0006",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Structural steel and metal",
+    "slug": "structural-steel-and-metal"
+  },
+  {
+    "id": "sub_0007",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Roofing and roof drainage",
+    "slug": "roofing-and-roof-drainage"
+  },
+  {
+    "id": "sub_0008",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Exterior walls, cladding and facades",
+    "slug": "exterior-walls-cladding-and-facades"
+  },
+  {
+    "id": "sub_0009",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Doors, gates and windows – exterior",
+    "slug": "doors-gates-and-windows-exterior"
+  },
+  {
+    "id": "sub_0010",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Waterproofing and insulation – exterior",
+    "slug": "waterproofing-and-insulation-exterior"
+  },
+  {
+    "id": "sub_0011",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Roads, pavements and transport infrastructure",
+    "slug": "roads-pavements-and-transport-infrastructure"
+  },
+  {
+    "id": "sub_0012",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Drainage, sewerage and water infrastructure",
+    "slug": "drainage-sewerage-and-water-infrastructure"
+  },
+  {
+    "id": "sub_0013",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Boundary, landscape and outdoor works",
+    "slug": "boundary-landscape-and-outdoor-works"
+  },
+  {
+    "id": "sub_0014",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Exterior paint, finishes and accessories",
+    "slug": "exterior-paint-finishes-and-accessories"
+  },
+  {
+    "id": "sub_0015",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Site surveying and setting out",
+    "slug": "site-surveying-and-setting-out"
+  },
+  {
+    "id": "sub_0016",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Demolition and site clearance",
+    "slug": "demolition-and-site-clearance"
+  },
+  {
+    "id": "sub_0017",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Ground improvement and geotechnical",
+    "slug": "ground-improvement-and-geotechnical"
+  },
+  {
+    "id": "sub_0018",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Retaining walls and slope protection",
+    "slug": "retaining-walls-and-slope-protection"
+  },
+  {
+    "id": "sub_0019",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Roads and pavements",
+    "slug": "roads-and-pavements"
+  },
+  {
+    "id": "sub_0020",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Road drainage and street furniture",
+    "slug": "road-drainage-and-street-furniture"
+  },
+  {
+    "id": "sub_0021",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Bridges and elevated structures",
+    "slug": "bridges-and-elevated-structures"
+  },
+  {
+    "id": "sub_0022",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Tunnels and underground works",
+    "slug": "tunnels-and-underground-works"
+  },
+  {
+    "id": "sub_0023",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Railways and metro infrastructure",
+    "slug": "railways-and-metro-infrastructure"
+  },
+  {
+    "id": "sub_0024",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Airports and aviation civil works",
+    "slug": "airports-and-aviation-civil-works"
+  },
+  {
+    "id": "sub_0025",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Marine, coastal and port construction",
+    "slug": "marine-coastal-and-port-construction"
+  },
+  {
+    "id": "sub_0026",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Dams, canals and hydraulic structures",
+    "slug": "dams-canals-and-hydraulic-structures"
+  },
+  {
+    "id": "sub_0027",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Water supply and wastewater civil works",
+    "slug": "water-supply-and-wastewater-civil-works"
+  },
+  {
+    "id": "sub_0028",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Solar, wind and energy infrastructure",
+    "slug": "solar-wind-and-energy-infrastructure"
+  },
+  {
+    "id": "sub_0029",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Telecom and utility infrastructure",
+    "slug": "telecom-and-utility-infrastructure"
+  },
+  {
+    "id": "sub_0030",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Industrial external structures",
+    "slug": "industrial-external-structures"
+  },
+  {
+    "id": "sub_0031",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "External architectural and landscape structures",
+    "slug": "external-architectural-and-landscape-structures"
+  },
+  {
+    "id": "sub_0032",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Fencing, gates and perimeter systems",
+    "slug": "fencing-gates-and-perimeter-systems"
+  },
+  {
+    "id": "sub_0033",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Roofing, façade and external envelope",
+    "slug": "roofing-fa-ade-and-external-envelope"
+  },
+  {
+    "id": "sub_0034",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Railway track components",
+    "slug": "railway-track-components"
+  },
+  {
+    "id": "sub_0035",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Bridge and tunnel specialist products",
+    "slug": "bridge-and-tunnel-specialist-products"
+  },
+  {
+    "id": "sub_0036",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Airport and aviation systems",
+    "slug": "airport-and-aviation-systems"
+  },
+  {
+    "id": "sub_0037",
+    "category_id": "cat_001",
+    "category_name": "Exterior",
+    "name": "Traditional and regional materials",
+    "slug": "traditional-and-regional-materials"
+  },
+  {
+    "id": "sub_0038",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Interior partitions and wall systems",
+    "slug": "interior-partitions-and-wall-systems"
+  },
+  {
+    "id": "sub_0039",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Interior plaster, wall preparation and finishes",
+    "slug": "interior-plaster-wall-preparation-and-finishes"
+  },
+  {
+    "id": "sub_0040",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Flooring – natural stone",
+    "slug": "flooring-natural-stone"
+  },
+  {
+    "id": "sub_0041",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Flooring – tiles and traditional surfaces",
+    "slug": "flooring-tiles-and-traditional-surfaces"
+  },
+  {
+    "id": "sub_0042",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Flooring – timber, resilient and specialist",
+    "slug": "flooring-timber-resilient-and-specialist"
+  },
+  {
+    "id": "sub_0043",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Doors – interior",
+    "slug": "doors-interior"
+  },
+  {
+    "id": "sub_0044",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Windows, glazing and glass products – interior",
+    "slug": "windows-glazing-and-glass-products-interior"
+  },
+  {
+    "id": "sub_0045",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Ceilings and overhead systems",
+    "slug": "ceilings-and-overhead-systems"
+  },
+  {
+    "id": "sub_0046",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Kitchen cabinets, counters and accessories",
+    "slug": "kitchen-cabinets-counters-and-accessories"
+  },
+  {
+    "id": "sub_0047",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Bathroom, sanitaryware and plumbing fixtures",
+    "slug": "bathroom-sanitaryware-and-plumbing-fixtures"
+  },
+  {
+    "id": "sub_0048",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Furniture – living, dining and bedroom",
+    "slug": "furniture-living-dining-and-bedroom"
+  },
+  {
+    "id": "sub_0049",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Storage, wardrobes and interior fittings",
+    "slug": "storage-wardrobes-and-interior-fittings"
+  },
+  {
+    "id": "sub_0050",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Lighting and electrical accessories – interior",
+    "slug": "lighting-and-electrical-accessories-interior"
+  },
+  {
+    "id": "sub_0051",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Interior textiles, soft furnishings and decor",
+    "slug": "interior-textiles-soft-furnishings-and-decor"
+  },
+  {
+    "id": "sub_0052",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Stairs, railings and interior metalwork",
+    "slug": "stairs-railings-and-interior-metalwork"
+  },
+  {
+    "id": "sub_0053",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Fire, acoustic and access products – interior",
+    "slug": "fire-acoustic-and-access-products-interior"
+  },
+  {
+    "id": "sub_0054",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Traditional Indian and regional interiors",
+    "slug": "traditional-indian-and-regional-interiors"
+  },
+  {
+    "id": "sub_0055",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Doors and door systems",
+    "slug": "doors-and-door-systems"
+  },
+  {
+    "id": "sub_0056",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Windows and glazing",
+    "slug": "windows-and-glazing"
+  },
+  {
+    "id": "sub_0057",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Flooring and floor finishes",
+    "slug": "flooring-and-floor-finishes"
+  },
+  {
+    "id": "sub_0058",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Wall finishes and cladding",
+    "slug": "wall-finishes-and-cladding"
+  },
+  {
+    "id": "sub_0059",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Ceilings and overhead finishes",
+    "slug": "ceilings-and-overhead-finishes"
+  },
+  {
+    "id": "sub_0060",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Staircases, balustrades and internal metalwork",
+    "slug": "staircases-balustrades-and-internal-metalwork"
+  },
+  {
+    "id": "sub_0061",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Furniture and built-in joinery",
+    "slug": "furniture-and-built-in-joinery"
+  },
+  {
+    "id": "sub_0062",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Kitchen furniture, fittings and equipment",
+    "slug": "kitchen-furniture-fittings-and-equipment"
+  },
+  {
+    "id": "sub_0063",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Bathroom, sanitaryware and wellness",
+    "slug": "bathroom-sanitaryware-and-wellness"
+  },
+  {
+    "id": "sub_0064",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Office and workplace interiors",
+    "slug": "office-and-workplace-interiors"
+  },
+  {
+    "id": "sub_0065",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Acoustic and performance interiors",
+    "slug": "acoustic-and-performance-interiors"
+  },
+  {
+    "id": "sub_0066",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Decorative and specialist finishes",
+    "slug": "decorative-and-specialist-finishes"
+  },
+  {
+    "id": "sub_0067",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Window treatments and shading",
+    "slug": "window-treatments-and-shading"
+  },
+  {
+    "id": "sub_0068",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Storage, wardrobe and joinery hardware",
+    "slug": "storage-wardrobe-and-joinery-hardware"
+  },
+  {
+    "id": "sub_0069",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Indoor recreation and fitness",
+    "slug": "indoor-recreation-and-fitness"
+  },
+  {
+    "id": "sub_0070",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Commercial laundry and housekeeping",
+    "slug": "commercial-laundry-and-housekeeping"
+  },
+  {
+    "id": "sub_0071",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Specialist furniture and fittings",
+    "slug": "specialist-furniture-and-fittings"
+  },
+  {
+    "id": "sub_0072",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Decorative joinery and surfaces",
+    "slug": "decorative-joinery-and-surfaces"
+  },
+  {
+    "id": "sub_0073",
+    "category_id": "cat_002",
+    "category_name": "Interior",
+    "name": "Smart home and automation devices",
+    "slug": "smart-home-and-automation-devices"
+  },
+  {
+    "id": "sub_0074",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Earthmoving and excavation machinery",
+    "slug": "earthmoving-and-excavation-machinery"
+  },
+  {
+    "id": "sub_0075",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Material handling and lifting machinery",
+    "slug": "material-handling-and-lifting-machinery"
+  },
+  {
+    "id": "sub_0076",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Concrete and cement machinery",
+    "slug": "concrete-and-cement-machinery"
+  },
+  {
+    "id": "sub_0077",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Road construction and maintenance machinery",
+    "slug": "road-construction-and-maintenance-machinery"
+  },
+  {
+    "id": "sub_0078",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Drilling, piling and foundation machinery",
+    "slug": "drilling-piling-and-foundation-machinery"
+  },
+  {
+    "id": "sub_0079",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Demolition, cutting and recycling machinery",
+    "slug": "demolition-cutting-and-recycling-machinery"
+  },
+  {
+    "id": "sub_0080",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Surveying, testing and measurement equipment",
+    "slug": "surveying-testing-and-measurement-equipment"
+  },
+  {
+    "id": "sub_0081",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Power tools and hand tools",
+    "slug": "power-tools-and-hand-tools"
+  },
+  {
+    "id": "sub_0082",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Woodworking and fabrication machinery",
+    "slug": "woodworking-and-fabrication-machinery"
+  },
+  {
+    "id": "sub_0083",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Plumbing, electrical and HVAC installation tools",
+    "slug": "plumbing-electrical-and-hvac-installation-tools"
+  },
+  {
+    "id": "sub_0084",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Scaffolding, formwork and access equipment",
+    "slug": "scaffolding-formwork-and-access-equipment"
+  },
+  {
+    "id": "sub_0085",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Compaction, generators and site support equipment",
+    "slug": "compaction-generators-and-site-support-equipment"
+  },
+  {
+    "id": "sub_0086",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Safety equipment and personal protective equipment",
+    "slug": "safety-equipment-and-personal-protective-equipment"
+  },
+  {
+    "id": "sub_0087",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Quarrying and mining machinery",
+    "slug": "quarrying-and-mining-machinery"
+  },
+  {
+    "id": "sub_0088",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Concrete production and placement machinery",
+    "slug": "concrete-production-and-placement-machinery"
+  },
+  {
+    "id": "sub_0089",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Road construction machinery",
+    "slug": "road-construction-machinery"
+  },
+  {
+    "id": "sub_0090",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Bridge and piling machinery",
+    "slug": "bridge-and-piling-machinery"
+  },
+  {
+    "id": "sub_0091",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Tunnel and underground machinery",
+    "slug": "tunnel-and-underground-machinery"
+  },
+  {
+    "id": "sub_0092",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Marine and port machinery",
+    "slug": "marine-and-port-machinery"
+  },
+  {
+    "id": "sub_0093",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Railway and airport machinery",
+    "slug": "railway-and-airport-machinery"
+  },
+  {
+    "id": "sub_0094",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Precast and modular manufacturing",
+    "slug": "precast-and-modular-manufacturing"
+  },
+  {
+    "id": "sub_0095",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Steel fabrication machinery",
+    "slug": "steel-fabrication-machinery"
+  },
+  {
+    "id": "sub_0096",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Glass, aluminium and joinery manufacturing",
+    "slug": "glass-aluminium-and-joinery-manufacturing"
+  },
+  {
+    "id": "sub_0097",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Industrial installation and lifting",
+    "slug": "industrial-installation-and-lifting"
+  },
+  {
+    "id": "sub_0098",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Environmental and waste machinery",
+    "slug": "environmental-and-waste-machinery"
+  },
+  {
+    "id": "sub_0099",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Testing, calibration and laboratory equipment",
+    "slug": "testing-calibration-and-laboratory-equipment"
+  },
+  {
+    "id": "sub_0100",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Small construction tools",
+    "slug": "small-construction-tools"
+  },
+  {
+    "id": "sub_0101",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Power tools and portable equipment",
+    "slug": "power-tools-and-portable-equipment"
+  },
+  {
+    "id": "sub_0102",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Access, scaffolding and formwork equipment",
+    "slug": "access-scaffolding-and-formwork-equipment"
+  },
+  {
+    "id": "sub_0103",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Material handling and site logistics",
+    "slug": "material-handling-and-site-logistics"
+  },
+  {
+    "id": "sub_0104",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Specialist machinery and site equipment",
+    "slug": "specialist-machinery-and-site-equipment"
+  },
+  {
+    "id": "sub_0105",
+    "category_id": "cat_003",
+    "category_name": "Machinery & Tools",
+    "name": "Testing and inspection instruments",
+    "slug": "testing-and-inspection-instruments"
+  },
+  {
+    "id": "sub_0106",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Plumbing pipes, valves and fittings",
+    "slug": "plumbing-pipes-valves-and-fittings"
+  },
+  {
+    "id": "sub_0107",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Electrical cables, wiring and distribution",
+    "slug": "electrical-cables-wiring-and-distribution"
+  },
+  {
+    "id": "sub_0108",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Lighting, controls and smart building systems",
+    "slug": "lighting-controls-and-smart-building-systems"
+  },
+  {
+    "id": "sub_0109",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "HVAC and ventilation equipment",
+    "slug": "hvac-and-ventilation-equipment"
+  },
+  {
+    "id": "sub_0110",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Fire protection and life safety systems",
+    "slug": "fire-protection-and-life-safety-systems"
+  },
+  {
+    "id": "sub_0111",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Elevators, escalators and vertical transport",
+    "slug": "elevators-escalators-and-vertical-transport"
+  },
+  {
+    "id": "sub_0112",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Water treatment, sewage and utilities",
+    "slug": "water-treatment-sewage-and-utilities"
+  },
+  {
+    "id": "sub_0113",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Plumbing pipes and fittings",
+    "slug": "plumbing-pipes-and-fittings"
+  },
+  {
+    "id": "sub_0114",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Valves and water control",
+    "slug": "valves-and-water-control"
+  },
+  {
+    "id": "sub_0115",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Sanitary and drainage systems",
+    "slug": "sanitary-and-drainage-systems"
+  },
+  {
+    "id": "sub_0116",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Water treatment and pumping",
+    "slug": "water-treatment-and-pumping"
+  },
+  {
+    "id": "sub_0117",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Fire detection and alarm",
+    "slug": "fire-detection-and-alarm"
+  },
+  {
+    "id": "sub_0118",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Fire suppression and passive protection",
+    "slug": "fire-suppression-and-passive-protection"
+  },
+  {
+    "id": "sub_0119",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "HVAC equipment",
+    "slug": "hvac-equipment"
+  },
+  {
+    "id": "sub_0120",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "HVAC ducts, terminals and controls",
+    "slug": "hvac-ducts-terminals-and-controls"
+  },
+  {
+    "id": "sub_0121",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Electrical power distribution",
+    "slug": "electrical-power-distribution"
+  },
+  {
+    "id": "sub_0122",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Electrical wiring and containment",
+    "slug": "electrical-wiring-and-containment"
+  },
+  {
+    "id": "sub_0123",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Lighting and lighting controls",
+    "slug": "lighting-and-lighting-controls"
+  },
+  {
+    "id": "sub_0124",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "ELV, data and communications",
+    "slug": "elv-data-and-communications"
+  },
+  {
+    "id": "sub_0125",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Security and access control",
+    "slug": "security-and-access-control"
+  },
+  {
+    "id": "sub_0126",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Building automation and smart systems",
+    "slug": "building-automation-and-smart-systems"
+  },
+  {
+    "id": "sub_0127",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Vertical transportation",
+    "slug": "vertical-transportation"
+  },
+  {
+    "id": "sub_0128",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Renewable energy and backup systems",
+    "slug": "renewable-energy-and-backup-systems"
+  },
+  {
+    "id": "sub_0129",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Gas and fuel systems",
+    "slug": "gas-and-fuel-systems"
+  },
+  {
+    "id": "sub_0130",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Lightning protection and earthing",
+    "slug": "lightning-protection-and-earthing"
+  },
+  {
+    "id": "sub_0131",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Medical and specialist building services",
+    "slug": "medical-and-specialist-building-services"
+  },
+  {
+    "id": "sub_0132",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Surveillance, access and communications",
+    "slug": "surveillance-access-and-communications"
+  },
+  {
+    "id": "sub_0133",
+    "category_id": "cat_004",
+    "category_name": "MEP & Building Services",
+    "name": "Fire and smoke control components",
+    "slug": "fire-and-smoke-control-components"
+  },
+  {
+    "id": "sub_0134",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Medical gas and vacuum",
+    "slug": "medical-gas-and-vacuum"
+  },
+  {
+    "id": "sub_0135",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Operating theatre and critical care",
+    "slug": "operating-theatre-and-critical-care"
+  },
+  {
+    "id": "sub_0136",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Hospital architectural finishes",
+    "slug": "hospital-architectural-finishes"
+  },
+  {
+    "id": "sub_0137",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Hospital furniture and patient handling",
+    "slug": "hospital-furniture-and-patient-handling"
+  },
+  {
+    "id": "sub_0138",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Sterilisation, CSSD and laboratory",
+    "slug": "sterilisation-cssd-and-laboratory"
+  },
+  {
+    "id": "sub_0139",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Hospital HVAC and infection control",
+    "slug": "hospital-hvac-and-infection-control"
+  },
+  {
+    "id": "sub_0140",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Hospital communication and safety",
+    "slug": "hospital-communication-and-safety"
+  },
+  {
+    "id": "sub_0141",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Critical care and patient systems",
+    "slug": "critical-care-and-patient-systems"
+  },
+  {
+    "id": "sub_0142",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "CSSD and sterile processing",
+    "slug": "cssd-and-sterile-processing"
+  },
+  {
+    "id": "sub_0143",
+    "category_id": "cat_005",
+    "category_name": "Healthcare & Hospital",
+    "name": "Medical imaging and radiation protection",
+    "slug": "medical-imaging-and-radiation-protection"
+  },
+  {
+    "id": "sub_0144",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Concrete and cementitious materials",
+    "slug": "concrete-and-cementitious-materials"
+  },
+  {
+    "id": "sub_0145",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Aggregates and masonry units",
+    "slug": "aggregates-and-masonry-units"
+  },
+  {
+    "id": "sub_0146",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Steel and structural metals",
+    "slug": "steel-and-structural-metals"
+  },
+  {
+    "id": "sub_0147",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Timber and engineered wood",
+    "slug": "timber-and-engineered-wood"
+  },
+  {
+    "id": "sub_0148",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Plastics, polymers and composites",
+    "slug": "plastics-polymers-and-composites"
+  },
+  {
+    "id": "sub_0149",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Glass and glazing raw products",
+    "slug": "glass-and-glazing-raw-products"
+  },
+  {
+    "id": "sub_0150",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Stone and natural materials",
+    "slug": "stone-and-natural-materials"
+  },
+  {
+    "id": "sub_0151",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Waterproofing and damp proofing",
+    "slug": "waterproofing-and-damp-proofing"
+  },
+  {
+    "id": "sub_0152",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Insulation and thermal materials",
+    "slug": "insulation-and-thermal-materials"
+  },
+  {
+    "id": "sub_0153",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Adhesives, sealants and grouts",
+    "slug": "adhesives-sealants-and-grouts"
+  },
+  {
+    "id": "sub_0154",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Concrete admixtures and repair chemicals",
+    "slug": "concrete-admixtures-and-repair-chemicals"
+  },
+  {
+    "id": "sub_0155",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Paints, coatings and surface protection",
+    "slug": "paints-coatings-and-surface-protection"
+  },
+  {
+    "id": "sub_0156",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Fasteners, anchors and mechanical fixings",
+    "slug": "fasteners-anchors-and-mechanical-fixings"
+  },
+  {
+    "id": "sub_0157",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Door, window and architectural hardware",
+    "slug": "door-window-and-architectural-hardware"
+  },
+  {
+    "id": "sub_0158",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Roofing and façade accessories",
+    "slug": "roofing-and-fa-ade-accessories"
+  },
+  {
+    "id": "sub_0159",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Refractory and high-temperature materials",
+    "slug": "refractory-and-high-temperature-materials"
+  },
+  {
+    "id": "sub_0160",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Construction chemicals and environmental materials",
+    "slug": "construction-chemicals-and-environmental-materials"
+  },
+  {
+    "id": "sub_0161",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Engineered timber and bamboo",
+    "slug": "engineered-timber-and-bamboo"
+  },
+  {
+    "id": "sub_0162",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Plastics and fibre-reinforced composites",
+    "slug": "plastics-and-fibre-reinforced-composites"
+  },
+  {
+    "id": "sub_0163",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Insulation and acoustic materials",
+    "slug": "insulation-and-acoustic-materials"
+  },
+  {
+    "id": "sub_0164",
+    "category_id": "cat_006",
+    "category_name": "Materials, Metals, Timber & Chemicals",
+    "name": "Fasteners and specialist fixings",
+    "slug": "fasteners-and-specialist-fixings"
+  },
+  {
+    "id": "sub_0165",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Commercial kitchen and food service",
+    "slug": "commercial-kitchen-and-food-service"
+  },
+  {
+    "id": "sub_0166",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Hotel and hospitality equipment",
+    "slug": "hotel-and-hospitality-equipment"
+  },
+  {
+    "id": "sub_0167",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Retail and shopping fit-out",
+    "slug": "retail-and-shopping-fit-out"
+  },
+  {
+    "id": "sub_0168",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Education and library facilities",
+    "slug": "education-and-library-facilities"
+  },
+  {
+    "id": "sub_0169",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Auditorium, cinema and performance",
+    "slug": "auditorium-cinema-and-performance"
+  },
+  {
+    "id": "sub_0170",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Data centre and server facilities",
+    "slug": "data-centre-and-server-facilities"
+  },
+  {
+    "id": "sub_0171",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Industrial process and plant equipment",
+    "slug": "industrial-process-and-plant-equipment"
+  },
+  {
+    "id": "sub_0172",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Laboratory and cleanroom facilities",
+    "slug": "laboratory-and-cleanroom-facilities"
+  },
+  {
+    "id": "sub_0173",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Parking and vehicle facilities",
+    "slug": "parking-and-vehicle-facilities"
+  },
+  {
+    "id": "sub_0174",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Commercial laundry plant",
+    "slug": "commercial-laundry-plant"
+  },
+  {
+    "id": "sub_0175",
+    "category_id": "cat_007",
+    "category_name": "Industrial, Commercial & Institutional",
+    "name": "Building operations and maintenance",
+    "slug": "building-operations-and-maintenance"
+  },
+  {
+    "id": "sub_0176",
+    "category_id": "cat_008",
+    "category_name": "Safety, Security & Site Welfare",
+    "name": "Personal protective equipment",
+    "slug": "personal-protective-equipment"
+  },
+  {
+    "id": "sub_0177",
+    "category_id": "cat_008",
+    "category_name": "Safety, Security & Site Welfare",
+    "name": "Collective protection and emergency",
+    "slug": "collective-protection-and-emergency"
+  },
+  {
+    "id": "sub_0178",
+    "category_id": "cat_008",
+    "category_name": "Safety, Security & Site Welfare",
+    "name": "Site offices, welfare and temporary facilities",
+    "slug": "site-offices-welfare-and-temporary-facilities"
+  },
+  {
+    "id": "sub_0179",
+    "category_id": "cat_009",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "name": "Fasteners and connectors – specialist",
+    "slug": "fasteners-and-connectors-specialist"
+  },
+  {
+    "id": "sub_0180",
+    "category_id": "cat_009",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "name": "Pipework supports and industrial hardware",
+    "slug": "pipework-supports-and-industrial-hardware"
+  },
+  {
+    "id": "sub_0181",
+    "category_id": "cat_009",
+    "category_name": "Doors, Windows, Hardware & Fixtures",
+    "name": "Glass and façade hardware",
+    "slug": "glass-and-fa-ade-hardware"
+  },
+  {
+    "id": "sub_0182",
+    "category_id": "cat_010",
+    "category_name": "Water, Waste, Landscape & External Utilities",
+    "name": "Landscape and irrigation",
+    "slug": "landscape-and-irrigation"
+  },
+  {
+    "id": "sub_0183",
+    "category_id": "cat_010",
+    "category_name": "Water, Waste, Landscape & External Utilities",
+    "name": "Solid waste and recycling infrastructure",
+    "slug": "solid-waste-and-recycling-infrastructure"
+  },
+  {
+    "id": "sub_0184",
+    "category_id": "cat_010",
+    "category_name": "Water, Waste, Landscape & External Utilities",
+    "name": "Pipeline and utility network construction",
+    "slug": "pipeline-and-utility-network-construction"
+  }
+]
