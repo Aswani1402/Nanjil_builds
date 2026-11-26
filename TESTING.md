@@ -44,6 +44,13 @@ pytest apps/api/tests -v
 - **`test_postgresql_dialect_ddl_compilation`:** Compiles all 20 SQLAlchemy tables, primary keys, and foreign keys against `sqlalchemy.dialects.postgresql.dialect()`. Asserts clean PostgreSQL DDL generation with zero syntax errors.
 - **`test_financial_columns_are_bigint_for_postgres`:** Asserts that all 12 commercial columns ending in `_paise` compile as signed 64-bit `BIGINT` in PostgreSQL.
 
+> [!IMPORTANT]
+> **PostgreSQL Verification Status Breakdown:**
+> - **PostgreSQL DDL compilation:** **COMPLETED** (Verified across all 20 models).
+> - **PostgreSQL live connection:** **NOT YET VERIFIED / BLOCKED** (Docker Desktop and local PG 16 service are absent on the Windows host).
+> - **PostgreSQL clean-database migrations (`alembic upgrade head`):** **NOT YET VERIFIED / BLOCKED**.
+> - **PostgreSQL test suite & application execution:** **NOT YET VERIFIED / BLOCKED** (Automated tests currently executed against SQLite `nanjilbuilds.db`).
+
 ### Module 5: End-to-End Procurement Workflow (`test_procurement_workflow.py`)
 - **`test_full_procurement_workflow_end_to_end`:**
   - Buyer logs in and creates material requirement indent for 500 bags of OPC Cement and 5 tonnes of Fe550 TMT Rebar.

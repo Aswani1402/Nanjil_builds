@@ -49,10 +49,13 @@ npm run dev
 
 ---
 
-## 4. Next Recommended Phase & Tasks
+## 4. Current Milestone State & Blocked Items
 
-- **Current Implementation State:** Phase 1 (Foundation & Data), Phase 2 (Directory & Onboarding), Phase 3 (Intake & RFQ), Phase 4 (Commercial & POs), Phase 5 (Operations & Admin) are fully operational and verified by automated tests.
-- **Recommended Next Task:**
-  1. Once the external Amal team supplies the official HMAC secret and schema, configure the production driver in `apps/api/src/modules/amal.py`.
-  2. Implement WhatsApp Business Cloud API webhook credentials in `apps/api/src/modules/notifications.py` when Meta BSP onboarding is completed.
-  3. Prepare Phase 6 (Monetization & Visibility Auction) once initial organic procurement volume is established.
+- **Milestone 1 State:** Scaffolding, Core Schema, Catalogue Seed Engine, and Vendor Aliases implemented and verified against SQLite.
+- **PostgreSQL 16 Status:**
+  - PostgreSQL Dialect DDL Compilation: **COMPLETED** (`test_postgres_compatibility.py` passes all 20 models).
+  - PostgreSQL Connection / Migration / Test Execution: **BLOCKED** on this host due to absence of Docker daemon or local PostgreSQL server.
+- **Open Architectural Decisions:**
+  - **DEC-04 (PO Ownership & Legal Model):** Strictly **OPEN**. Do not establish legal terms, merchant-of-record status, or buyer-vendor dispute liability without user approval.
+  - **DEC-06 (Category 11 Reconciliation):** Strictly **OPEN**. The 5 unmapped vendors in Category 11 (`Unmapped (pending product confirmation)`) are preserved in `vendors` table and await human onboarding review; canonical materials taxonomy is preserved without change.
+- **Next Step:** Await user review and authorization before initiating Milestone 2. Do not claim production readiness.

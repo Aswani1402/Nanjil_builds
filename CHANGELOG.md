@@ -5,16 +5,18 @@
 ### Added & Verified
 - **Monorepo Architecture:** Clean directory layout with `apps/api` (FastAPI), `apps/web` (Next.js 15), `packages/db` (SQLAlchemy 2.0 / Alembic), and `packages/seed`. 100% isolated from MATERIQ.
 - **Relational Data Model:** Implemented core models with ULID primary keys (`org_`, `usr_`, `mat_`, `vnd_`, `vna_`, `req_`, `rfq_`, `qte_`, `po_`, `aud_`, `aml_`) and signed 64-bit integer paise currency columns (`_paise`).
-- **Catalogue Preservation:** Ingested and verified exactly:
+- **Catalogue & Vendor Reconciliation:** Ingested and verified exactly:
   - 10 canonical material categories
   - 184 subcategories
   - 6,319 materials
   - 272 vendors
-  - 70 vendor cross-reference aliases (180 `vendor_aliases` entries)
-  - 129 original locality strings (42 verified postal mappings, 87 flagged for human review).
-- **Vendor Category Isolation (DEC-06):** Preserved and documented the additional "Security & Surveillance" / Unmapped vendor category separately without altering the canonical 10-category material taxonomy.
+  - 70 distinct vendors with cross-reference aliases producing 180 `vendor_aliases` rows (0 orphan foreign keys)
+  - 129 original locality strings (42 verified postal mappings, 87 flagged for human review)
+  - Category 11 (`Unmapped (pending product confirmation)`) holds 5 vendors, isolated from canonical materials under DEC-06.
 - **Commercial Invariants & DEC-04:** Enforced configurable GST rates (0%, 5%, 12%, 18%, 28%) with zero hardcoded 18% assumption. Marked PO legal ownership strictly as OPEN pending legal review and user approval.
+- **Security & Secret Audit:** Confirmed 0 secrets, credentials, or private keys across all 75 tracked files; `.env` and database files excluded by `.gitignore`.
 - **Automated Verification Suite:** 18 passing pytest integration tests covering authentication, tenant isolation, privacy phone masking, configurable tax math, and PostgreSQL dialect DDL compilation.
+- **Known Blockers:** PostgreSQL live runtime connection, clean-database migration execution, and PostgreSQL test suite execution remain BLOCKED due to host Docker Desktop / local PG 16 absence.
 
 ## [1.0.0-rc] — 2026-11-25: Core Monorepo & Initial Prototype
 
