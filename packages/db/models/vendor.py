@@ -23,7 +23,24 @@ class Vendor(Base, TimestampMixin):
     whatsapp_opt_in = Column(Boolean, default=False, nullable=False)
 
     categories = relationship("VendorCategoryMapping", back_populates="vendor", cascade="all, delete-orphan")
+    aliases = relationship("VendorAlias", back_populates="vendor", cascade="all, delete-orphan")
     verifications = relationship("VendorVerification", back_populates="vendor", cascade="all, delete-orphan")
+
+class VendorAlias(Base, TimestampMixin):
+    __tablename__ = "vendor_aliases"
+
+    id = Column(String(32), primary_key=True, default=lambda: generate_ulid("vna"))
+    vendor_id = Column(String(32), ForeignKey("vendors.id"), nullable=False, index=True)
+    vendor_name = Column(String(255), nullable=False, index=True)
+    alias_target = Column(String(255), nullable=False) # Cross-reference alias string e.g. "MEP & Building Services / Electrical cables..."
+    category_name = Column(String(255), nullable=True) # Source category
+    subcategory_name = Column(String(255), nullable=True) # Source subcategory
+
+    vendor = relationship("Vendor", back_populates="aliases")
+
+    __table_args__ = (
+        Index("ix_vna_vendor_target", "vendor_id", "alias_target"),
+    )
 
 class VendorCategoryMapping(Base):
     __tablename__ = "vendor_categories"

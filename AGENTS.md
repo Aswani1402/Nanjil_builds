@@ -8,7 +8,22 @@ Every autonomous agent, developer, or assistant working inside `NanjilBuilds` mu
    - Never inspect, edit, rename, touch, or link to files in MATERIQ.
    - All code, migrations, fixtures, documentation, and dependencies remain strictly inside `NanjilBuilds/`.
 
-2. **Source Document Precedence:**
+2. **DEC-04 Commercial & Legal Model Remains OPEN:**
+   - Do not decide that NanjilBuilds is a neutral marketplace, merchant of record, or any other contractual model.
+   - Do not establish legal PO ownership, settlement responsibilities, or contractual terms.
+   - Commercial models remain configurable and unresolved pending explicit user and legal approval.
+
+3. **Catalogue & Data Integrity Invariants:**
+   - Preserve all 10 canonical material categories.
+   - Preserve all 184 subcategories.
+   - Preserve all 6,319 material records.
+   - Preserve all 272 vendor records.
+   - Preserve all 70 original vendor cross-reference aliases (180 mappings).
+   - Preserve all 129 original locality strings (42 verified postal, 87 flagged for human review).
+   - The additional Security & Surveillance vendor category must never silently change the canonical material taxonomy. Document proposed mappings separately.
+   - Do not delete, fabricate, merge, or silently rename source records.
+
+4. **Source Document Precedence:**
    - **Document 1 (`NanjilBuilds_Combined_Plan.html`):** Architectural blueprint & operational guide.
    - **Document 2 (`construction-materials-vendors.html`):** Immutable source of truth for catalogue data (6,319 materials, 272 vendors).
    - **Document 3 (`construction-saas-prd.html`):** Authoritative Product Requirements Document (PRD v1.0). Section 23 Implementation Contract is binding.

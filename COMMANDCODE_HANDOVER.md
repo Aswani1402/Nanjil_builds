@@ -23,7 +23,7 @@ pip install -r apps/api/requirements.txt
 
 # Step 2: Run Automated Tests
 pytest apps/api/tests -v
-# Output will confirm 8 passing tests verifying 6,319 materials and 272 vendors.
+# Output will confirm 18 passing tests verifying 6,319 materials, 272 vendors, 180 aliases, and PostgreSQL compatibility.
 
 # Step 3: Run Backend Service
 python apps/api/src/main.py

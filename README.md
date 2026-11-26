@@ -8,9 +8,12 @@
 
 NanjilBuilds.in transforms the regional construction material supply chain across Kanyakumari District by bridging builders, contractors, quarry operators, ready-mix yards, and material vendors into a single deterministic procurement platform.
 
-- **Verified Regional Catalogue:** 6,319 construction materials across 10 categories and 184 subcategories.
-- **Local Vendor Directory:** 272 building material suppliers across Nagercoil, Thuckalay, Marthandam, Colachel, and neighboring taluks.
-- **Deterministic Procurement Engine:** Builder indents → supplier matching → automated RFQs → side-by-side quote comparison in signed integer paise (`_paise`) → binding digital Purchase Orders (`PO-NGL-YYYY-XXXX`).
+- **Verified Regional Catalogue:** 6,319 construction materials across 10 canonical categories and 184 subcategories.
+- **Local Vendor Directory:** 272 building material suppliers across Nagercoil, Thuckalay, Marthandam, Colachel, and neighboring taluks, preserving all 70 original vendor cross-reference aliases (180 mapping entries).
+- **Locality Preservation:** 129 original locality strings preserved (42 verified postal mappings, 87 flagged for human review).
+- **Separate Vendor Category Mapping:** The additional "Security & Surveillance" / Unmapped category from source vendor listings is documented separately in `OPEN_DECISIONS.md` (DEC-06) without altering the canonical material taxonomy.
+- **Deterministic Procurement Engine:** Builder indents → supplier matching → automated RFQs → side-by-side quote comparison in signed integer paise (`_paise`) with configurable GST rates (0%, 5%, 12%, 18%, 28%) → binding digital Purchase Orders (`PO-NGL-YYYY-XXXX`).
+- **DEC-04 Commercial Model Status:** Purchase Order legal ownership and contractual model remain strictly **OPEN** pending legal counsel review and user approval.
 - **DPDP Act 2023 Compliance:** Legacy phone numbers are privacy-gated and unverified until claimed with explicit opt-in.
 - **Enterprise ERP Intake:** Clean integration boundary for Amal ERP webhook indents with idempotent deduplication.
 

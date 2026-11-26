@@ -14,7 +14,7 @@ import hashlib
 from packages.db.session import SessionLocal, init_db
 from packages.db.models import (
     Organization, User, Category, Subcategory, Material,
-    Vendor, VendorCategoryMapping, Project
+    Vendor, VendorAlias, VendorCategoryMapping, Project
 )
 
 def hash_pw(password: str) -> str:
@@ -241,20 +241,51 @@ def seed_database():
                     ))
             db.commit()
 
+        # 7. Seed Vendor Cross-Reference Aliases (70 vendors with 180 alias mappings)
+        alias_file = os.path.join(data_dir, "vendor_aliases.json")
+        if os.path.exists(alias_file):
+            vendor_map = {v.name: v.id for v in db.query(Vendor).all()}
+            with open(alias_file, encoding="utf-8") as f:
+                aliases_data = json.load(f)
+
+            alias_count = db.query(VendorAlias).count()
+            if alias_count < len(aliases_data):
+                print(f"Current vendor aliases count ({alias_count}) < {len(aliases_data)}. Ingesting vendor aliases...")
+                for item in aliases_data:
+                    v_name = item.get("vendor_name")
+                    v_id = vendor_map.get(v_name)
+                    if v_id:
+                        exists = db.query(VendorAlias).filter(
+                            VendorAlias.vendor_id == v_id,
+                            VendorAlias.alias_target == item["alias"]
+                        ).first()
+                        if not exists:
+                            db.add(VendorAlias(
+                                vendor_id=v_id,
+                                vendor_name=v_name,
+                                alias_target=item["alias"],
+                                category_name=item.get("category_name"),
+                                subcategory_name=item.get("subcategory_name")
+                            ))
+                db.commit()
+
         # Final Verification
         final_cats = db.query(Category).count()
         final_subs = db.query(Subcategory).count()
         final_mats = db.query(Material).count()
         final_vnds = db.query(Vendor).count()
+        final_aliases = db.query(VendorAlias).count()
+        vendors_with_aliases = db.query(VendorAlias.vendor_id).distinct().count()
 
         print("\n=== DATABASE SEEDING VERIFICATION ===")
-        print(f"Categories in DB:    {final_cats} (Expected: 10)")
-        print(f"Subcategories in DB: {final_subs} (Expected: 184)")
-        print(f"Materials in DB:     {final_mats} (Expected: 6,319)")
-        print(f"Vendors in DB:       {final_vnds} (Expected: 272)")
-        print("Organizations:       ", db.query(Organization).count())
-        print("Users:               ", db.query(User).count())
-        print("Projects:            ", db.query(Project).count())
+        print(f"Categories in DB:       {final_cats} (Expected: 10)")
+        print(f"Subcategories in DB:    {final_subs} (Expected: 184)")
+        print(f"Materials in DB:        {final_mats} (Expected: 6,319)")
+        print(f"Vendors in DB:          {final_vnds} (Expected: 272)")
+        print(f"Vendor Aliases in DB:   {final_aliases} (from {vendors_with_aliases} distinct vendors, Expected: 70 vendors)")
+        print("Organizations:          ", db.query(Organization).count())
+        print("Users:                  ", db.query(User).count())
+        print("Projects:               ", db.query(Project).count())
         print("=====================================\n")
 
     except Exception as e:
