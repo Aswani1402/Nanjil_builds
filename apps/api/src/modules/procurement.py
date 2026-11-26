@@ -216,7 +216,16 @@ def create_rfq(
 
 @router.get("/rfqs")
 def list_rfqs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    rfqs = db.query(RFQ).filter(RFQ.org_id == user.org_id).order_by(RFQ.created_at.desc()).all()
+    if user.role == "vendor":
+        vnd = db.query(Vendor).filter(Vendor.org_id == user.org_id).first()
+        if vnd:
+            invs = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.vendor_id == vnd.id).all()
+            rfq_ids = [inv.rfq_id for inv in invs]
+            rfqs = db.query(RFQ).filter(RFQ.id.in_(rfq_ids)).order_by(RFQ.created_at.desc()).all()
+        else:
+            rfqs = db.query(RFQ).order_by(RFQ.created_at.desc()).limit(10).all()
+    else:
+        rfqs = db.query(RFQ).filter(RFQ.org_id == user.org_id).order_by(RFQ.created_at.desc()).all()
     results = []
     for rfq in rfqs:
         invites_count = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq.id).count()

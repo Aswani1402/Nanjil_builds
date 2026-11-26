@@ -14,6 +14,11 @@ export default function BuilderPortalPage() {
   const [email, setEmail] = useState<string>("buyer@kbuilders.in");
   const [password, setPassword] = useState<string>("Buyer@Kbuild2026");
 
+  // Project creation form
+  const [showProjectModal, setShowProjectModal] = useState<boolean>(false);
+  const [projectName, setProjectName] = useState<string>("Cape Comorin Heights Phase 1");
+  const [projectBudget, setProjectBudget] = useState<number>(25000000);
+
   // Multi-line indent creator form
   const [showIndentModal, setShowIndentModal] = useState<boolean>(false);
   const [indentTitle, setIndentTitle] = useState<string>("");
@@ -94,6 +99,27 @@ export default function BuilderPortalPage() {
     }
   };
 
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await fetchApi("/projects", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: projectName,
+          project_code: `PRJ-NGL-${Math.floor(100 + Math.random() * 900)}`,
+          site_address: siteAddress,
+          town: "Nagercoil",
+          budget_paise: projectBudget * 100,
+        }),
+      });
+      setShowProjectModal(false);
+      loadDashboardData(token);
+    } catch (err: any) {
+      alert(`Failed to create project: ${err.message}`);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="flex justify-between items-center">
@@ -108,12 +134,33 @@ export default function BuilderPortalPage() {
             Sign in as buyer to create requirements
           </div>
         ) : (
-          <button
-            onClick={() => setShowIndentModal(true)}
-            className="px-4 py-2 bg-amber-600 text-white rounded-lg text-xs font-semibold hover:bg-amber-700 shadow-sm"
-          >
-            + Create New Requirement
-          </button>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setShowProjectModal(true)}
+              className="px-3 py-2 bg-slate-100 text-slate-800 rounded-lg text-xs font-semibold hover:bg-slate-200 border border-slate-300"
+            >
+              + Create New Project
+            </button>
+            <button
+              onClick={() => setShowIndentModal(true)}
+              className="px-4 py-2 bg-amber-600 text-white rounded-lg text-xs font-semibold hover:bg-amber-700 shadow-sm"
+            >
+              + Create New Requirement
+            </button>
+            <button
+              onClick={() => {
+                setIsLoggedIn(false);
+                setToken("");
+                setProjects([]);
+                setRequirements([]);
+                setRfqs([]);
+                setPos([]);
+              }}
+              className="px-3 py-2 border border-slate-300 text-slate-600 rounded-lg text-xs font-semibold hover:bg-slate-50"
+            >
+              Sign Out
+            </button>
+          </div>
         )}
       </div>
 
@@ -227,6 +274,62 @@ export default function BuilderPortalPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Project Creation Modal */}
+      {showProjectModal && (
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">Create New Construction Project</h3>
+            <form onSubmit={handleCreateProject} className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-700">Project Name</label>
+                <input
+                  required
+                  type="text"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-700">Allocated Budget (INR)</label>
+                <input
+                  required
+                  type="number"
+                  value={projectBudget}
+                  onChange={(e) => setProjectBudget(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-700">Site Location / Address</label>
+                <input
+                  required
+                  type="text"
+                  value={siteAddress}
+                  onChange={(e) => setSiteAddress(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowProjectModal(false)}
+                  className="px-4 py-2 border border-slate-300 rounded text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800"
+                >
+                  Create Project
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

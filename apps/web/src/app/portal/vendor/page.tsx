@@ -25,9 +25,21 @@ export default function VendorPortalPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Find RFQ by number or list
-      const rfqs: any = await fetchApi("/procurement/rfqs");
-      const rfq = rfqs.find((r: any) => r.rfq_number === rfqNumber) || rfqs[0];
+      // Authenticate as vendor to query RFQs and submit quotation
+      const loginParams = new URLSearchParams();
+      loginParams.append("username", "vendor@aonebricks.com");
+      loginParams.append("password", "Vendor@AOne2026");
+
+      const authRes = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: loginParams.toString(),
+      });
+      const authData = await authRes.json();
+      const rfqs: any = await fetchApi("/procurement/rfqs", {
+        headers: { Authorization: `Bearer ${authData.access_token}` },
+      });
+      const rfq = (Array.isArray(rfqs) && rfqs.find((r: any) => r.rfq_number === rfqNumber)) || (Array.isArray(rfqs) ? rfqs[0] : null);
 
       if (!rfq) {
         alert("No active RFQs available.");
