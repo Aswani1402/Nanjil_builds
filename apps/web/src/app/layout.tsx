@@ -31,6 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 ● Nagercoil Live
               </span>
               <Link
+                href="/auth"
+                className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-black uppercase tracking-wider bg-[#FF5500] text-black border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+              >
+                Sign In
+              </Link>
+              <Link
                 href="/portal/builder"
                 className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition"
               >

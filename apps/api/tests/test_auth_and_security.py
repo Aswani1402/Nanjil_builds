@@ -94,3 +94,42 @@ def test_forged_and_invalid_token_rejected():
     invalid_headers = {"Authorization": "Bearer forged_jwt_token_with_invalid_signature"}
     resp = client.get("/api/v1/projects", headers=invalid_headers)
     assert resp.status_code == 401
+
+def test_admin_registration_forbidden():
+    """
+    Admin accounts cannot be registered publicly via the API.
+    Must return 403 Forbidden.
+    """
+    import uuid
+    admin_email = f"rogue_admin_{uuid.uuid4().hex[:6]}@example.com"
+    payload = {
+        "email": admin_email,
+        "password": "AdminPassword@2026",
+        "full_name": "Rogue Admin",
+        "org_type": "admin",
+        "role": "admin"
+    }
+    resp = client.post("/api/v1/auth/register", json=payload)
+    assert resp.status_code == 403
+    assert "Public admin registration is not permitted" in resp.json()["detail"]
+
+def test_registration_without_phone_or_org_name():
+    """
+    Verify builder can register with only full_name, email, password, org_type (no phone or org_name required).
+    """
+    import uuid
+    builder_email = f"builder_{uuid.uuid4().hex[:6]}@example.com"
+    payload = {
+        "email": builder_email,
+        "password": "BuilderPassword@2026",
+        "full_name": "Muthu Kumar",
+        "org_type": "builder"
+    }
+    resp = client.post("/api/v1/auth/register", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["email"] == builder_email
+    assert data["role"] == "buyer"
+    assert "Muthu Kumar's Builder Group" in data["org_name"]
+    assert "access_token" in data
+

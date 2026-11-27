@@ -22,6 +22,7 @@ class Requirement(Base, TimestampMixin):
     __tablename__ = "requirements"
 
     id = Column(String(32), primary_key=True, default=lambda: generate_ulid("req"))
+    requirement_code = Column(String(100), unique=True, nullable=True, index=True)
     org_id = Column(String(32), ForeignKey("organizations.id"), nullable=False, index=True)
     project_id = Column(String(32), ForeignKey("projects.id"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
@@ -58,12 +59,31 @@ class RFQ(Base, TimestampMixin):
     org_id = Column(String(32), ForeignKey("organizations.id"), nullable=False, index=True)
     requirement_id = Column(String(32), ForeignKey("requirements.id"), nullable=False, index=True)
     rfq_number = Column(String(100), unique=True, nullable=False, index=True)
+    title = Column(String(255), nullable=True)
     status = Column(String(50), default="open", nullable=False) # open, closed, awarded, cancelled
     submission_deadline = Column(Date, nullable=True)
+    delivery_address = Column(Text, nullable=True)
+    instructions = Column(Text, nullable=True)
 
     requirement = relationship("Requirement", back_populates="rfqs")
+    line_items = relationship("RFQLineItem", back_populates="rfq", cascade="all, delete-orphan")
     invitations = relationship("RFQVendorInvitation", back_populates="rfq", cascade="all, delete-orphan")
     quotes = relationship("Quote", back_populates="rfq", cascade="all, delete-orphan")
+
+class RFQLineItem(Base):
+    __tablename__ = "rfq_line_items"
+
+    id = Column(String(32), primary_key=True, default=lambda: generate_ulid("rfqi"))
+    rfq_id = Column(String(32), ForeignKey("rfqs.id"), nullable=False, index=True)
+    requirement_line_item_id = Column(String(32), ForeignKey("requirement_line_items.id"), nullable=False, index=True)
+
+    rfq = relationship("RFQ", back_populates="line_items")
+    requirement_line_item = relationship("RequirementLineItem")
+
+    __table_args__ = (
+        Index("ix_rfqi_rfq_line_item", "rfq_id", "requirement_line_item_id", unique=True),
+        Index("ix_rfqi_line_item", "requirement_line_item_id"),
+    )
 
 class RFQVendorInvitation(Base, TimestampMixin):
     __tablename__ = "rfq_vendor_invitations"

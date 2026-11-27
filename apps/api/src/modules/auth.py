@@ -18,9 +18,9 @@ class RegisterRequest(BaseModel):
     password: str
     full_name: str
     phone: Optional[str] = None
-    org_name: str
-    org_type: str = "builder" # builder or vendor
-    role: str = "buyer" # buyer, vendor_admin
+    org_name: Optional[str] = None
+    org_type: str = "builder" # builder or vendor (admin strictly prohibited)
+    role: Optional[str] = None # buyer, vendor_admin
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -63,17 +63,37 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 
 @router.post("/register", response_model=TokenResponse)
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
+    # Security Guard: Admin accounts cannot be created via public registration
+    if req.role == "admin" or req.org_type == "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public admin registration is not permitted. Admin accounts must be securely provisioned."
+        )
+
+    if req.org_type not in ["builder", "vendor"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid account type. Must be either 'builder' or 'vendor'."
+        )
+
     existing = db.query(User).filter(User.email == req.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email is already registered")
 
+    # Determine role & org name if omitted
+    assigned_role = req.role or ("vendor_admin" if req.org_type == "vendor" else "buyer")
+    effective_org_name = req.org_name or f"{req.full_name}'s {req.org_type.capitalize()} Group"
+
     # Generate slug for org
     import re
-    slug = re.sub(r'[^a-z0-9]+', '-', req.org_name.lower()).strip('-')
+    slug = re.sub(r'[^a-z0-9]+', '-', effective_org_name.lower()).strip('-')
+    if not slug:
+        slug = f"{req.org_type}-{int(datetime.utcnow().timestamp())}"
+
     existing_org = db.query(Organization).filter(Organization.slug == slug).first()
     if not existing_org:
         new_org = Organization(
-            name=req.org_name,
+            name=effective_org_name,
             slug=slug,
             org_type=req.org_type
         )
@@ -89,7 +109,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         phone=req.phone,
         hashed_password=hash_password(req.password),
         full_name=req.full_name,
-        role=req.role,
+        role=assigned_role,
         is_active=True,
         is_verified=True
     )
@@ -107,7 +127,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         full_name=new_user.full_name,
         role=new_user.role,
         org_id=new_user.org_id,
-        org_name=req.org_name,
+        org_name=effective_org_name,
         org_type=req.org_type
     )
 

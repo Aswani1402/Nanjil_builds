@@ -1,28 +1,70 @@
 import os
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from packages.db.models.base import Base
 
-# Database URL with environment override; defaults to local sqlite for dev/tests or PostgreSQL in docker
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"sqlite:///{os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'nanjilbuilds.db'))}"
-)
+# Load environment variables from .env.local or .env
+_env_local = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env.local"))
+_env_default = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+if os.path.exists(_env_local):
+    load_dotenv(_env_local)
+elif os.path.exists(_env_default):
+    load_dotenv(_env_default)
 
-# SQLite concurrency configuration
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+# Database URL with environment override; defaults to local sqlite for dev/tests
+raw_db_url = os.getenv("DATABASE_URL")
+if raw_db_url:
+    # Normalize postgresql:// to postgresql+psycopg2:// for SQLAlchemy
+    if raw_db_url.startswith("postgres://"):
+        DATABASE_URL = raw_db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif raw_db_url.startswith("postgresql://") and not raw_db_url.startswith("postgresql+"):
+        DATABASE_URL = raw_db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    else:
+        DATABASE_URL = raw_db_url
+else:
+    DATABASE_URL = f"sqlite:///{os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'nanjilbuilds.db'))}"
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args=connect_args,
-    echo=False
-)
+raw_direct_url = os.getenv("DIRECT_URL") or os.getenv("DATABASE_URL_UNPOOLED")
+if raw_direct_url:
+    if raw_direct_url.startswith("postgres://"):
+        DIRECT_URL = raw_direct_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif raw_direct_url.startswith("postgresql://") and not raw_direct_url.startswith("postgresql+"):
+        DIRECT_URL = raw_direct_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    else:
+        DIRECT_URL = raw_direct_url
+else:
+    DIRECT_URL = DATABASE_URL
+
+# Engine Configuration
+is_sqlite = DATABASE_URL.startswith("sqlite")
+
+if is_sqlite:
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        echo=False
+    )
+else:
+    # Conservative pooling for Neon: pre-ping, moderate pool size, recycle connections
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=5,
+        pool_recycle=300,
+        echo=False
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():
-    """Create all tables in database"""
-    Base.metadata.create_all(bind=engine)
+    """Create all tables in database (managed migrations via Alembic take precedence)"""
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as e:
+        import logging
+        logging.getLogger("nanjilbuilds.db").warning("init_db skipped: %s", e)
 
 def get_db():
     """FastAPI database session dependency"""

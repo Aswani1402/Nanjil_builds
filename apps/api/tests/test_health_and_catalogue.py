@@ -56,3 +56,57 @@ def test_vendor_town_filter():
     assert data["total"] > 0
     for v in data["items"]:
         assert "nagercoil" in v["town"].lower()
+
+def test_material_vendors_subcategory_match_and_deduplication():
+    # 1. Find a material under a subcategory that has vendors (e.g. Bricks or Ready-mix concrete)
+    mat_search = client.get("/api/v1/catalogue/materials?q=Brick&limit=1").json()
+    assert len(mat_search["items"]) > 0
+    material_id = mat_search["items"][0]["id"]
+
+    resp = client.get(f"/api/v1/catalogue/materials/{material_id}/vendors")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["material_id"] == material_id
+    assert "total_matched" in data
+    assert data["total_matched"] > 0
+    
+    # Verify vendor fields
+    vendor_ids = set()
+    for v in data["vendors"]:
+        # Verify deduplication
+        assert v["vendor_id"] not in vendor_ids
+        vendor_ids.add(v["vendor_id"])
+        
+        # Verify required fields
+        assert "name" in v
+        assert "town" in v
+        assert "district" in v
+        assert "state" in v
+        assert "verification_status" in v
+        assert "match_type" in v
+        assert "match_explanation" in v
+        assert v["match_type"] in ["subcategory_match", "alias_match", "keyword_candidate"]
+
+def test_material_vendors_unmapped_material_returns_empty():
+    # Find a material in an unmapped subcategory or test empty state
+    # Query all materials until we find one with 0 matches
+    mat_list = client.get("/api/v1/catalogue/materials?limit=200").json()["items"]
+    found_unmapped = None
+    for m in mat_list:
+        v_resp = client.get(f"/api/v1/catalogue/materials/{m['id']}/vendors").json()
+        if v_resp["total_matched"] == 0:
+            found_unmapped = m["id"]
+            break
+    
+    assert found_unmapped is not None
+    resp = client.get(f"/api/v1/catalogue/materials/{found_unmapped}/vendors")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_matched"] == 0
+    assert len(data["vendors"]) == 0
+
+def test_material_vendors_invalid_id_returns_404():
+    resp = client.get("/api/v1/catalogue/materials/nonexistent_mat_999999/vendors")
+    assert resp.status_code == 404
+    assert "Material not found" in resp.json()["detail"]
+
