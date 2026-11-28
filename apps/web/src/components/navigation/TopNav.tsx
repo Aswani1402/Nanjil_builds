@@ -20,18 +20,8 @@ export default function TopNav() {
   const router = useRouter();
 
   // Authentication state
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const u = localStorage.getItem("nb_user");
-        return u ? JSON.parse(u) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
-  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   // Mobile menu state

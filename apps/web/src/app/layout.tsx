@@ -9,8 +9,11 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 selection:bg-[#FF5500] selection:text-black">
+    <html lang="en" suppressHydrationWarning>
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 selection:bg-[#FF5500] selection:text-black"
+      >
         <TopNav />
         <main className="flex-1">{children}</main>
 
