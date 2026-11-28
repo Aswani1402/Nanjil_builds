@@ -589,21 +589,25 @@ function AuthContent() {
             )}
           </div>
         </div>
-
-        {/* FOOTNOTE */}
-        <div className="mt-8 text-center text-xs font-bold uppercase text-black">
-          Strict Neo-Brutalist Architecture &bull; NanjilBuilds.in &bull; Kanyakumari District
-        </div>
       </div>
     </div>
   );
 }
 
 function getApiEndpoint(endpoint: string): string {
-  const envUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-  const base = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl}/api/v1`;
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  return `${base}${path}`;
+  if (typeof window !== 'undefined') {
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const envUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!isLocalhost && (!envUrl || envUrl.includes('127.0.0.1') || envUrl.includes('localhost'))) {
+      const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+      return `/api/v1${cleanPath}`;
+    }
+    const base = (envUrl || (isLocalhost ? 'http://127.0.0.1:8000/api/v1' : '/api/v1')).replace(/\/$/, '');
+    const cleanBase = base.endsWith('/api/v1') ? base : `${base}/api/v1`;
+    const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    return `${cleanBase}${cleanPath}`;
+  }
+  return `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 }
 
 export default function AuthPage() {
