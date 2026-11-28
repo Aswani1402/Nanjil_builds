@@ -136,7 +136,17 @@ function AuthContent() {
           body: formData.toString(),
         });
 
-        const data = await res.json();
+        const contentType = res.headers.get('content-type') || '';
+        let data: any = {};
+        if (contentType.includes('application/json')) {
+          data = await res.json();
+        } else {
+          const rawText = await res.text();
+          if (!res.ok) {
+            throw new Error(`Server returned error (${res.status}): ${rawText.slice(0, 120)}`);
+          }
+          data = { detail: rawText };
+        }
 
         if (!res.ok) {
           throw new Error(data.detail || 'Login failed. Check your credentials.');
@@ -174,7 +184,17 @@ function AuthContent() {
           body: JSON.stringify(payload),
         });
 
-        const data = await res.json();
+        const contentType = res.headers.get('content-type') || '';
+        let data: any = {};
+        if (contentType.includes('application/json')) {
+          data = await res.json();
+        } else {
+          const rawText = await res.text();
+          if (!res.ok) {
+            throw new Error(`Server returned error (${res.status}): ${rawText.slice(0, 120)}`);
+          }
+          data = { detail: rawText };
+        }
 
         if (!res.ok) {
           throw new Error(data.detail || 'Account registration failed.');
