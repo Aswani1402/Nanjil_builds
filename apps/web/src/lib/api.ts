@@ -1,14 +1,25 @@
 function getApiBaseUrl(): string {
-  // 1. Server-side runtime (functions / SSR): use internal Vercel service binding if injected
-  if (typeof window === "undefined" && process.env.API_URL) {
+  // 1. Client-side browser runtime
+  if (typeof window !== "undefined") {
+    const isLocalhost =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    const envUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    // If running on production (e.g. *.vercel.app) and envUrl is localhost or not set, use same-origin relative "/api/v1"
+    if (!isLocalhost && (!envUrl || envUrl.includes("127.0.0.1") || envUrl.includes("localhost"))) {
+      return "/api/v1";
+    }
+
+    return envUrl || (isLocalhost ? "http://127.0.0.1:8000/api/v1" : "/api/v1");
+  }
+
+  // 2. Server-side runtime (functions / SSR)
+  if (process.env.API_URL) {
     const internalUrl = process.env.API_URL.replace(/\/$/, "");
     return internalUrl.endsWith("/api/v1") ? internalUrl : `${internalUrl}/api/v1`;
   }
-  // 2. Client-side browser runtime: use same-origin relative path /api/v1 or explicit public URL
-  if (typeof window !== "undefined") {
-    return process.env.NEXT_PUBLIC_API_URL || "/api/v1";
-  }
-  // 3. Local fallback for development without Vercel bindings
+
   return process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 }
 
