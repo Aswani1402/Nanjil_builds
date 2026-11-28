@@ -1,0 +1,856 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>NanjilBuilds.in — Combined Plan of Action, Stack &amp; Architecture</title>
+<style>
+html{scroll-behavior:smooth}body{margin:0;background:#f3f5f8;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.top{background:#17212b;color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font:600 14px system-ui,sans-serif}
+.top b{letter-spacing:.04em}.top a{color:#cfe0ff;text-decoration:none;border-bottom:1px dotted}
+.divider{background:#0f5c5c;color:#fff;padding:26px 20px;text-align:center;font:700 13px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.divider span{display:block;font:700 24px Georgia,serif;letter-spacing:0;text-transform:none;margin-top:6px}
+@media print{.top{display:none}}
+
+/* ===== Part 1 ===== */
+.docA{--ink:#17212b;--muted:#5c6977;--line:#dce2e8;--blue:#2457c5;--bluebg:#edf3ff;--green:#087c57;--greenbg:#eaf7f1;--amber:#956000;--amberbg:#fff6df;--red:#b42318;--redbg:#fff0ef;--purple:#6546a5;--purplebg:#f3effc}
+.docA *{box-sizing:border-box}
+.docA{scroll-behavior:smooth}
+.docA{margin:0;background:#f3f5f8;color:var(--ink);font:15px/1.62 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.docA a{color:var(--blue);text-decoration:none}
+.docA a:hover{text-decoration:underline}
+.docA code,.docA pre{font-family:ui-monospace,Consolas,monospace}
+.docA code{background:#f0f2f5;padding:1px 4px;border-radius:4px}
+.docA .wrap{max-width:1500px;margin:auto;display:grid;grid-template-columns:275px 1fr;background:white;min-height:100vh}
+.docA aside{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 16px;background:#f7f8fa;border-right:1px solid var(--line)}
+.docA .brand{font-size:11px;letter-spacing:.13em;font-weight:900;color:var(--blue)}
+.docA .brand b{display:block;font-size:19px;color:var(--ink);letter-spacing:0;margin:5px 0 16px}
+.docA aside input{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;margin-bottom:12px}
+.docA nav .group{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#8993a0;font-weight:900;margin:14px 8px 4px}
+.docA nav a{display:block;padding:5px 8px;border-radius:6px;font-size:12px;color:#344254}
+.docA nav a:hover{background:#e9eef8;text-decoration:none}
+.docA main{min-width:0}
+.docA .toolbar{position:sticky;top:0;z-index:5;background:#fffffff0;border-bottom:1px solid var(--line);padding:8px 20px;text-align:right}
+.docA button{border:1px solid #cbd3dd;background:#fff;padding:8px 12px;border-radius:7px;font-weight:700;cursor:pointer}
+.docA .hero{padding:48px clamp(22px,5vw,68px) 34px;background:linear-gradient(130deg,#f1f5ff,#fff 65%);border-bottom:1px solid var(--line)}
+.docA .eyebrow,.docA .kicker{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--blue);font-weight:900}
+.docA h1{font-size:clamp(32px,4vw,52px);line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+.docA h2{font-size:25px;line-height:1.2;margin:0 0 12px}
+.docA h3{font-size:18px;margin:25px 0 8px}
+.docA h4{font-size:14px;margin:18px 0 6px}
+.docA p{margin:0 0 12px;max-width:105ch}
+.docA .hero p{font-size:17px;color:#526070}
+.docA .meta{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+.docA .pill,.docA .tag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:900;border:1px solid var(--line);background:#fff}
+.docA .blue{color:var(--blue);background:var(--bluebg)}
+.docA .green{color:var(--green);background:var(--greenbg)}
+.docA .amber{color:var(--amber);background:var(--amberbg)}
+.docA .red{color:var(--red);background:var(--redbg)}
+.docA section{padding:32px clamp(22px,5vw,68px);border-bottom:1px solid var(--line)}
+.docA .lead{font-size:16px;color:#526070}
+.docA .callout{padding:13px 15px;margin:14px 0;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;background:#f7f9ff}
+.docA .callout.warn{border-left-color:var(--amber);background:var(--amberbg)}
+.docA .callout.danger{border-left-color:var(--red);background:var(--redbg)}
+.docA .callout.good{border-left-color:var(--green);background:var(--greenbg)}
+.docA .grid{display:grid;gap:12px}
+.docA .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.docA .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.docA .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.docA .card{border:1px solid var(--line);border-radius:11px;padding:14px;background:white}
+.docA .card h3,.docA .card h4{margin:0 0 6px}
+.docA .stat{font-size:26px;font-weight:900;letter-spacing:-.04em}
+.docA .small{font-size:12px;color:var(--muted)}
+.docA table{border-collapse:collapse;width:100%;font-size:12.5px;margin:12px 0 20px}
+.docA th,.docA td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.docA th{background:#f4f6f9;color:#596675;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.docA tr:nth-child(even) td{background:#fcfcfd}
+.docA .table-wrap{overflow-x:auto}
+.docA pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111a27;color:#e9eff8;padding:15px;border-radius:9px;font-size:12px;line-height:1.55;overflow:auto}
+.docA .flow{display:flex;flex-wrap:wrap;gap:0;margin:15px 0}
+.docA .step{flex:1 1 125px;border:1px solid #cfd8e3;padding:11px;background:#fff;min-height:82px;position:relative}
+.docA .step b{display:block;color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.docA .step:not(:last-child):after{content:"→";position:absolute;right:-9px;top:30px;background:white;color:var(--blue);font-weight:900;z-index:2}
+.docA .diagram{border:1px solid var(--line);border-radius:11px;background:#fbfcfe;padding:12px;margin:14px 0;overflow:auto}
+.docA .diagram svg{width:100%;min-width:700px;height:auto;display:block}
+.docA .phase{border:1px solid var(--line);border-radius:10px;margin:13px 0;overflow:hidden}
+.docA .phase h3{margin:0;background:#f5f7fa;padding:12px 15px;font-size:15px}
+.docA .phase div{padding:12px 15px}
+.docA .checklist{list-style:none;padding:0}
+.docA .checklist li{border-bottom:1px dashed var(--line);padding:6px 0}
+.docA footer{padding:25px clamp(22px,5vw,68px);background:#f8f9fb;color:var(--muted);font-size:12px}
+@media(max-width:900px){.docA .wrap{display:block}
+.docA aside{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+.docA nav{columns:2}
+.docA .g4{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){.docA .g2,.docA .g3,.docA .g4{grid-template-columns:1fr}
+.docA nav{columns:1}
+.docA .flow{display:block}
+.docA .step{margin:5px 0}
+.docA .step:after{display:none!important}
+}
+@media print{.docA{background:white}
+.docA .wrap{display:block}
+.docA aside,.docA .toolbar{display:none}
+.docA .hero,.docA section,.docA footer{padding:20px 25px}
+.docA .card,.docA .phase,.docA .diagram{break-inside:avoid}
+.docA a{color:inherit}
+}
+.docA .diagram-grid{display:grid;grid-template-columns:1fr;gap:18px;margin:18px 0 26px}
+.docA .diagram-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px;overflow:hidden;box-shadow:0 2px 8px #17212b0a}
+.docA .diagram-card h3{margin:0 0 5px;font-size:17px}
+.docA .diagram-card p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.docA .diagram-card svg{width:100%;height:auto;display:block;min-width:680px}
+.docA .diagram-scroll{overflow-x:auto;border-radius:8px}
+.docA .diagram-card svg text{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;fill:#17212b}
+.docA .diagram-card svg .node{fill:#fff;stroke:#8b98a8;stroke-width:1.5}
+.docA .diagram-card svg .blue{fill:#edf3ff;stroke:#2457c5;stroke-width:1.7}
+.docA .diagram-card svg .green{fill:#eaf7f1;stroke:#087c57;stroke-width:1.7}
+.docA .diagram-card svg .amber{fill:#fff6df;stroke:#956000;stroke-width:1.7}
+.docA .diagram-card svg .purple{fill:#f3effc;stroke:#6546a5;stroke-width:1.7}
+.docA .diagram-card svg .arrow{stroke:#64748b;stroke-width:2;fill:none;marker-end:url(#darr)}
+.docA .diagram-card svg .dash{stroke-dasharray:5 4}
+.docA .diagram-card svg .small{font-size:11px;fill:#536171}
+.docA .diagram-card svg .head{font-size:14px;font-weight:750}
+.docA .diagram-card svg .label{font-size:12px;font-weight:650}
+@media print{.docA .diagram-card{break-inside:avoid;box-shadow:none}
+.docA .diagram-scroll{overflow:visible}
+.docA .diagram-card svg{min-width:0}
+}
+
+/* ===== Part 2 ===== */
+.docB{--bg:#f6f1e9;--card:#fffdf8;--ink:#201a16;--mut:#6b5f55;--acc:#b4532a;--sea:#0f5c5c;--ln:#ddd2c2;--ok:#e3efe6;--warn:#f8e8d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){.docB:not([data-theme="light"]){--bg:#171310;--card:#211b17;--ink:#f0e8dd;--mut:#a89b8d;--acc:#e07b4f;--sea:#4fb3ae;--ln:#3a3029;--ok:#1d2b24;--warn:#33261a}
+}
+.docB *{box-sizing:border-box}
+.docB{scroll-padding-top:env(safe-area-inset-top,0px)}
+.docB{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.docB header{padding:48px 20px 28px;max-width:1000px;margin:auto;border-bottom:3px solid var(--acc)}
+.docB h1,.docB h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.docB h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 10px}
+.docB h1 em{color:var(--acc)}
+.docB h2{font-size:26px;margin:0 0 12px}
+.docB h3{font-size:16px;margin:18px 0 6px;color:var(--sea)}
+.docB main{max-width:1000px;margin:auto;padding:0 20px 60px}
+.docB section{padding:34px 0 8px;border-bottom:1px solid var(--ln)}
+.docB .n{color:var(--acc);font-family:Georgia,serif;margin-right:8px}
+.docB .sub{color:var(--mut);max-width:70ch;margin:0}
+.docB nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;font-size:14px}
+.docB nav a{color:var(--sea);text-decoration:none;border-bottom:1px dotted}
+.docB .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+.docB .c{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:14px}
+.docB .c b{display:block;color:var(--acc)}
+.docB .tw{overflow-x:auto;margin:12px 0}
+.docB table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px;background:var(--card)}
+.docB th,.docB td{border:1px solid var(--ln);padding:8px 10px;text-align:left;vertical-align:top}
+.docB th{background:var(--ok);font-size:13px}
+.docB .note{background:var(--warn);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0;font-size:15px}
+.docB .ok{background:var(--ok);border-left:4px solid var(--sea)}
+.docB code,.docB pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.docB pre{background:var(--card);border:1px solid var(--ln);padding:12px;overflow-x:auto;border-radius:6px}
+.docB svg{width:100%;height:auto;display:block}
+.docB svg text{font:12px system-ui,sans-serif;fill:var(--ink)}
+.docB svg .t{font-weight:700}
+.docB .bx{fill:var(--card);stroke:var(--ln);stroke-width:1.5}
+.docB .a{fill:var(--warn);stroke:var(--acc)}
+.docB .s{fill:var(--ok);stroke:var(--sea)}
+.docB .ar{stroke:var(--mut);stroke-width:1.5;fill:none;marker-end:url(#b-h)}
+.docB ol.f{counter-reset:s;list-style:none;padding:0}
+.docB ol.f li{counter-increment:s;padding:6px 0 6px 38px;position:relative}
+.docB ol.f li:before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:13px;line-height:26px}
+@media print{.docB{background:#fff}
+.docB nav{display:none}
+.docB section{break-inside:avoid-page}
+}
+
+</style></head><body>
+<div class="top"><b>NanjilBuilds.in — Combined document</b><a href="#part1">Part 1 · Complete Plan of Action</a><a href="#part2">Part 2 · Plan, Stack &amp; Architecture</a></div>
+<div id="part1" class="docA"><div class="wrap">
+<aside><div class="brand">MASTER IMPLEMENTATION BLUEPRINT<b>NanjilBuilds.in</b></div>
+<input id="filter" placeholder="Filter sections…" type="search"><nav id="nav">
+<div class="group">Overview</div><a href="#summary">Executive summary</a><a href="#decisions">Product decisions</a><a href="#scope">Scope and exclusions</a>
+<div class="group">Architecture</div><a href="#architecture">System architecture</a><a href="#workflow">Workflow diagrams</a><a href="#surfaces">Product surfaces</a><a href="#stack">Technology stack</a>
+<div class="group">Product modules</div><a href="#catalogue">Catalogue migration</a><a href="#vendors">Vendor onboarding</a><a href="#projects">Projects and IDs</a><a href="#amal">Amal integration</a><a href="#rfq">Requirements and RFQs</a><a href="#matching">Supplier matching</a><a href="#whatsapp">WhatsApp assistant</a><a href="#quotes">Quotes and comparison</a><a href="#po">Purchase orders</a><a href="#auction">Auction and wallet</a><a href="#notifications">Notifications</a>
+<div class="group">Engineering</div><a href="#database">Database design</a><a href="#api">API design</a><a href="#security">Security and compliance</a><a href="#nfr">Non-functional requirements</a><a href="#ai">AI boundaries</a><a href="#testing">Testing and acceptance</a><a href="#deployment">Deployment</a>
+<div class="group">Execution</div><a href="#roadmap">Phased roadmap</a><a href="#commandcode">CommandCode protocol</a><a href="#risks">Risk register</a><a href="#metrics">Metrics and launch gates</a><a href="#open">Open decisions</a><a href="#checklist">Master checklist</a></nav></aside>
+<main><div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>
+<header class="hero"><div class="eyebrow">Complete plan of action · consolidated master document</div><h1>NanjilBuilds.in</h1>
+<p>One construction procurement platform connecting the public materials directory, vendors, builders and the Amal app — with a shared requirement workflow, supplier quotations, transparent comparison, approvals and supplier purchase orders.</p>
+<div class="meta"><span class="pill blue">Next.js + TypeScript</span><span class="pill blue">FastAPI + Python</span><span class="pill blue">PostgreSQL</span><span class="pill green">Launch focus: Nagercoil / Kanyakumari</span><span class="pill amber">Blueprint, not implementation evidence</span></div>
+<div class="callout warn"><b>Status note:</b> This consolidates the supplied PRD v1.0, companion development-plan PDF and materials/vendors HTML. It is a build plan, not proof that code or integrations exist. Re-baseline dates against the actual repository and test output.</div>
+<div class="grid g4"><div class="card"><div class="stat">6,319</div><div class="small">material items stated in PRD</div></div><div class="card"><div class="stat">184</div><div class="small">subcategories / pages</div></div><div class="card"><div class="stat">272</div><div class="small">legacy vendor records</div></div><div class="card"><div class="stat">129</div><div class="small">town strings to normalize</div></div></div></header>
+
+<section id="summary"><div class="kicker">01 · Executive summary</div><h2>What we are building</h2><p class="lead">NanjilBuilds is not only a vendor directory. It combines three engines and four user surfaces over one authoritative procurement database.</p>
+<div class="grid g3"><div class="card"><h3>Attention engine</h3><div class="stat">Featured slot</div><p class="small">One transparently labelled sponsored position per city × subcategory page, sold monthly after procurement is stable.</p></div><div class="card"><h3>Software engine</h3><div class="stat">RFQ → Quote → PO</div><p class="small">Builder requirement, supplier matching, private quotes, deterministic comparison, approved award and supplier PO.</p></div><div class="card"><h3>Trust engine</h3><div class="stat">Verified facts</div><p class="small">Claimed vendor profiles, contact confirmation, product freshness and clear verification criteria.</p></div></div>
+<p><b>Core operating rule:</b> Amal and the builder portal are two intake channels, not two procurement systems. Both call the same internal requirement service. Catalogue and vendor directory power supplier matching.</p></section>
+
+<section id="decisions"><div class="kicker">02 · Product decisions</div><h2>Decisions that shape the whole build</h2>
+<table><tr><th>Decision</th><th>Recommended rule</th><th>Reason</th></tr>
+<tr><td>Architecture</td><td>Modular monolith: one FastAPI codebase plus independent worker</td><td>Lower operational complexity; split only when evidence justifies it.</td></tr>
+<tr><td>System of record</td><td>NanjilBuilds owns canonical projects, requirements, quotes, awards and supplier PO history. Amal owns its source records unless agreed otherwise.</td><td>Avoid split-brain data.</td></tr>
+<tr><td>Amal source PO</td><td>Preserve original. Treat as preliminary indent only if it is a request for quotes. If legally issued, retain it and create linked RFQ.</td><td>Do not silently change legal/commercial meaning.</td></tr>
+<tr><td>Project identity</td><td>Permanent internal UUID + readable project reference; Amal ID stored separately.</td><td>Every project event remains linked.</td></tr>
+<tr><td>Awarding</td><td>Default per material line; optional all-to-one with cost/convenience delta.</td><td>Different suppliers can win different materials.</td></tr>
+<tr><td>Pricing</td><td>Backend deterministic calculation with integer paise/Decimal; AI never calculates totals.</td><td>Commercial accuracy.</td></tr>
+<tr><td>AI</td><td>Extract, classify, suggest, explain; human confirms uncertain values.</td><td>AI cannot approve, award or issue POs.</td></tr>
+<tr><td>WhatsApp</td><td>Official WhatsApp Business Platform/approved BSP with structured flow and web fallback.</td><td>No personal-account automation.</td></tr>
+<tr><td>Goods payments</td><td>No buyer goods-money collection or escrow in v1.</td><td>Matches document-only PO boundary.</td></tr>
+<tr><td>Release order</td><td>Procurement first; wallet and auction only after reliable transactions.</td><td>Do not monetize an unproven marketplace.</td></tr></table>
+<div class="callout danger"><b>Scope discrepancy:</b> PRD v1 specifies manual PO-level delivery status and excludes logistics tracking. Companion plan discusses partial delivery. V1 should remain PO-level status plus notes/proof. Per-line delivered quantities and GRN should be a later extension unless explicitly approved.</div></section>
+
+<section id="scope"><div class="kicker">03 · Scope boundaries</div><h2>What belongs in each release</h2>
+<table><tr><th>Release</th><th>Included</th><th>Excluded / gated</th></tr>
+<tr><td>Core pilot</td><td>Auth, organisations, projects, catalogue, vendor claim, Amal and builder intake, RFQ, targeting, web/WhatsApp quotes, comparison, award, supplier PO document, PO-level status, audit, notifications, admin queues.</td><td>Wallet, auction, escrow, goods payments, reverse auction, credit scoring, fleet/logistics tracking.</td></tr>
+<tr><td>Monetization</td><td>Vendor plans, billing, prepaid wallet, one monthly sponsored slot per city × subcategory, ledger and reconciliation.</td><td>Multiple featured slots or private bidding arrangements.</td></tr>
+<tr><td>Scale</td><td>More cities, supplier analytics, price trends, per-line GRN, more integrations and languages.</td><td>All-India expansion before three-city economics are proven.</td></tr></table>
+<div class="callout good">Beachhead: Nagercoil × the strongest 30 subcategories with at least three suitable suppliers. Tirunelveli and Thoothukudi follow only after Nagercoil meets agreed metrics.</div></section>
+
+<section id="architecture"><div class="kicker">04 · Technical architecture</div><h2>Target system architecture</h2>
+<div class="diagram"><svg viewBox="0 0 1080 520" role="img" aria-label="NanjilBuilds system architecture">
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L0 6 L8 3z" fill="#718096"/></marker></defs>
+<g font-family="Arial" text-anchor="middle">
+<rect x="20" y="15" width="1040" height="58" rx="10" fill="#f5f7fb" stroke="#aeb9c8"/><text x="540" y="39" font-size="15" font-weight="bold">CLIENTS & CHANNELS</text><text x="540" y="59" font-size="12">Public site · Builder · Vendor · Admin · Amal app/ERP · WhatsApp</text>
+<rect x="65" y="105" width="420" height="72" rx="10" fill="#edf3ff" stroke="#2457c5" stroke-width="2"/><text x="275" y="134" font-size="16" font-weight="bold">Next.js 15 + TypeScript</text><text x="275" y="155" font-size="12">SEO/SSR public pages · authenticated consoles</text>
+<rect x="595" y="105" width="420" height="72" rx="10" fill="#f3effc" stroke="#6546a5" stroke-width="2"/><text x="805" y="134" font-size="16" font-weight="bold">External adapters</text><text x="805" y="155" font-size="12">Amal API · WhatsApp webhooks · SMS/email · gateway later</text>
+<rect x="145" y="220" width="790" height="100" rx="10" fill="#eaf7f1" stroke="#087c57" stroke-width="2"/><text x="540" y="251" font-size="17" font-weight="bold">FastAPI modular monolith · Python 3.12</text><text x="540" y="276" font-size="12">Identity/tenancy · Projects · Catalogue · Vendors · Amal integration · RFQ/targeting</text><text x="540" y="298" font-size="12">Quotes/calculation · Awards · POs · Messaging · Admin · Audit · Analytics</text>
+<rect x="25" y="370" width="300" height="82" rx="10" fill="#fff6df" stroke="#956000" stroke-width="2"/><text x="175" y="400" font-size="15" font-weight="bold">PostgreSQL 16</text><text x="175" y="423" font-size="12">Authoritative relational data + JSONB</text>
+<rect x="390" y="370" width="300" height="82" rx="10" fill="#f3effc" stroke="#6546a5" stroke-width="2"/><text x="540" y="400" font-size="15" font-weight="bold">Redis + worker queue</text><text x="540" y="423" font-size="12">Imports · retries · messages · PDFs</text>
+<rect x="755" y="370" width="300" height="82" rx="10" fill="#edf3ff" stroke="#2457c5" stroke-width="2"/><text x="905" y="400" font-size="15" font-weight="bold">Private object storage</text><text x="905" y="423" font-size="12">Source docs · quote files · PO PDFs</text>
+<path d="M275 73 V105 M805 73 V105 M275 177 V220 M805 177 V195 H900 V220" stroke="#718096" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+<path d="M350 320 V345 H175 V370 M540 320 V370 M730 320 V345 H905 V370" stroke="#718096" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+<text x="540" y="493" font-size="12" fill="#526070">CI/CD · secrets manager · staging · monitoring · backups · restore drills · security review</text>
+</g></svg></div>
+<h3>Backend module boundaries</h3><table><tr><th>Module</th><th>Owns</th></tr>
+<tr><td>Identity/tenancy</td><td>Users, organisations, memberships, roles, sessions and API keys.</td></tr><tr><td>Projects</td><td>Permanent project IDs, site, builder ownership, external refs.</td></tr><tr><td>Catalogue</td><td>Taxonomy, items, synonyms, grades, units and conversions.</td></tr><tr><td>Vendors</td><td>Profiles, contacts, claims, products, service areas, verification and consent.</td></tr><tr><td>Integration</td><td>Amal adapter, external IDs, source payloads, idempotency and webhooks.</td></tr><tr><td>Procurement</td><td>Requirements, RFQs, invitations, quotes, comparison, awards and POs.</td></tr><tr><td>Messaging</td><td>Templates, conversation states, delivery events, retries and consent.</td></tr><tr><td>Finance/auction later</td><td>Subscriptions, invoices, wallet ledger, bids and reconciliation.</td></tr></table>
+<p>Do not introduce microservices, Kubernetes, Kafka or a vector database for v1.</p></section>
+
+
+<section id="visual-architecture"><div class="kicker">04A · Visual system design</div><h2>Detailed architecture and flow-chart diagrams</h2>
+<p>These diagrams expand the architecture and procurement flows from the supplied NanjilBuilds plan: Amal and builder intake converge into one canonical workflow; vendor responses remain isolated; the buyer approves awards; supplier POs are generated only after approval. The diagrams are implementation views, not claims that integrations are already live.</p>
+<div class="diagram-grid">
+<div class="diagram-card"><h3>1. End-to-end platform architecture</h3><p>Channels → frontend/API → domain modules → data and background services.</p><div class="diagram-scroll"><svg viewBox="0 0 1120 590" role="img" aria-label="Detailed NanjilBuilds system architecture"><defs><marker id="darr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L0 6L8 3Z" fill="#64748b"/></marker></defs>
+<rect class="blue" x="20" y="18" width="1080" height="72" rx="12"/><text class="head" x="560" y="43" text-anchor="middle">ENTRY CHANNELS</text><text x="560" y="67" text-anchor="middle">Public catalogue · Builder portal · Vendor portal · Admin console · Amal app/API · WhatsApp vendors</text>
+<path class="arrow" d="M560 90V119"/><rect class="purple" x="150" y="120" width="820" height="66" rx="11"/><text class="head" x="560" y="146" text-anchor="middle">NEXT.JS 15 + TYPESCRIPT / INTEGRATION EDGE</text><text class="small" x="560" y="168" text-anchor="middle">SSR/SEO · session/JWT · API client · Amal adapter · WhatsApp webhook adapter · rate limits · idempotency</text>
+<path class="arrow" d="M560 186V216"/><rect class="green" x="25" y="218" width="1070" height="190" rx="12"/><text class="head" x="560" y="244" text-anchor="middle">FASTAPI MODULAR MONOLITH · PYTHON 3.12</text>
+<g><rect class="node" x="45" y="262" width="190" height="52" rx="7"/><text class="label" x="140" y="284" text-anchor="middle">Identity &amp; tenancy</text><text class="small" x="140" y="301" text-anchor="middle">users · orgs · roles</text><rect class="node" x="255" y="262" width="190" height="52" rx="7"/><text class="label" x="350" y="284" text-anchor="middle">Projects &amp; intake</text><text class="small" x="350" y="301" text-anchor="middle">source docs · mapping</text><rect class="node" x="465" y="262" width="190" height="52" rx="7"/><text class="label" x="560" y="284" text-anchor="middle">Catalogue &amp; vendors</text><text class="small" x="560" y="301" text-anchor="middle">taxonomy · eligibility</text><rect class="node" x="675" y="262" width="190" height="52" rx="7"/><text class="label" x="770" y="284" text-anchor="middle">RFQ &amp; quotations</text><text class="small" x="770" y="301" text-anchor="middle">target · quote · compare</text><rect class="node" x="885" y="262" width="190" height="52" rx="7"/><text class="label" x="980" y="284" text-anchor="middle">Award &amp; supplier PO</text><text class="small" x="980" y="301" text-anchor="middle">approval · events</text></g>
+<rect class="node" x="45" y="333" width="315" height="54" rx="7"/><text class="label" x="202" y="355" text-anchor="middle">Messaging &amp; documents</text><text class="small" x="202" y="373" text-anchor="middle">WhatsApp state · PDFs · notifications</text><rect class="node" x="402" y="333" width="315" height="54" rx="7"/><text class="label" x="560" y="355" text-anchor="middle">Audit &amp; administration</text><text class="small" x="560" y="373" text-anchor="middle">append-only events · review queues</text><rect class="node" x="760" y="333" width="315" height="54" rx="7"/><text class="label" x="917" y="355" text-anchor="middle">Monetization (later release)</text><text class="small" x="917" y="373" text-anchor="middle">wallet ledger · subscriptions · auction</text>
+<path class="arrow" d="M560 408V438"/><rect class="amber" x="20" y="440" width="330" height="78" rx="10"/><text class="head" x="185" y="468" text-anchor="middle">PostgreSQL 16</text><text class="small" x="185" y="490" text-anchor="middle">system of record · constraints · JSONB</text><rect class="purple" x="395" y="440" width="330" height="78" rx="10"/><text class="head" x="560" y="468" text-anchor="middle">Redis + worker queue</text><text class="small" x="560" y="490" text-anchor="middle">async imports · retries · reminders · PDF</text><rect class="blue" x="770" y="440" width="330" height="78" rx="10"/><text class="head" x="935" y="468" text-anchor="middle">Private object storage</text><text class="small" x="935" y="490" text-anchor="middle">source docs · quote files · PO PDFs</text>
+<path class="arrow" d="M560 518V545"/><text class="small" x="560" y="566" text-anchor="middle">Operations: CI/CD · staging/production · secrets · monitoring · backups · restore drills · security review</text></svg></div></div>
+<div class="diagram-card"><h3>2. Amal + builder intake sequence</h3><p>Different sources, same canonical project and requirement service. Unmapped lines pause for review instead of silently entering RFQ.</p><div class="diagram-scroll"><svg viewBox="0 0 1080 390" role="img" aria-label="Amal and builder intake flow"><defs><marker id="darr2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L0 6L8 3Z" fill="#64748b"/></marker></defs><g marker-end="url(#darr2)" fill="none" stroke="#64748b" stroke-width="2"><path d="M170 90H260V145H335"/><path d="M170 260H260V205H335"/><path d="M475 175H550"/><path d="M690 175H760"/><path d="M830 215V275H690"/><path d="M830 135V85H920"/></g><rect class="amber" x="20" y="45" width="150" height="90" rx="9"/><text class="head" x="95" y="75" text-anchor="middle">Amal app</text><text class="small" x="95" y="97" text-anchor="middle">API payload</text><text class="small" x="95" y="114" text-anchor="middle">source document ID</text><rect class="blue" x="20" y="215" width="150" height="90" rx="9"/><text class="head" x="95" y="245" text-anchor="middle">Builder portal</text><text class="small" x="95" y="267" text-anchor="middle">manual / upload</text><text class="small" x="95" y="284" text-anchor="middle">CSV / spreadsheet</text><rect class="purple" x="335" y="130" width="140" height="90" rx="9"/><text class="head" x="405" y="160" text-anchor="middle">Intake adapter</text><text class="small" x="405" y="182" text-anchor="middle">auth · schema</text><text class="small" x="405" y="199" text-anchor="middle">idempotency</text><rect class="green" x="550" y="130" width="140" height="90" rx="9"/><text class="head" x="620" y="160" text-anchor="middle">Canonical service</text><text class="small" x="620" y="182" text-anchor="middle">project_id</text><text class="small" x="620" y="199" text-anchor="middle">requirement + lines</text><rect class="blue" x="760" y="130" width="140" height="90" rx="9"/><text class="head" x="830" y="160" text-anchor="middle">Validate &amp; map</text><text class="small" x="830" y="182" text-anchor="middle">item · unit · qty</text><text class="small" x="830" y="199" text-anchor="middle">site · date · spec</text><rect class="green" x="920" y="45" width="145" height="80" rx="9"/><text class="head" x="992" y="75" text-anchor="middle">RFQ-ready</text><text class="small" x="992" y="97" text-anchor="middle">approved lines</text><rect class="amber" x="550" y="275" width="280" height="80" rx="9"/><text class="head" x="690" y="305" text-anchor="middle">Admin / builder review queue</text><text class="small" x="690" y="328" text-anchor="middle">unmapped item · uncertain unit · missing fields</text><text class="small" x="540" y="28" text-anchor="middle">Store raw source snapshot + hash; preserve original source PO / indent unchanged.</text></svg></div></div>
+<div class="diagram-card"><h3>3. RFQ → WhatsApp/web quote → comparison → award</h3><p>Vendors see only their own invitation and quote. AI can extract candidate values, but confirmation and award remain human-controlled.</p><div class="diagram-scroll"><svg viewBox="0 0 1080 350" role="img" aria-label="RFQ quote and award process"><defs><marker id="darr3" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L0 6L8 3Z" fill="#64748b"/></marker></defs><g class="arrow" marker-end="url(#darr3)"><path d="M155 150H205M355 150H405M555 150H605M755 150H805M955 150H1000"/></g><rect class="blue" x="10" y="105" width="145" height="90" rx="9"/><text class="head" x="82" y="135" text-anchor="middle">Create RFQ</text><text class="small" x="82" y="157" text-anchor="middle">lines + deadline</text><text class="small" x="82" y="174" text-anchor="middle">project linked</text><rect class="node" x="205" y="105" width="150" height="90" rx="9"/><text class="head" x="280" y="135" text-anchor="middle">Target vendors</text><text class="small" x="280" y="157" text-anchor="middle">material + area</text><text class="small" x="280" y="174" text-anchor="middle">active + eligible</text><rect class="purple" x="405" y="105" width="150" height="90" rx="9"/><text class="head" x="480" y="135" text-anchor="middle">Invite privately</text><text class="small" x="480" y="157" text-anchor="middle">WhatsApp / portal</text><text class="small" x="480" y="174" text-anchor="middle">signed link</text><rect class="amber" x="605" y="105" width="150" height="90" rx="9"/><text class="head" x="680" y="135" text-anchor="middle">Capture quote</text><text class="small" x="680" y="157" text-anchor="middle">price · tax · freight</text><text class="small" x="680" y="174" text-anchor="middle">stock · validity</text><rect class="blue" x="805" y="105" width="150" height="90" rx="9"/><text class="head" x="880" y="135" text-anchor="middle">Normalize &amp; rank</text><text class="small" x="880" y="157" text-anchor="middle">unit conversion</text><text class="small" x="880" y="174" text-anchor="middle">landed cost</text><rect class="green" x="1000" y="105" width="75" height="90" rx="9"/><text class="head" x="1037" y="139" text-anchor="middle">Buyer</text><text class="small" x="1037" y="160" text-anchor="middle">award</text><path class="arrow" marker-end="url(#darr3)" d="M1037 195V255H880"/><rect class="green" x="730" y="255" width="150" height="70" rx="9"/><text class="head" x="805" y="282" text-anchor="middle">Supplier PO(s)</text><text class="small" x="805" y="304" text-anchor="middle">per winning vendor</text><rect class="node" x="405" y="255" width="230" height="70" rx="9"/><text class="head" x="520" y="282" text-anchor="middle">PO acknowledgement</text><text class="small" x="520" y="304" text-anchor="middle">manual status + audit event</text><path class="arrow" marker-end="url(#darr3)" d="M730 290H635"/><text class="small" x="540" y="45" text-anchor="middle">AI extraction → echo back interpreted fields → supplier explicitly confirms → quote becomes submitted.</text></svg></div></div>
+<div class="diagram-card"><h3>4. Core data relationship map</h3><p>Every procurement record is anchored to a permanent project ID. External Amal references are stored separately from internal IDs.</p><div class="diagram-scroll"><svg viewBox="0 0 1080 430" role="img" aria-label="Core data relationships"><defs><marker id="darr4" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L0 6L8 3Z" fill="#64748b"/></marker></defs><g fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#darr4)"><path d="M540 100V140H170V180M540 100V140H430V180M540 100V140H700V180M540 100V140H930V180M430 245V290H170V330M430 245V290H430V330M700 245V290H700V330M930 245V290H930V330"/></g><rect class="green" x="420" y="20" width="240" height="80" rx="10"/><text class="head" x="540" y="50" text-anchor="middle">PROJECT</text><text class="small" x="540" y="73" text-anchor="middle">project_id · builder_org_id</text><rect class="amber" x="60" y="180" width="220" height="65" rx="9"/><text class="head" x="170" y="207" text-anchor="middle">Source documents</text><text class="small" x="170" y="228" text-anchor="middle">Amal/manual · source PO</text><rect class="blue" x="320" y="180" width="220" height="65" rx="9"/><text class="head" x="430" y="207" text-anchor="middle">Requirements / RFQ</text><text class="small" x="430" y="228" text-anchor="middle">lines · vendor invitations</text><rect class="purple" x="590" y="180" width="220" height="65" rx="9"/><text class="head" x="700" y="207" text-anchor="middle">Quotes &amp; quote events</text><text class="small" x="700" y="228" text-anchor="middle">vendor · revisions · terms</text><rect class="green" x="820" y="180" width="220" height="65" rx="9"/><text class="head" x="930" y="207" text-anchor="middle">Awards &amp; supplier POs</text><text class="small" x="930" y="228" text-anchor="middle">approval · PO lines/events</text><rect class="node" x="60" y="330" width="220" height="65" rx="9"/><text class="label" x="170" y="357" text-anchor="middle">Attachments &amp; versions</text><text class="small" x="170" y="378" text-anchor="middle">private object storage refs</text><rect class="node" x="320" y="330" width="220" height="65" rx="9"/><text class="label" x="430" y="357" text-anchor="middle">Catalogue / item map</text><text class="small" x="430" y="378" text-anchor="middle">canonical item · unit</text><rect class="node" x="590" y="330" width="220" height="65" rx="9"/><text class="label" x="700" y="357" text-anchor="middle">Messages / webhook events</text><text class="small" x="700" y="378" text-anchor="middle">provider IDs · retries</text><rect class="node" x="820" y="330" width="220" height="65" rx="9"/><text class="label" x="930" y="357" text-anchor="middle">Audit log</text><text class="small" x="930" y="378" text-anchor="middle">actor · action · timestamp</text></svg></div></div>
+<div class="diagram-card"><h3>5. Runtime and deployment topology</h3><p>Keep the API, background worker, database, and private files logically separated, even if the first hosting provider offers a small number of services.</p><div class="diagram-scroll"><svg viewBox="0 0 1080 300" role="img" aria-label="Deployment topology"><defs><marker id="darr5" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L0 6L8 3Z" fill="#64748b"/></marker></defs><rect class="blue" x="20" y="90" width="160" height="80" rx="9"/><text class="head" x="100" y="120" text-anchor="middle">Browser / mobile</text><text class="small" x="100" y="143" text-anchor="middle">HTTPS</text><rect class="purple" x="240" y="90" width="170" height="80" rx="9"/><text class="head" x="325" y="120" text-anchor="middle">Next.js app</text><text class="small" x="325" y="143" text-anchor="middle">public + consoles</text><rect class="green" x="475" y="90" width="170" height="80" rx="9"/><text class="head" x="560" y="120" text-anchor="middle">FastAPI service</text><text class="small" x="560" y="143" text-anchor="middle">REST + webhooks</text><rect class="amber" x="710" y="20" width="160" height="75" rx="9"/><text class="head" x="790" y="49" text-anchor="middle">PostgreSQL</text><text class="small" x="790" y="71" text-anchor="middle">managed + backups</text><rect class="purple" x="710" y="120" width="160" height="75" rx="9"/><text class="head" x="790" y="149" text-anchor="middle">Redis + worker</text><text class="small" x="790" y="171" text-anchor="middle">async jobs</text><rect class="blue" x="920" y="120" width="145" height="75" rx="9"/><text class="head" x="992" y="149" text-anchor="middle">Private files</text><text class="small" x="992" y="171" text-anchor="middle">signed URLs</text><g fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#darr5)"><path d="M180 130H240M410 130H475M645 110L710 60M645 130H710M645 150L920 155"/></g><text class="small" x="540" y="245" text-anchor="middle">Separate staging and production · secrets outside source · CI checks · logs/alerts · restore test</text><text class="small" x="540" y="268" text-anchor="middle">External providers: Amal API · WhatsApp BSP · OTP/SMS · email · payment gateway (monetization phase only)</text></svg></div></div>
+</div>
+<div class="callout warn"><b>Important:</b> The supplied materials do not define Amal's final API schema, WhatsApp BSP, hosting provider, or payment gateway credentials. Those are explicit integration decisions; the diagrams show the intended boundaries, not confirmed vendor-specific wiring.</div>
+</section>
+
+<section id="workflow"><div class="kicker">05 · Workflow diagrams</div><h2>End-to-end procurement</h2>
+<div class="flow"><div class="step"><b>1 · Project</b>Create/match permanent project ID.</div><div class="step"><b>2 · Intake</b>Amal API or builder portal creates demand.</div><div class="step"><b>3 · Validate</b>Map item, grade, unit, quantity, date and site.</div><div class="step"><b>4 · Match</b>Find eligible suppliers.</div><div class="step"><b>5 · RFQ</b>Invite suppliers privately.</div><div class="step"><b>6 · Quote</b>Vendor responds via WhatsApp/web.</div><div class="step"><b>7 · Compare</b>Normalize and calculate landed total.</div><div class="step"><b>8 · Award</b>Buyer approves each line.</div><div class="step"><b>9 · PO</b>Issue supplier-specific PO.</div><div class="step"><b>10 · Track</b>Acknowledgement and PO status events.</div></div>
+<h3>Illustrative linked records</h3><table><tr><th>Object</th><th>Example</th><th>Purpose</th></tr><tr><td>Project</td><td><code>NB-2026-0042</code></td><td>Permanent readable project reference.</td></tr><tr><td>Source document</td><td><code>AM-PO-1188</code></td><td>Original Amal document/version.</td></tr><tr><td>Requirement/RFQ</td><td><code>NB-RFQ-0042</code></td><td>Supplier quotation request.</td></tr><tr><td>Quote</td><td><code>NB-Q-0042-V1</code></td><td>Vendor quote revision.</td></tr><tr><td>Award</td><td><code>NB-AWD-0042</code></td><td>Approved vendor selection.</td></tr><tr><td>Supplier PO</td><td><code>PO/NAG/26-27/0142</code></td><td>PO issued to winning supplier.</td></tr></table>
+<div class="callout warn"><b>Never overload IDs.</b> Internal UUIDs are database/API identities. Readable references are labels, not authorization tokens. Amal project ID, source PO number, RFQ ID, quote ID and supplier PO number remain separate.</div></section>
+
+<section id="surfaces"><div class="kicker">06 · Product surfaces</div><h2>Four interfaces over one database</h2><table><tr><th>Surface</th><th>Audience</th><th>Capabilities</th><th>Security</th></tr>
+<tr><td>Public</td><td>Buyers, vendors, search engines</td><td>Home, materials/category pages, vendor profiles, search, pricing, badges, claim listing, API docs.</td><td>Public read-only; private contacts protected.</td></tr>
+<tr><td>Vendor console</td><td>Vendor owner/staff</td><td>Dashboard, catalogue, claimed pages, RFQ inbox, quotes, orders, analytics, team, verification; wallet later.</td><td>Vendor-org scoped roles.</td></tr>
+<tr><td>Builder console</td><td>Contractor/procurement/promoter</td><td>Projects, requirements, comparisons, awards, orders, vendor discovery, team and API keys.</td><td>Builder-org scoped roles; requester/approver separation.</td></tr>
+<tr><td>Admin</td><td>Platform ops/admin</td><td>Claims, catalogue mapping, verification, disputes, taxonomy, reports, reconciliation, auction/payment later.</td><td>Email + TOTP/MFA; privileged actions audited.</td></tr></table>
+<ul><li>Vendor console mobile-first; common vendor actions within three taps.</li><li>Public pages crawlable; gate procurement actions, not public catalogue information.</li><li>Sponsored placements visibly separated from organic results.</li><li>Trust badges state exactly what was checked; payment never implies trust.</li></ul></section>
+
+<section id="stack"><div class="kicker">07 · Technology stack</div><h2>Recommended stack and implementation details</h2><table><tr><th>Layer</th><th>Technology</th><th>How to use it</th></tr>
+<tr><td>Frontend</td><td>Next.js 15 + TypeScript</td><td>SSR public SEO pages, authenticated consoles, responsive UI, generated API types.</td></tr><tr><td>Backend</td><td>FastAPI + Python 3.12</td><td>Versioned REST/OpenAPI, Pydantic validation, modular routers/services.</td></tr><tr><td>Database</td><td>PostgreSQL 16</td><td>Relational integrity, transactions, JSONB source snapshots, indexes.</td></tr><tr><td>ORM/migrations</td><td>SQLAlchemy 2.0 + Alembic</td><td>Reviewed migrations; test fresh install and upgrade/rollback.</td></tr><tr><td>Background jobs</td><td>Redis + Celery or Dramatiq</td><td>Choose one queue library for imports, notifications, retries, PDFs and reminders.</td></tr><tr><td>File storage</td><td>Private S3-compatible storage</td><td>Source PO, quote attachments, PO PDFs and delivery proof; signed expiring links.</td></tr><tr><td>Search</td><td>Postgres full-text + trigram</td><td>Tamil/English/transliteration synonyms; add separate search only after measurement.</td></tr><tr><td>Messaging</td><td>WhatsApp Business Platform / approved BSP</td><td>Templates, signed inbound webhooks, opt-in/out, receipts and cost tracking.</td></tr><tr><td>AI</td><td>Provider-agnostic LLM adapter + OCR</td><td>Extraction and language interpretation only; strict schema and human confirmation.</td></tr><tr><td>Quality</td><td>Pytest, frontend tests, Playwright, CI</td><td>Unit, integration, contract, end-to-end, security, migration and load tests.</td></tr></table></section>
+
+<section id="catalogue"><div class="kicker">08 · Catalogue migration</div><h2>Materials and vendor seed data</h2><p>The supplied HTML provides Materials/Vendors views, search, expand/collapse and CSV export, with embedded category/subcategory and vendor data. Use it as a migration source, not as the production database.</p>
+<table><tr><th>Legacy field</th><th>Target representation</th><th>Validation</th></tr><tr><td>Category/subcategory</td><td><code>category</code>, <code>subcategory</code></td><td>Canonical slug and parent relation.</td></tr><tr><td>Material names</td><td><code>catalogue_item</code></td><td>Preserve original label; normalize spelling, grade/spec and canonical unit.</td></tr><tr><td>Vendor names</td><td><code>vendor</code>, <code>vendor_alias</code></td><td>Deduplicate with human review; similar name is not proof of same entity.</td></tr><tr><td>Phone/contact</td><td><code>vendor_contact</code></td><td>Private; provenance, consent and verification separate.</td></tr><tr><td>Address/town/radius</td><td><code>vendor_location</code>, service areas</td><td>Normalize towns/pincodes; retain source string.</td></tr><tr><td>Products/services text</td><td><code>vendor_product</code></td><td>Candidate structured mapping; uncertain rows go to review.</td></tr><tr><td>Source/notes/status</td><td><code>data_provenance</code>, review status</td><td>Keep source file and import batch.</td></tr></table>
+<h3>Migration sequence</h3><ol><li>Parse HTML data structures into staging; never directly into production.</li><li>Preserve original row, source, import timestamp and hash.</li><li>Deduplicate categories, items, vendor aliases and contacts.</li><li>Normalize Tamil/English/transliteration synonyms, towns, pincodes, grades and units.</li><li>Map free-text vendor products to candidate structured links.</li><li>Keep legacy vendors unverified and do not automate outreach until claim/consent.</li><li>Reconcile source/imported/duplicate/rejected/unmatched counts.</li><li>Keep old directory live until replacement pages and redirects pass checks.</li></ol>
+<div class="callout danger"><b>Data risk:</b> PRD says the 272 legacy vendors were sourced from public directories/Google Maps and lack a consent trail. Public availability is not permission for bulk WhatsApp outreach. Require claim, provenance, consent, correction/removal and opt-out controls.</div></section>
+
+<section id="vendors"><div class="kicker">09 · Vendor onboarding</div><h2>Vendor lifecycle and trust signals</h2><div class="flow"><div class="step"><b>Imported</b>Unverified candidate; no automated outreach.</div><div class="step"><b>Claim started</b>Ownership request and OTP.</div><div class="step"><b>Contact confirmed</b>Contact control and profile confirmation.</div><div class="step"><b>Catalogue active</b>Products, grades, units and service radius.</div><div class="step"><b>Eligible</b>Consent and RFQ rules satisfied.</div></div>
+<table><tr><th>Signal</th><th>Meaning</th><th>Rule</th></tr><tr><td>Grey/unverified</td><td>Imported or stale</td><td>May remain listed with label; exclude from automated outreach until approved.</td></tr><tr><td>Green/contact-confirmed</td><td>Phone OTP + current contact/catalogue confirmed</td><td>Free; PRD proposes 90-day freshness expiry.</td></tr><tr><td>Gold/paid</td><td>Paid customer status, not trustworthiness</td><td>Only display if green is active; never changes organic rank.</td></tr><tr><td>Sponsored</td><td>Auction placement</td><td>Separate visible sponsored label.</td></tr></table>
+<p>Vendor profile should support legal/trading name, business type, GSTIN if applicable, contacts, branches, service radius, categories, products, brands/grades, units, MOQ, availability, price freshness, claim, verification, consent and dispute history.</p></section>
+
+<section id="projects"><div class="kicker">10 · Project identity</div><h2>Project and source-document rules</h2><ul><li>Create one internal project UUID and readable reference; never reuse.</li><li>Project belongs to a builder organisation; membership controls access.</li><li>Store Amal/ERP codes in an external-reference table, not as primary key.</li><li>Every source document, requirement, RFQ, quote, award, PO, event and attachment links to project_id where relevant.</li><li>Store source system, external document ID, source version, received time, payload hash and import result.</li><li>Original source documents are immutable; amendments create new versions.</li></ul>
+<table><tr><th>Field</th><th>Required</th><th>Rule</th></tr><tr><td>project_id</td><td>Yes</td><td>Internal UUID, immutable.</td></tr><tr><td>project_ref</td><td>Yes</td><td>Unique human-readable reference e.g. NB-2026-0042.</td></tr><tr><td>builder_org_id</td><td>Yes</td><td>Owning builder organisation.</td></tr><tr><td>name / site address</td><td>Yes for procurement</td><td>Address and pincode used in vendor targeting.</td></tr><tr><td>external_project_ref</td><td>Optional</td><td>Namespaced Amal/ERP project code.</td></tr><tr><td>status</td><td>Yes</td><td>Draft, active, on_hold, completed, archived.</td></tr></table></section>
+
+<section id="amal"><div class="kicker">11 · Amal integration</div><h2>Integration contract — do not guess the real interface</h2>
+<div class="callout danger"><b>Not supplied:</b> Amal API docs, endpoint, auth, payload, callbacks/webhooks, test credentials and system-of-record rules are absent from the provided documents. The following endpoint is only a proposed NanjilBuilds design.</div>
+<div class="flow"><div class="step"><b>Amal</b>Send project + source document + lines.</div><div class="step"><b>Authenticate</b>Scoped credential and TLS.</div><div class="step"><b>Accept</b>Validate schema and idempotency; return import ID.</div><div class="step"><b>Map</b>Resolve project and material/unit mappings.</div><div class="step"><b>Review</b>Human review of uncertain lines.</div><div class="step"><b>Demand</b>Create canonical requirement after validation.</div></div>
+<h3>Illustrative proposed endpoint</h3><pre>POST /v1/integrations/amal/purchase-requests
+Headers:
+  Authorization: Bearer &lt;scoped-integration-token&gt;
+  Idempotency-Key: &lt;unique-source-event-key&gt;
+  X-Source-System: amal
+
+Illustrative body (not Amal's confirmed schema):
+{
+  "schema_version": "1.0",
+  "external_project_ref": "AMAL-PROJ-1007",
+  "source_document": {
+    "external_document_id": "AM-PO-1188",
+    "document_type": "purchase_request",
+    "document_version": 1
+  },
+  "project": {
+    "name": "Residential project",
+    "site_address": "Nagercoil, Kanyakumari",
+    "pincode": "629001"
+  },
+  "lines": [{
+    "external_item_code": "CEM-OPC53",
+    "description": "OPC 53 cement",
+    "quantity": "10",
+    "unit": "bag",
+    "required_by": "2026-12-10"
+  }]
+}</pre>
+<p>Suggested response: <code>202 Accepted</code> with import/job ID and status endpoint. Final field names must match Amal's actual API.</p>
+<table><tr><th>Contract topic</th><th>Must be agreed</th></tr><tr><td>Document semantics</td><td>Indent, purchase request or legally issued PO? Who issues final supplier PO?</td></tr><tr><td>Identity</td><td>Stable external project/document IDs and version rules.</td></tr><tr><td>Authentication</td><td>OAuth client credentials or scoped API key; rotation and environment separation.</td></tr><tr><td>Idempotency</td><td>Repeated source event must not duplicate project/requirement/PO.</td></tr><tr><td>Validation</td><td>Schema version, quantity, unit, dates, currency, address, attachments.</td></tr><tr><td>Callbacks</td><td>Which statuses/events go back to Amal? Signed delivery and retries?</td></tr><tr><td>Reconciliation</td><td>Daily received/accepted/rejected/duplicate/unmapped report.</td></tr><tr><td>System of record</td><td>Who owns supplier PO number, status and amendments?</td></tr></table></section>
+
+<section id="rfq"><div class="kicker">12 · Requirement and RFQ</div><h2>One object, four intake methods</h2><p>In the builder UI call it a Requirement; internally it may be the RFQ. All intake methods must create the same canonical record.</p>
+<div class="grid g4"><div class="card"><h4>Type-ahead</h4><p class="small">Search canonical item, choose grade, quantity and unit.</p></div><div class="card"><h4>Bulk paste</h4><p class="small">Paste many lines; show item mapping confidence.</p></div><div class="card"><h4>CSV / Excel</h4><p class="small">Template upload, mapping review and row errors.</p></div><div class="card"><h4>API / Amal</h4><p class="small">External payload mapped to canonical schema.</p></div></div>
+<table><tr><th>Field</th><th>Rule</th></tr><tr><td>project_id</td><td>Optional for standalone request; required when project-based procurement.</td></tr><tr><td>delivery_location</td><td>Required address and pincode.</td></tr><tr><td>required_by</td><td>Required date; PRD says at least today + 2 days.</td></tr><tr><td>lines</td><td>1–60; canonical item, positive quantity, unit, grade/brand preference, spec note, optional target rate.</td></tr><tr><td>attachments</td><td>Up to 5 files, 10 MB each per PRD; virus scan and private storage.</td></tr><tr><td>payment_terms_wanted</td><td>Advance, on delivery, 15/30/45 days, against running bill.</td></tr><tr><td>gst_required</td><td>Exclude vendors without GSTIN when required.</td></tr><tr><td>visibility</td><td>Targeted default, Open, or Invited (buyer picks 3–10).</td></tr><tr><td>quote_deadline</td><td>Default now + 7 days; min 24h, max 30 days.</td></tr><tr><td>max_vendors</td><td>Default 8 per line, cap 15; 25 unique vendors per RFQ.</td></tr></table>
+<div class="flow"><div class="step"><b>Draft</b>Editable/autosaved.</div><div class="step"><b>Submitted</b>Validated; target set frozen.</div><div class="step"><b>Distributed</b>Invitations and delivery state.</div><div class="step"><b>Quoting</b>Private quote and clarification.</div><div class="step"><b>Awarded</b>Lines assigned; POs generated.</div><div class="step"><b>Closed</b>Deadline/award complete; archived by policy.</div></div>
+<ul><li>Editable until first quote; afterward changes create revision and notify affected vendors.</li><li>Buyer target rate never shown to vendors.</li><li>Vendors never see competing identities or quotes.</li><li>PRD caps: vendor max 3 RFQs/day and 30/month; buyer free tier 5 RFQs/day.</li><li>Unquoted RFQ expires; buyer can widen radius or invite more suppliers.</li></ul></section>
+
+<section id="matching"><div class="kicker">13 · Supplier matching</div><h2>Eligibility and ranking</h2><h3>Hard eligibility</h3><ol><li>Active product/category match to requested catalogue item.</li><li>Claimed/verified vendor contact and consent for selected channel.</li><li>Not suspended, dormant or opted out.</li><li>Delivery site within declared service area/radius.</li><li>GSTIN requirement met when requested.</li><li>Grade/specification and full/partial quantity capability captured.</li><li>Notification frequency caps not exceeded.</li></ol>
+<h3>Initial PRD ranking proposal</h3><pre>rank_score =
+  0.45 * page_relevance
++ 0.25 * product_recency
++ 0.15 * response_score
++ 0.15 * featured_slot_signal</pre>
+<div class="callout warn"><b>Policy decision:</b> PRD proposes guaranteed inclusion for sponsored vendors subject to caps, plus rotation for vendors who repeatedly do not quote. Sponsored status must never bypass consent or hard eligibility. Persist score components, rank and exclusion reason for each RFQ.</div></section>
+
+<section id="whatsapp"><div class="kicker">14 · WhatsApp assistant</div><h2>Structured quotation capture, not an autonomous negotiator</h2>
+<div class="diagram"><svg viewBox="0 0 1000 220" role="img" aria-label="WhatsApp conversation state diagram"><defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L0 6 L8 3z" fill="#718096"/></marker></defs><g font-family="Arial" text-anchor="middle">
+<rect x="10" y="50" width="140" height="65" rx="9" fill="#edf3ff" stroke="#2457c5"/><text x="80" y="77" font-size="13" font-weight="bold">RFQ invite</text><text x="80" y="97" font-size="11">Template / link</text>
+<rect x="180" y="50" width="140" height="65" rx="9" fill="#eaf7f1" stroke="#087c57"/><text x="250" y="77" font-size="13" font-weight="bold">Authenticate</text><text x="250" y="97" font-size="11">Authorized contact</text>
+<rect x="350" y="50" width="140" height="65" rx="9" fill="#eaf7f1" stroke="#087c57"/><text x="420" y="77" font-size="13" font-weight="bold">Capture quote</text><text x="420" y="97" font-size="11">Price / unit / tax</text>
+<rect x="520" y="50" width="140" height="65" rx="9" fill="#fff6df" stroke="#956000"/><text x="590" y="77" font-size="13" font-weight="bold">Availability</text><text x="590" y="97" font-size="11">Stock / lead / validity</text>
+<rect x="690" y="50" width="140" height="65" rx="9" fill="#f3effc" stroke="#6546a5"/><text x="760" y="77" font-size="13" font-weight="bold">Read back</text><text x="760" y="97" font-size="11">Tamil / English</text>
+<rect x="860" y="50" width="130" height="65" rx="9" fill="#eaf7f1" stroke="#087c57"/><text x="925" y="77" font-size="13" font-weight="bold">Confirm</text><text x="925" y="97" font-size="11">Submit revision</text>
+<path d="M150 82 H180 M320 82 H350 M490 82 H520 M660 82 H690 M830 82 H860" stroke="#718096" stroke-width="2" marker-end="url(#ar2)"/>
+<rect x="230" y="155" width="540" height="45" rx="8" fill="#fff0ef" stroke="#b42318"/><text x="500" y="174" font-size="12" font-weight="bold" fill="#8d211a">Exception: ambiguity / timeout / failed delivery / opt-out</text><text x="500" y="190" font-size="10" fill="#8d211a">Pause → clarification → web fallback or human handoff</text></g></svg></div>
+<table><tr><th>State</th><th>Assistant does</th><th>Backend stores</th></tr><tr><td>Invitation</td><td>RFQ, material, qty, site/date; quote/open/opt-out.</td><td>Invitation and delivery events.</td></tr><tr><td>Identity</td><td>Match sender to authorized claimed vendor contact.</td><td>Verified actor/vendor account.</td></tr><tr><td>Price</td><td>Ask unit rate, currency and exact unit; not line total.</td><td>Draft quote line.</td></tr><tr><td>Tax/freight</td><td>GST rate and inclusive/exclusive; included/lump/per unit freight.</td><td>Explicit tax/freight values.</td></tr><tr><td>Availability</td><td>Quantity, partial/unavailable, lead time, delivery date.</td><td>Availability and delivery promise.</td></tr><tr><td>Validity/terms</td><td>Expiry, payment terms, warranty/exchange, notes.</td><td>Quote validity and terms.</td></tr><tr><td>Review</td><td>Read all values back; require explicit vendor confirmation.</td><td>Submitted immutable revision.</td></tr><tr><td>Change/withdraw</td><td>Confirm correction or withdrawal.</td><td>New revision/event, not overwrite.</td></tr></table>
+<ul><li>Official WhatsApp Business Platform or approved BSP only; no personal WhatsApp automation.</li><li>Approved templates for business-initiated messages; record opt-in purpose, time, source, channel and opt-out.</li><li>Deterministic conversation state, timeouts, retries, webhook dedupe and human handoff.</li><li>Handle partial quotes, multiple lines, image/PDF, audio, wrong units, corrections, shared vendor phones and interruptions.</li><li>AI extracts candidate values only; echo price/qty/unit/tax/freight for explicit confirmation.</li><li>Never expose competing prices or vendors. Never allow AI to award, issue PO or promise stock.</li><li>Secure web quote link is mandatory fallback.</li></ul>
+<p>PRD messaging proposals: one action per message; quiet hours 21:00–07:30 except auction-win alerts; free-tier cap 12 business-initiated messages/vendor/month; SMS fallback for critical PO messages. Recheck current provider rules and prices before launch.</p></section>
+
+<section id="quotes"><div class="kicker">15 · Quotes and comparison</div><h2>Trustworthy commercial calculations</h2>
+<table><tr><th>Field</th><th>Rule</th></tr><tr><td>Quote header</td><td>Vendor, requirement, revision, submitted_at, valid_until, status, currency.</td></tr><tr><td>Quote line</td><td>Requirement line, item/grade/brand, offered qty, unit, rate, availability and lead time.</td></tr><tr><td>Freight</td><td>Included, lump sum or per-unit; explicit amount and allocation rule.</td></tr><tr><td>Tax</td><td>GST rate per line and inclusive/exclusive flag; store tax amount/basis.</td></tr><tr><td>Terms</td><td>Payment terms, warranty/exchange, delivery promise, validity, notes and attachments.</td></tr><tr><td>Revision</td><td>Submitted quote is immutable; correction creates new revision/event.</td></tr></table>
+<h3>Comparison rules</h3><ul><li>Match exact grade/specification before comparing.</li><li>Convert to canonical unit only with approved per-item rules. Cement bag size must be explicit (PRD example 50 kg); steel kg/MT; bricks per 1,000; sand/load capacity stated; aggregate cft/cubic metre.</li><li>A “load” is not a universal quantity. Never normalize without supplier-stated capacity.</li><li>Store money as integer paise or Decimal, never binary float.</li><li>Show inclusive/exclusive tax; award uses tax-inclusive landed cost per PRD.</li><li>Allocate shared freight using a documented rule such as pro-rata by line value.</li><li>Show unavailable and partial supply; do not silently omit it.</li></ul>
+<pre>Landed total = goods value + applicable tax + allocated freight + disclosed charges
+
+Eligibility before ranking:
+  correct item / grade / specification
+  quote not expired
+  required quantity available or partial clearly marked
+  delivery site served
+  required GST / documents satisfied</pre>
+<table><tr><th>Signal</th><th>System output</th><th>Authority</th></tr><tr><td>Lowest landed total</td><td>Eligible total and savings delta</td><td>Deterministic calculation</td></tr><tr><td>Fastest delivery</td><td>Promised date / lead time</td><td>Vendor quote</td></tr><tr><td>Supply completeness</td><td>Full / partial / unavailable</td><td>Quote data</td></tr><tr><td>Validity</td><td>Expiry and expired flag</td><td>Backend clock</td></tr><tr><td>Vendor trust</td><td>Verification and response history</td><td>Platform records</td></tr><tr><td>Final award</td><td>Buyer choice, reason and approver</td><td>Authorized human</td></tr></table>
+<div class="callout good">Recommend “lowest eligible landed cost” or “best fit” with reasons. Buyer override requires a reason and audit event. AI may explain, never calculate or award.</div></section>
+
+<section id="po"><div class="kicker">16 · Purchase orders</div><h2>Supplier PO lifecycle</h2><p>V1 is document-only: NanjilBuilds creates, versions and tracks supplier PO documents. It does not hold buyer money for goods, settle vendor payments, file GST or operate logistics.</p>
+<div class="flow"><div class="step"><b>Draft</b>Generated from award; editable, watermarked.</div><div class="step"><b>Approval</b>Route by builder threshold.</div><div class="step"><b>Issued</b>Unique number, locked PDF and hash.</div><div class="step"><b>Acknowledged</b>Vendor accepts or rejects with reason.</div><div class="step"><b>PO status</b>Buyer sets part-delivered/delivered in v1.</div><div class="step"><b>Closed</b>Invoice reference / close note.</div></div>
+<ul><li>Document includes buyer/vendor legal details, GSTIN if applicable, project/source/RFQ/award/quote refs, line items, quantities, canonical units, rate, tax, freight, total, ship-to site, delivery date, payment terms, warranty, attachments, approver and timestamp.</li><li>PRD numbering example: <code>PO/NAG/26-27/0142</code>; ensure concurrent allocation cannot duplicate or reuse issued numbers.</li><li>Issued PO cannot be edited. Revision -R1/-R2 contains field diff and notifies parties; original remains visible.</li><li>Cancellation requires reason and event; never delete.</li><li>PRD proposal thresholds: ≤₹50,000 auto-approve; ₹50k–₹5L one approver; &gt;₹5L two approvers. Configurable and must be confirmed.</li><li>Vendor rejection within 24h with reason; buyer may reopen/re-award from valid quotes.</li><li>Per-line GRN and delivered quantities are later scope unless explicitly promoted into v1.</li></ul></section>
+
+<section id="auction"><div class="kicker">17 · Marketplace monetization</div><h2>Featured auction, wallet and plans — gated release</h2><div class="callout warn">Do not let auction work delay the procurement core. Release only after RFQ-to-PO transactions work with real buyers/vendors and the wallet reconciles.</div>
+<table><tr><th>Revenue line</th><th>Mechanism</th><th>PRD indicative price</th></tr><tr><td>Featured slot</td><td>One sponsored position per city × subcategory, monthly auction</td><td>₹10 opening; ₹10 increments; clearing price determined by demand.</td></tr><tr><td>Vendor subscription</td><td>Catalogue, RFQ inbox, quotes, analytics, seats</td><td>₹1,499/month or ₹999/month equivalent annual.</td></tr><tr><td>Lead packs</td><td>Charge only on accepted qualified lead, if retained</td><td>₹25–₹75 per lead.</td></tr><tr><td>Builder/API plan</td><td>Free tier then paid seats, multi-project, API quota</td><td>Free → ₹2,499/month.</td></tr></table>
+<ul><li>One slot per city × subcategory page; visible Sponsored label.</li><li>Monthly reset; opening ₹10; increments ₹10; highest valid bid wins.</li><li>Bid debited at bid time from prepaid wallet; outbid spend becomes page-specific credit under defined expiry policy.</li><li>Minimum wallet top-up ₹100 per PRD; confirm top-up tiers and accounting before launch.</li><li>Bid requires active green verification. Gold is paid status, not trust.</li><li>Never manufacture bids. Publish rules, close time and holder.</li><li>Use database row locks/transactions for concurrent bids; append-only ledger.</li></ul>
+<p>Wallet needs idempotent gateway webhooks, append-only debit/credit/refund ledger, receipts/invoices, reconciliation jobs, chargeback/suspension policy and dual-controlled admin adjustments. Balance must derive from ledger, not a manually edited number.</p></section>
+
+<section id="notifications"><div class="kicker">18 · Notifications</div><h2>Event and channel matrix</h2><table><tr><th>Event</th><th>Primary channel</th><th>Fallback / rule</th></tr><tr><td>RFQ invitation</td><td>Approved WhatsApp template</td><td>SMS secure link if undelivered; vendor web inbox.</td></tr><tr><td>Quote reminder</td><td>WhatsApp / in-app</td><td>Respect opt-out, quiet hours and frequency caps.</td></tr><tr><td>Quote submitted</td><td>Builder in-app/email</td><td>Never reveal competing vendor details.</td></tr><tr><td>Clarification</td><td>Private thread</td><td>Audit actor and message.</td></tr><tr><td>Award / lost</td><td>Vendor notification</td><td>Reason category, no rival prices.</td></tr><tr><td>PO issued/ack</td><td>WhatsApp + email</td><td>SMS fallback for critical PO events.</td></tr><tr><td>Verification expiry</td><td>WhatsApp</td><td>PRD proposes day-60 reminder, day-90 downgrade.</td></tr><tr><td>Auction bid/outbid/win</td><td>WhatsApp</td><td>Only after auction release.</td></tr></table>
+<p>Store recipient, channel, template/version, purpose/consent, provider message ID, attempts, delivery state, timestamps, error, retry count and opt-out. A phone number in the legacy catalogue alone is not permission to message.</p></section>
+
+<section id="database"><div class="kicker">19 · Database design</div><h2>Canonical entities and relationships</h2><p>PostgreSQL is authoritative. Internal IDs are UUIDs; readable references are separate. Business rows are organisation-scoped. Commercial records have revision/event history.</p>
+<table><tr><th>Domain</th><th>Logical entities</th><th>Key rule</th></tr>
+<tr><td>Identity/tenancy</td><td>organisation, user, membership, role, permission, session, api_key</td><td>Org membership and role grants.</td></tr>
+<tr><td>Projects</td><td>project, project_external_ref, project_member</td><td>Builder owns project; external IDs namespaced by source.</td></tr>
+<tr><td>Integration</td><td>source_document, source_document_version, import_job, import_error, idempotency_record, webhook_event</td><td>Immutable payload/file snapshot, hash, version and retry-safe processing.</td></tr>
+<tr><td>Catalogue</td><td>category, subcategory, catalogue_item, item_synonym, unit, unit_conversion, brand, grade_spec</td><td>Canonical item/grade/unit; approved conversion only.</td></tr>
+<tr><td>Vendors</td><td>vendor, vendor_alias, vendor_contact, vendor_location, vendor_service_area, vendor_product, vendor_claim, vendor_verification, vendor_consent, data_provenance</td><td>Separate identity, branch, contacts, capability, consent and verification.</td></tr>
+<tr><td>Intake</td><td>requirement, requirement_line, requirement_revision, attachment</td><td>Links project/source; each line maps canonical item and unit.</td></tr>
+<tr><td>Targeting</td><td>rfq_invitation, vendor_match_result, invitation_event</td><td>Persist eligibility, score, rank and exclusion reason.</td></tr>
+<tr><td>Quotes</td><td>quote, quote_revision, quote_line, quote_event, quote_attachment</td><td>Private; revisions append-only.</td></tr>
+<tr><td>Awards/PO</td><td>award, award_line, purchase_order, po_line, po_revision, po_event, approval</td><td>One PO per winning vendor; atomic award.</td></tr>
+<tr><td>Messaging</td><td>conversation, message, message_delivery, notification_template, notification_preference</td><td>Conversation state machine and webhook dedupe.</td></tr>
+<tr><td>Ops/trust</td><td>audit_log, admin_task, dispute, support_case, status_history</td><td>Actor, action, target, reason, timestamp, request ID.</td></tr>
+<tr><td>Finance/auction later</td><td>subscription, invoice, payment_event, wallet_account, wallet_txn, auction_cycle, bid, slot_assignment, page_credit</td><td>Append-only ledger and payment reconciliation.</td></tr></table>
+<div class="callout danger"><b>Schema-count discrepancy:</b> companion PDF states 46 canonical tables, while its listed entities may count differently depending on deferred items. Reconcile against PRD §23.2 and publish one final schema manifest before migrations. The list above is a logical inventory, not a claim that every item is already a physical table.</div>
+<h3>Relationship sketch</h3><pre>organisation 1 ── * project
+project 1 ── * source_document ── * source_document_version
+project 1 ── * requirement 1 ── * requirement_line
+requirement_line * ── 1 catalogue_item
+requirement 1 ── * rfq_invitation * ── 1 vendor
+vendor 1 ── * quote 1 ── * quote_line
+requirement 1 ── * award 1 ── * award_line
+award 1 ── * purchase_order 1 ── * po_line
+purchase_order 1 ── * po_event
+All private business records → organisation scope + audit history</pre></section>
+
+<section id="api"><div class="kicker">20 · API design</div><h2>Versioned REST endpoints</h2><p>Use FastAPI-generated OpenAPI and generate TypeScript types from it. Do not manually duplicate API contracts.</p>
+<table><tr><th>Area</th><th>Proposed endpoints</th><th>Notes</th></tr><tr><td>Auth</td><td><code>/v1/auth/otp/request</code>, <code>/verify</code>, <code>/session</code></td><td>Rate-limited, secure cookies and revocation.</td></tr><tr><td>Projects</td><td><code>/v1/projects</code>, <code>/v1/projects/{id}</code>, <code>/external-refs</code></td><td>Org scoped, duplicate external refs checked.</td></tr><tr><td>Catalogue</td><td><code>/v1/catalogue/search</code>, <code>/items/{id}</code>, <code>/mappings</code></td><td>Review uncertain mappings.</td></tr><tr><td>Vendors</td><td><code>/v1/vendors</code>, <code>/claim</code>, <code>/products</code>, <code>/consent</code></td><td>Separate public and private fields.</td></tr><tr><td>Requirements</td><td><code>/v1/requirements</code>, <code>/{id}</code>, <code>/{id}/submit</code></td><td>All intake routes call same service.</td></tr><tr><td>Invitations</td><td><code>/v1/requirements/{id}/invitations</code></td><td>Private targeting and delivery state.</td></tr><tr><td>Quotes</td><td><code>/v1/quotes</code>, <code>/{id}/revisions</code>, <code>/requirements/{id}/comparison</code></td><td>Vendor sees own quote only.</td></tr><tr><td>Awards</td><td><code>/v1/requirements/{id}/awards</code>, <code>/v1/awards/{id}/approve</code></td><td>Approver permission and atomic validation.</td></tr><tr><td>PO</td><td><code>/v1/purchase-orders</code>, <code>/{id}/issue</code>, <code>/{id}/events</code></td><td>Issue immutable and audited.</td></tr><tr><td>Amal</td><td><code>/v1/integrations/amal/purchase-requests</code> proposed</td><td>Only after contract agreement.</td></tr><tr><td>Webhooks</td><td><code>/v1/webhooks/whatsapp</code></td><td>Signature, replay protection, retries.</td></tr></table>
+<ul><li>Per-org scoped API key or OAuth client credentials; staging/live keys separate, hashed, rotatable and revocable.</li><li>Idempotency-Key on mutating integration requests; persist original response.</li><li>Validate schema version, positive quantity, units, dates, currency, pincode/address and file limits.</li><li>Consistent error envelope: code, message, field errors, request_id, retryable.</li><li>Return 202 for asynchronous imports with job ID/status endpoint.</li><li>HMAC signature, timestamp, replay window, event dedupe, exponential retry and dead-letter queue.</li><li>Sandbox fixtures and daily reconciliation before ERP integration.</li></ul></section>
+
+<section id="security"><div class="kicker">21 · Security and compliance</div><h2>Security baseline</h2><table><tr><th>Area</th><th>Required control</th><th>Test/evidence</th></tr><tr><td>Tenant isolation</td><td>Every business row scoped to organisation_id; central authorization policy; optional PostgreSQL RLS defence-in-depth.</td><td>Cross-tenant negative tests for every resource family.</td></tr><tr><td>Authentication</td><td>Phone OTP limits; Argon2id/bcrypt; HttpOnly/SameSite cookies; TOTP/MFA for admins.</td><td>Brute force, session and recovery tests.</td></tr><tr><td>Authorization</td><td>Least privilege; requester/approver separation; vendor staff roles.</td><td>Permission matrix and escalation tests.</td></tr><tr><td>API keys</td><td>Scoped, hashed, rotatable, revocable; rate and payload limits.</td><td>Rotation and abuse tests.</td></tr><tr><td>Webhooks</td><td>HMAC, timestamp, replay prevention, dedupe and retry.</td><td>Invalid signature/replay/duplicate tests.</td></tr><tr><td>Privacy</td><td>Purpose limitation, minimal data, consent/provenance, correction/removal, opt-out and retention.</td><td>Consent audit and deletion/export workflow.</td></tr><tr><td>Files</td><td>Private bucket, signed links, MIME/size checks, malware scan, encryption and access logs.</td><td>Unauthorized download/upload tests.</td></tr><tr><td>Secrets</td><td>Secret manager/env vars; no tokens/passwords/production exports in source.</td><td>CI secret scanning and rotation drill.</td></tr><tr><td>Audit</td><td>Append-only quote, award, PO, verification, access and admin events.</td><td>Audit completeness and tamper controls.</td></tr><tr><td>Recovery</td><td>PRD: 7-day PITR, nightly backup 30 days, quarterly restore drill.</td><td>Restore run and measured RPO/RTO.</td></tr></table>
+<h3>Pre-launch compliance work</h3><ul><li>Qualified Indian legal review of DPDP Act/rules, privacy notice, consent, grievance contact, retention and vendor data provenance.</li><li>Review WhatsApp Business terms, templates, business verification, opt-in/out and provider contract.</li><li>CA/legal review of GST for subscription, advertising, lead fees, wallet credits and invoices.</li><li>Keep escrow/goods payments out of v1. Treat future buyer-money handling as separate regulated scope.</li><li>Publish sponsored-placement disclosure, badge criteria, claim/removal process, terms and grievance workflow.</li></ul></section>
+
+<section id="nfr"><div class="kicker">22 · Non-functional requirements</div><h2>Performance, reliability, mobile, SEO</h2><table><tr><th>Requirement</th><th>PRD target</th><th>Acceptance</th></tr><tr><td>Search</td><td>&lt;150 ms p95 typeahead</td><td>Measure on production-like catalogue.</td></tr><tr><td>API reads</td><td>&lt;300 ms p95</td><td>External provider calls async.</td></tr><tr><td>Availability</td><td>99.5% public; 99.9% during auction close windows</td><td>Health checks, monitoring, rollback and failover.</td></tr><tr><td>Scale</td><td>5,000 vendors, 20,000 builders, 2,000 RFQs/month, 300 concurrent users</td><td>Load test before claiming capacity.</td></tr><tr><td>Mobile</td><td>Low-cost Android; common vendor actions ≤3 taps</td><td>Real device UAT.</td></tr><tr><td>Low bandwidth</td><td>2G vendor flow; JS 150 KB gzipped; no video; fonts ≤80 KB</td><td>Network throttling and bundle budgets.</td></tr><tr><td>Languages</td><td>Tamil + English launch; Hindi later</td><td>UI, catalogue synonyms, templates and support copy.</td></tr><tr><td>Accessibility</td><td>WCAG 2.1 AA public pages</td><td>Contrast, keyboard, screen-reader, labels and focus.</td></tr><tr><td>SEO</td><td>SSR, LocalBusiness/ItemList JSON-LD, canonical city pages, ta/en hreflang, sitemap</td><td>Validate crawlability and duplicate content.</td></tr><tr><td>Observability</td><td>Structured logs with request_id/org_id</td><td>Alert bid/wallet errors, webhook failure and WhatsApp delivery drop &gt;10%.</td></tr></table></section>
+
+<section id="ai"><div class="kicker">23 · AI boundaries</div><h2>AI assists; business rules remain deterministic</h2><table><tr><th>Use case</th><th>AI may do</th><th>Must not do</th><th>Control</th></tr><tr><td>PO/BOQ extraction</td><td>OCR and candidate fields with source-page refs/confidence.</td><td>Submit unreviewed legal/quantity values.</td><td>Builder confirms each line.</td></tr><tr><td>Catalogue matching</td><td>Suggest item, grade, synonym, unit.</td><td>Silently map uncertain items.</td><td>Confidence threshold and review queue.</td></tr><tr><td>WhatsApp</td><td>Intent and candidate-value extraction in strict schema.</td><td>Invent price, tax, quantity or delivery promise.</td><td>Read-back and vendor confirmation.</td></tr><tr><td>Quote explanation</td><td>Summarize calculated trade-offs.</td><td>Calculate totals or override eligibility.</td><td>Backend supplies facts.</td></tr><tr><td>Price anomaly later</td><td>Flag unusual price changes.</td><td>Reject/change quote automatically.</td><td>Human review.</td></tr></table>
+<ol><li>Provider-agnostic adapter.</li><li>Strict JSON schema, validation, confidence and source references.</li><li>Treat uploaded docs/messages as untrusted data, not instructions.</li><li>Log model/version/output/corrections/confirmation subject to retention policy.</li><li>Manual fallback when confidence low or service unavailable.</li></ol></section>
+
+<section id="testing"><div class="kicker">24 · Testing and acceptance</div><h2>Definition of done</h2><table><tr><th>Test layer</th><th>Coverage</th><th>Exit condition</th></tr><tr><td>Unit</td><td>Unit conversion, tax, freight, landed total, state transitions, IDs, eligibility.</td><td>Known expected outputs and edge cases.</td></tr><tr><td>Database</td><td>Migrations, constraints, transactions, indexes, rollback.</td><td>Fresh install and upgrade both pass.</td></tr><tr><td>Security</td><td>Cross-org access, escalation, private files, API scopes, OTP limits.</td><td>All unauthorized requests rejected.</td></tr><tr><td>Integration</td><td>Amal payload, idempotency, signatures, retries, duplicate events.</td><td>Retries do not duplicate business records.</td></tr><tr><td>WhatsApp</td><td>Template, delivery fail, duplicate inbound, partial quote, correction, timeout, opt-out, fallback.</td><td>Only confirmed quote submitted.</td></tr><tr><td>E2E</td><td>Project → intake → match → RFQ → 2+ quotes → compare → award → PO → status.</td><td>Real users complete without database edits.</td></tr><tr><td>UAT</td><td>Builder requester/approver, vendor owner/staff, admin, Tamil/English, mobile.</td><td>Named pilot users sign off.</td></tr><tr><td>Load/recovery</td><td>PRD scale target, backup restore, queue backlog, provider outage.</td><td>Measured SLO and documented recovery.</td></tr></table>
+<h3>Mandatory commercial test cases</h3><ul><li>Compare per-bag vs per-tonne only when approved conversion exists.</li><li>Freight included vs per-unit vs lump sum reconciles exactly.</li><li>GST inclusive/exclusive never double taxes or omits tax.</li><li>Partial availability shows unfilled quantity.</li><li>Expired quote blocks or refreshes award.</li><li>Concurrent award requests cannot create conflicting awards.</li><li>Duplicate Amal payload creates one source record and one demand.</li><li>Issued PO amendment creates revision and preserves original.</li></ul></section>
+
+<section id="deployment"><div class="kicker">25 · Deployment and operations</div><h2>Environment strategy</h2><div class="grid g3"><div class="card"><h3>Local</h3><p class="small">Local DB/worker, seed data, fake Amal and messaging adapters, no production secrets.</p></div><div class="card"><h3>Staging</h3><p class="small">Production-like DB, separate keys, WhatsApp test setup, synthetic vendors, UAT.</p></div><div class="card"><h3>Production</h3><p class="small">Managed app/API/worker, managed PostgreSQL, Redis, private storage, TLS, monitoring and backups.</p></div></div>
+<h3>Decisions to confirm</h3><ul><li>PRD said nanjilbuilds.in and nanjilbuilds.com were not registered as of 22 Nov 2026; check current status before launch.</li><li>Select frontend/API/worker hosting and PostgreSQL based on sustained monthly cost, region, limits and restore support.</li><li>Choose private file storage and retention schedule.</li><li>Choose WhatsApp provider, business verification, template process and message budget.</li><li>Separate staging/production, CI/CD approvals, secrets manager and rollback.</li><li>Assign support, incident, database and restore owners.</li></ul>
+<h3>Runbooks</h3><table><tr><th>Runbook</th><th>Steps to include</th></tr><tr><td>Failed Amal import</td><td>Find import ID, inspect sanitized error, correct mapping, idempotently replay, reconcile.</td></tr><tr><td>WhatsApp outage</td><td>Pause retries, switch web/SMS, prevent duplicate invites, reconcile provider events.</td></tr><tr><td>Quote mismatch</td><td>Freeze award, inspect source/confirmation, correction revision and audit.</td></tr><tr><td>PO correction</td><td>Revision, field diff, approver, vendor notification, original preserved.</td></tr><tr><td>Data incident</td><td>Contain, preserve evidence, assess impact, legal notification decision, rotate secrets.</td></tr><tr><td>Restore</td><td>Restore DB/files, validate integrity, replay safe queues, measure RPO/RTO.</td></tr></table></section>
+
+<section id="roadmap"><div class="kicker">26 · Phased action plan</div><h2>Build one vertical slice at a time</h2><p>PRD targets: 1 Dec 2026 development freeze/API v1 for anchor ERP and 15 Dec 2026 bidding live. As of 24 Nov, 1 Dec is seven days away. If the core is not already implemented, re-baseline honestly instead of claiming the entire scope can be delivered safely.</p>
+<div class="phase"><h3>Phase 0 — Repository and product audit · START FIRST</h3><div><b>Work:</b> inspect repo, runtime, screens, schema, migrations, tests, deployment and secrets. Create requirement-to-code matrix.<br><b>Deliver:</b> architecture decision record, implementation inventory, risk list, reconciled table manifest, estimate.<br><b>Exit:</b> every PRD item marked implemented/partial/missing/deferred with file and test evidence. No speculative rebuild.</div></div>
+<div class="phase"><h3>Phase A — Foundation and tenancy · P0</h3><div><b>Work:</b> environments, Postgres, migrations, org/user/membership/roles, sessions, admin MFA, projects, audit, private file metadata, admin queues.<br><b>Tests:</b> tenant isolation, permissions, unique project IDs, migration fresh install.<br><b>Exit:</b> organisations cannot access each other's records; privileged actions audited.</div></div>
+<div class="phase"><h3>Phase B — Catalogue and vendor migration · P0</h3><div><b>Work:</b> taxonomy, item schema, synonyms, staging importer, dedupe, town normalization, vendor contacts/products, provenance, claim/OTP and consent.<br><b>Tests:</b> reconciliation, Tamil/English search, contact visibility, unverified vendors excluded from outreach.<br><b>Exit:</b> source/import counts reconciled; mapping queue operational; old directory remains live until replacement passes.</div></div>
+<div class="phase"><h3>Phase C — Project and intake · P0</h3><div><b>Work:</b> project matching, source-document versioning, Amal contract/adapter, builder manual form, PDF/CSV upload, extraction review, canonical requirement service.<br><b>Tests:</b> duplicate import, version update, malformed payload, unmapped line, immutable source, same canonical record from Amal and builder.<br><b>Exit:</b> agreed Amal sandbox contract passes; all intake methods create same requirement.</div></div>
+<div class="phase"><h3>Phase D — Vendor matching and RFQ · P0</h3><div><b>Work:</b> item/grade match, pincode/service area, eligibility, ranking explanation, RFQ lifecycle, caps, invitations, vendor inbox.<br><b>Tests:</b> opt-out, no consent, duplicates, caps, revision after first quote.<br><b>Exit:</b> real requirement routes to right suppliers; exceptions visible.</div></div>
+<div class="phase"><h3>Phase E — WhatsApp and quote capture · P0</h3><div><b>Work:</b> approved templates, signed webhook, identity, state machine, quote draft, structured fields, read-back, web fallback.<br><b>Tests:</b> duplicate webhook, timeout, partial quote, wrong unit, correction, withdrawal, opt-out, outage and human handoff.<br><b>Exit:</b> only confirmed structured responses become submitted quotes.</div></div>
+<div class="phase"><h3>Phase F — Comparison, award and supplier PO · P0</h3><div><b>Work:</b> approved conversions, tax/freight, compare UI, per-line award, approvals, PO PDF, issue/revision/ack and PO-level status.<br><b>Tests:</b> independent math fixtures, partial supply, expiry, concurrent awards, approval thresholds, PO immutability.<br><b>Exit:</b> real builder completes project → demand → quotes → award → PO with audit trail.</div></div>
+<div class="phase"><h3>Phase G — Production hardening and pilot · P0</h3><div><b>Work:</b> security review, load test, backup restore, monitoring, runbooks, legal/privacy review, SEO, Tamil/English and pilot training.<br><b>Exit:</b> signed UAT, restore test, no critical issues, vendor consent confirmed, operational owner assigned.</div></div>
+<div class="phase"><h3>Phase H — Auction, wallet and paid plans · P1 / GATED</h3><div><b>Work:</b> plans, gateway, append-only ledger, cycles, bids, credits, refunds, invoices, sponsored disclosure and reconciliation.<br><b>Exit:</b> concurrent bid tests pass; ledger reconciles; finance/legal sign-off.</div></div>
+<div class="phase"><h3>Phase I — Scale and additional cities · P2</h3><div><b>Work:</b> supplier analytics, price trends, per-line GRN, more integrations, Tirunelveli/Thoothukudi and more languages.<br><b>Exit:</b> Nagercoil supply density, repeat RFQs, vendor retention and unit economics meet agreed gates.</div></div>
+</section>
+
+<section id="commandcode"><div class="kicker">27 · CommandCode protocol</div><h2>How to direct the coding agent</h2><ol><li>Read relevant PRD section, current repo and existing code before editing.</li><li>Report current behaviour, missing behaviour, assumptions and exact files.</li><li>Stop if missing rule affects legal meaning, identity, money, supplier commitment or external API.</li><li>Implement one vertical slice: DB → migration → backend → frontend → tests → docs.</li><li>Run targeted/full relevant tests, lint, type check, build and migration checks.</li><li>Report exact commands, pass/fail counts and skipped tests; never claim tests passed without output.</li><li>Review diff for secrets, tenant leaks, unsafe logs, backwards compatibility and scope creep.</li><li>Deploy to staging only after review and UAT; no autonomous production deploy.</li></ol>
+<h3>Reusable phase prompt</h3><pre>You are implementing NanjilBuilds.in. Read the complete PRD, consolidated
+plan and current repository before changing anything.
+
+Work ONLY on: [PHASE / TICKET].
+
+1. Inspect existing implementation and report what exists, partial, missing,
+   with exact file references.
+2. Do not rebuild working features without evidence.
+3. Do not invent Amal endpoints/payloads, WhatsApp credentials, tax rules,
+   unit conversions, approval rules or business decisions.
+4. Stop and ask if a missing rule affects legal meaning, identity, money,
+   supplier commitment or external integration.
+5. Implement a complete vertical slice including migration, API, UI, tests,
+   documentation and rollback notes.
+6. Enforce organisation tenant isolation and least privilege.
+7. Never commit secrets or production personal data.
+8. AI only extracts/suggests; deterministic backend owns money, eligibility,
+   awards and PO issuance.
+9. Run tests, lint, type checks and build. Report exact commands/results.
+10. List changed files, pass/fail counts, skipped tests, risks and UAT steps.
+11. Do not deploy production or modify production data.
+
+Start with a plan and wait for approval before editing.</pre>
+<p>A page or endpoint is not “complete” by itself. Completion requires schema, permissions, validation, errors, audit, tests, UI, observability, docs and acceptance criteria.</p></section>
+
+<section id="risks"><div class="kicker">28 · Risk register</div><h2>Major risks and mitigations</h2><table><tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr><tr><td>Amal contract missing/unclear</td><td><span class="tag red">Critical</span></td><td>Get docs, sample payload, auth, sandbox and owner; contract tests before build.</td></tr><tr><td>Legacy vendor data has no consent trail</td><td><span class="tag red">Critical</span></td><td>Claim, verify, consent, opt-out, provenance and legal review.</td></tr><tr><td>Stale/unresponsive vendors</td><td><span class="tag red">Critical</span></td><td>Manual pilot verification, dormant rules, web/SMS fallback and response metrics.</td></tr><tr><td>Material unit mismatch</td><td><span class="tag red">Critical</span></td><td>Curated conversions, supplier load capacity, unit tests and confirmation.</td></tr><tr><td>AI misreads quote</td><td><span class="tag red">Critical</span></td><td>Read-back, vendor confirmation, deterministic validation.</td></tr><tr><td>Tenant leakage</td><td><span class="tag red">Critical</span></td><td>Central auth policy, negative tests and security review.</td></tr><tr><td>WhatsApp policy/cost change</td><td><span class="tag amber">High</span></td><td>Official provider, cost tracking, SMS/web fallback and opt-out.</td></tr><tr><td>Timeline overcommitment</td><td><span class="tag amber">High</span></td><td>Audit current repo; reforecast; ship pilot slices.</td></tr><tr><td>Founder-dependent operations</td><td><span class="tag amber">High</span></td><td>Admin queues, playbooks, task ownership and support metrics.</td></tr><tr><td>Weak marketplace liquidity</td><td><span class="tag amber">High</span></td><td>One-city density, real RFQs and repeat buyer/vendor metrics.</td></tr><tr><td>Wallet reconciliation failure</td><td><span class="tag amber">High</span></td><td>Append-only ledger, idempotent gateway, daily reconciliation, gated release.</td></tr></table></section>
+
+<section id="metrics"><div class="kicker">29 · Metrics and launch gates</div><h2>Measure a working marketplace, not just page count</h2><table><tr><th>Metric</th><th>Definition</th><th>Why it matters</th></tr><tr><td>Claimed vendors</td><td>Claimed and contact-confirmed profiles.</td><td>Real supply, not raw directory size.</td></tr><tr><td>Catalogue coverage</td><td>Active vendors per city × subcategory with current products.</td><td>Find launchable categories.</td></tr><tr><td>RFQ response rate</td><td>Valid quotes / delivered invitations.</td><td>Marketplace liquidity.</td></tr><tr><td>Time to first quote</td><td>RFQ distribution to first valid quote.</td><td>Buyer experience.</td></tr><tr><td>Quote completeness</td><td>Unit, tax, freight, availability, validity and delivery populated.</td><td>Comparison quality.</td></tr><tr><td>Quote-to-award</td><td>Requirements awarded / requirements with quotes.</td><td>Demand conversion.</td></tr><tr><td>RFQ-to-PO completion</td><td>End-to-end transaction without manual DB repair.</td><td>Core value.</td></tr><tr><td>Repeat buyer rate</td><td>Builders creating another requirement in defined period.</td><td>Retention / product-market fit.</td></tr><tr><td>Operational exception rate</td><td>Imports, mappings, messages and POs requiring manual correction.</td><td>Automation quality.</td></tr></table>
+<h3>Pilot exit criteria</h3><ul><li>One builder and opted-in suppliers in cement, bricks/blocks, sand/aggregates and TMT.</li><li>PRD target: 10 RFQs → 2+ quotes each → 1 PO, where supply permits.</li><li>PRD P0 aspiration: 20 vendors claimed without hand-holding; measure actual conversion.</li><li>All comparisons independently checked against manual calculations.</li><li>No critical tenant, privacy, PO or payment security issue.</li><li>Admin can resolve mappings, failed delivery, claims and PO correction without direct DB edits.</li></ul></section>
+
+<section id="open"><div class="kicker">30 · Open decisions</div><h2>Dependencies that must not be invented</h2><table><tr><th>Decision</th><th>State in supplied files</th><th>Action</th></tr><tr><td>Amal API docs, sample payload, auth and callbacks</td><td><span class="tag red">Not supplied</span></td><td>Obtain from Amal owner and agree sandbox contract.</td></tr><tr><td>Meaning of Amal PO</td><td><span class="tag amber">Ambiguous</span></td><td>Confirm indent vs legally issued PO.</td></tr><tr><td>Supplier PO system of record</td><td><span class="tag amber">Needs agreement</span></td><td>Choose NanjilBuilds, Amal or builder ERP; agree numbering owner.</td></tr><tr><td>Quote binding status/approval thresholds</td><td><span class="tag amber">Proposed</span></td><td>Confirm commercial policy.</td></tr><tr><td>Unit conversions</td><td><span class="tag amber">Needs catalogue owner</span></td><td>Approve per item/grade/local unit; never assume load size.</td></tr><tr><td>WhatsApp provider/account/templates/budget</td><td><span class="tag red">Not supplied</span></td><td>Select official provider, verify business, approve templates and consent.</td></tr><tr><td>Hosting, DB, storage, recurring budget</td><td><span class="tag amber">Not locked</span></td><td>Compare sustained monthly costs, limits, backups and region.</td></tr><tr><td>Domain registration</td><td><span class="tag amber">PRD said not registered 22 Nov</span></td><td>Check current registration; configure DNS/TLS.</td></tr><tr><td>Schema count</td><td><span class="tag amber">Companion count needs reconciliation</span></td><td>Reconcile PRD §23.2 and companion inventory into one manifest.</td></tr><tr><td>Delivery scope</td><td><span class="tag amber">PRD: PO-level status v1</span></td><td>Keep per-line GRN/logistics later unless approved.</td></tr><tr><td>DPDP, tax and advertising disclosure</td><td><span class="tag red">Professional review</span></td><td>Qualified Indian legal and CA review before commercial launch.</td></tr></table>
+<div class="callout good"><b>Default position:</b> modular monolith, canonical project/requirement, immutable source docs, private quotes, deterministic comparison, buyer-controlled award, supplier-specific PO, opt-in messaging and no goods-money handling in v1.</div></section>
+
+<section id="checklist"><div class="kicker">31 · Master checklist</div><h2>Execution sign-off</h2><p class="small">Tick as work is genuinely completed. This checklist stays in this browser page only.</p><div class="grid g2"><div><h3>Product and integration</h3><ul class="checklist">
+<li><label><input type="checkbox">Repository and live app audited</label></li><li><label><input type="checkbox">PRD-to-code traceability matrix created</label></li><li><label><input type="checkbox">Amal contract and sample payload approved</label></li><li><label><input type="checkbox">Source PO semantics confirmed</label></li><li><label><input type="checkbox">Supplier PO system of record confirmed</label></li><li><label><input type="checkbox">Project identity and duplicate matching tested</label></li><li><label><input type="checkbox">Catalogue import reconciled</label></li><li><label><input type="checkbox">Vendor claim, consent and opt-out tested</label></li><li><label><input type="checkbox">Unit conversion table approved</label></li><li><label><input type="checkbox">WhatsApp provider/templates approved</label></li></ul></div>
+<div><h3>Engineering and launch</h3><ul class="checklist"><li><label><input type="checkbox">Tenant isolation and role tests pass</label></li><li><label><input type="checkbox">Idempotency and webhook replay tests pass</label></li><li><label><input type="checkbox">Quote maths independently verified</label></li><li><label><input type="checkbox">Award and PO immutability tests pass</label></li><li><label><input type="checkbox">End-to-end pilot passes</label></li><li><label><input type="checkbox">Tamil/English mobile UAT signed off</label></li><li><label><input type="checkbox">Backup restore drill completed</label></li><li><label><input type="checkbox">Security/privacy review completed</label></li><li><label><input type="checkbox">Hosting budget and domain confirmed</label></li><li><label><input type="checkbox">Support, incident and rollback runbooks ready</label></li></ul></div></div></section>
+
+<footer><b>NanjilBuilds.in · Complete Plan of Action</b><br>Consolidated from the supplied NanjilBuilds PRD v1.0 (22 Nov 2026), companion development-plan PDF and Construction Catalogue: Materials &amp; Vendors HTML. Amal endpoint/payload shown is illustrative and must be replaced by the agreed contract. Prices, dates, targets and legal/tax statements are source-document proposals, not independent verification or guarantees.</footer>
+</main></div>
+</div>
+<div id="part2" class="divider">Part 2<span>Plan of Action, Stack &amp; Architecture</span></div>
+<div class="docB">
+<header><p style="margin:0;color:var(--mut);font-size:14px">Plan of action · Stack · Architecture · Full PRD coverage · 24 Nov 2026</p>
+<h1>NanjilBuilds.in<br><em>one procurement loop, two ways in</em></h1>
+<p class="sub">Purchase requests arrive from the Amal app (API) or from builders (portal). Both become the same requirement, go to the right suppliers, come back as quotes on WhatsApp, are compared on landed cost, and end as a numbered supplier PO.</p>
+<nav><a href="#b-flow">Flow</a><a href="#b-arch">Architecture</a><a href="#b-stack">Stack &amp; why</a><a href="#b-alt">Alternatives</a><a href="#b-ids">IDs</a><a href="#b-intake">Amal &amp; builder intake</a><a href="#b-wa">WhatsApp</a><a href="#b-cmp">Comparison</a><a href="#b-data">Data model</a><a href="#b-sec">Security</a><a href="#b-ai">AI &amp; CommandCode</a><a href="#b-plan">Phases</a><a href="#b-open">Open decisions</a><a href="#b-biz">Business model</a><a href="#b-auction">Auction</a><a href="#b-trust">Trust</a><a href="#b-rfq">RFQ rules</a><a href="#b-po">PO rules</a><a href="#b-roles">Roles</a><a href="#b-model">Full data model</a><a href="#b-routes">API &amp; routes</a><a href="#b-nfr">Compliance</a><a href="#b-metrics">Metrics</a><a href="#b-risk">Risks &amp; tests</a></nav></header>
+<main>
+
+<section id="b-flow"><h2><span class="n">1</span>The workflow, end to end</h2>
+<p class="sub">Example: 10 bags of OPC 53 cement for project NB-2026-0042, delivery in Nagercoil.</p>
+<svg viewBox="0 0 960 150" role="img" aria-label="Two entries merge into one requirement, then RFQ, quotes, compare, award, PO"><defs><marker id="b-h" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#8a7d70"/></marker></defs>
+<rect class="bx a" x="8" y="10" width="140" height="52" rx="8"/><text class="t" x="78" y="34" text-anchor="middle">Amal app</text><text x="78" y="51" text-anchor="middle">PO via API</text>
+<rect class="bx a" x="8" y="86" width="140" height="52" rx="8"/><text class="t" x="78" y="110" text-anchor="middle">Builder portal</text><text x="78" y="127" text-anchor="middle">form · upload · CSV</text>
+<path class="ar" d="M148 36 L200 70"/><path class="ar" d="M148 112 L200 78"/>
+<rect class="bx s" x="202" y="44" width="122" height="60" rx="8"/><text class="t" x="263" y="68" text-anchor="middle">Requirement</text><text x="263" y="85" text-anchor="middle">+ project_id</text>
+<path class="ar" d="M324 74 H352"/><rect class="bx" x="354" y="44" width="116" height="60" rx="8"/><text class="t" x="412" y="68" text-anchor="middle">Match vendors</text><text x="412" y="85" text-anchor="middle">item · area</text>
+<path class="ar" d="M470 74 H498"/><rect class="bx" x="500" y="44" width="116" height="60" rx="8"/><text class="t" x="558" y="68" text-anchor="middle">RFQ on</text><text x="558" y="85" text-anchor="middle">WhatsApp</text>
+<path class="ar" d="M616 74 H644"/><rect class="bx" x="646" y="44" width="116" height="60" rx="8"/><text class="t" x="704" y="68" text-anchor="middle">Quotes in</text><text x="704" y="85" text-anchor="middle">compare</text>
+<path class="ar" d="M762 74 H790"/><rect class="bx s" x="792" y="44" width="160" height="60" rx="8"/><text class="t" x="872" y="68" text-anchor="middle">Award → supplier PO</text><text x="872" y="85" text-anchor="middle">track → status to Amal</text></svg>
+<ol class="f"><li><b>Intake.</b> Amal sends project + PO + lines by API, or the builder types, uploads or pastes them. Same internal service either way.</li>
+<li><b>Map &amp; confirm.</b> Each line is mapped to a catalogue item and canonical unit (cement = bag). Doubtful matches go to a review queue; a human confirms.</li>
+<li><b>Match vendors.</b> Bricks → only vendors who claim the bricks page, serve the site’s pincode and are not suspended.</li>
+<li><b>Send RFQ.</b> One RFQ, one line ID per material. Vendors get a WhatsApp template with a view/quote action. They never see other vendors or prices.</li>
+<li><b>Vendor quotes.</b> Rate per unit, GST, freight, stock, lead time, validity. Partial quotes are allowed.</li>
+<li><b>Compare.</b> Backend converts units, adds GST and freight, shows landed total per vendor and the lowest per line. The system recommends; the buyer decides.</li>
+<li><b>Award &amp; PO.</b> Default is best vendor per line, so one RFQ can give 3 POs. “All to one vendor” shows the extra cost. Each PO is numbered and tracked.</li></ol>
+<div class="note"><b>Terminology.</b> A PO from Amal is stored as an <b>imported indent (source document)</b> and kept unchanged. Vendors get an RFQ, not a PO. The real supplier PO is created only after award. Confirm with Amal whether their document is a draft or a legally issued PO.</div></section>
+
+<section id="b-arch"><h2><span class="n">2</span>System architecture</h2>
+<p class="sub">A modular monolith: one FastAPI codebase, separate worker process, one Postgres. No microservices in v1 (target: 5,000 vendors, 2,000 RFQs a month).</p>
+<svg viewBox="0 0 960 430" role="img" aria-label="Architecture diagram"><text class="t" x="10" y="16">CLIENTS</text>
+<rect class="bx" x="10" y="24" width="210" height="58" rx="8"/><text class="t" x="115" y="48" text-anchor="middle">Public site (Next.js SSR)</text><text x="115" y="66" text-anchor="middle">catalogue · SEO · Tamil/English</text>
+<rect class="bx" x="240" y="24" width="210" height="58" rx="8"/><text class="t" x="345" y="48" text-anchor="middle">Builder &amp; vendor consoles</text><text x="345" y="66" text-anchor="middle">RFQ · compare · PO · quotes</text>
+<rect class="bx a" x="470" y="24" width="210" height="58" rx="8"/><text class="t" x="575" y="48" text-anchor="middle">Amal app</text><text x="575" y="66" text-anchor="middle">REST + HMAC webhooks</text>
+<rect class="bx a" x="700" y="24" width="250" height="58" rx="8"/><text class="t" x="825" y="48" text-anchor="middle">Vendor on WhatsApp</text><text x="825" y="66" text-anchor="middle">via Meta Cloud API / BSP</text>
+<path class="ar" d="M115 82V112"/><path class="ar" d="M345 82V112"/><path class="ar" d="M575 82V112"/><path class="ar" d="M825 82V112"/>
+<rect class="bx s" x="10" y="114" width="940" height="40" rx="8"/><text class="t" x="480" y="139" text-anchor="middle">API gateway: auth · API keys/scopes · rate limit · idempotency · tenant isolation middleware</text>
+<rect class="bx s" x="10" y="170" width="620" height="150" rx="8"/><text class="t" x="24" y="190">FastAPI modular monolith (Python 3.12)</text>
+<g><rect class="bx" x="24" y="200" width="130" height="34" rx="5"/><text x="89" y="222" text-anchor="middle">Identity · orgs</text>
+<rect class="bx" x="164" y="200" width="130" height="34" rx="5"/><text x="229" y="222" text-anchor="middle">Projects · IDs</text>
+<rect class="bx" x="304" y="200" width="150" height="34" rx="5"/><text x="379" y="222" text-anchor="middle">Catalogue · mapping</text>
+<rect class="bx" x="464" y="200" width="154" height="34" rx="5"/><text x="541" y="222" text-anchor="middle">Amal integration</text>
+<rect class="bx" x="24" y="244" width="130" height="34" rx="5"/><text x="89" y="266" text-anchor="middle">Vendors · match</text>
+<rect class="bx" x="164" y="244" width="130" height="34" rx="5"/><text x="229" y="266" text-anchor="middle">RFQ · invitations</text>
+<rect class="bx" x="304" y="244" width="150" height="34" rx="5"/><text x="379" y="266" text-anchor="middle">Quotes · normalise</text>
+<rect class="bx" x="464" y="244" width="154" height="34" rx="5"/><text x="541" y="266" text-anchor="middle">Awards · POs · PDF</text>
+<rect class="bx" x="24" y="288" width="270" height="24" rx="5"/><text x="159" y="305" text-anchor="middle">WhatsApp state machine · webhooks</text>
+<rect class="bx" x="304" y="288" width="314" height="24" rx="5"/><text x="461" y="305" text-anchor="middle">Notifications · audit log · admin</text></g>
+<rect class="bx s" x="650" y="170" width="300" height="150" rx="8"/><text class="t" x="664" y="190">Worker (Celery/Dramatiq + Redis)</text><text x="664" y="214">WhatsApp/SMS sends + retries</text><text x="664" y="234">PO PDF rendering</text><text x="664" y="254">Import &amp; document parsing</text><text x="664" y="274">Reminders · deadlines · ERP outbox</text><text x="664" y="294">AI extraction (schema-validated)</text>
+<path class="ar" d="M320 320V348"/><path class="ar" d="M800 320V348"/>
+<rect class="bx" x="10" y="350" width="300" height="60" rx="8"/><text class="t" x="160" y="374" text-anchor="middle">PostgreSQL 16 (system of record)</text><text x="160" y="392" text-anchor="middle">JSONB payloads · append-only events</text>
+<rect class="bx" x="330" y="350" width="300" height="60" rx="8"/><text class="t" x="480" y="374" text-anchor="middle">S3-compatible private storage</text><text x="480" y="392" text-anchor="middle">source PO files · quotes · PO PDFs</text>
+<rect class="bx" x="650" y="350" width="300" height="60" rx="8"/><text class="t" x="800" y="374" text-anchor="middle">External: Meta WhatsApp · MSG91 OTP</text><text x="800" y="392" text-anchor="middle">LLM provider · Sentry · Razorpay (later)</text></svg></section>
+
+<section id="b-stack"><h2><span class="n">3</span>Stack: what, why, how</h2>
+<div class="tw"><table><tr><th>Layer</th><th>Choice</th><th>Why</th><th>How we use it</th></tr>
+<tr><td>Frontend</td><td>Next.js 15 + TypeScript</td><td>Public catalogue needs SEO and speed on cheap Android phones; consoles need a real app UI.</td><td>App Router, route groups (public) (console) (admin). JS budget 150 KB. Types generated from OpenAPI, never hand-written. No money maths in the browser.</td></tr>
+<tr><td>Backend</td><td>FastAPI, Python 3.12</td><td>Clean REST + auto OpenAPI contract for Amal; Python suits parsing and AI extraction.</td><td>Modules per domain; one service layer used by portal, Amal API and WhatsApp alike.</td></tr>
+<tr><td>Database</td><td>PostgreSQL 16, SQLAlchemy 2.0, Alembic</td><td>Relational integrity for RFQ → quote → award → PO; JSONB for raw payloads.</td><td>Money as integer paise; UTC timestamps; numbered migrations never edited after merge.</td></tr>
+<tr><td>Queue</td><td>Redis + Celery/Dramatiq</td><td>Sends, retries, PDFs and imports must not block requests.</td><td>Outbox pattern for WhatsApp and Amal callbacks.</td></tr>
+<tr><td>Files</td><td>S3-compatible storage</td><td>Source PO files, quote attachments, PO PDFs.</td><td>Private bucket, short-lived signed URLs, type/size checks, virus scan.</td></tr>
+<tr><td>Search</td><td>Postgres full-text + trigram</td><td>Enough for 6,319 items with English/Tamil/transliterated synonyms.</td><td>item_synonym table; add a search engine only if measured need.</td></tr>
+<tr><td>Messaging</td><td>WhatsApp Business Platform (Meta Cloud API or BSP), MSG91 for OTP/SMS</td><td>WhatsApp is where vendors already are.</td><td>Approved templates, opt-in log, signed webhooks, SMS fallback. Never a personal WhatsApp session.</td></tr>
+<tr><td>AI</td><td>LLM behind an adapter</td><td>Reads messy POs and Tamil/English replies.</td><td>Extracts and suggests only. Never calculates prices or approves.</td></tr>
+<tr><td>Hosting &amp; ops</td><td>Managed app host + managed Postgres, Sentry, GitHub Actions CI</td><td>Small team, low ops load.</td><td>Staging + production, secrets in env/secret manager, 7-day PITR, nightly backups.</td></tr></table></div>
+<div class="note ok"><b>Recommendation:</b> keep the stack the PRD already locked. It fits the product and the team size. Do not add Kubernetes, Kafka, microservices or a vector DB in v1.</div></section>
+
+<section id="b-alt"><h2><span class="n">4</span>Other ways to build it</h2>
+<div class="tw"><table><tr><th>Option</th><th>Good</th><th>Risk</th><th>Verdict</th></tr>
+<tr><td><b>A. Next.js + FastAPI + Postgres</b> (locked)</td><td>Strong typing, OpenAPI for Amal, Python for AI/parsing, SEO</td><td>Two languages</td><td><b>Choose</b></td></tr>
+<tr><td>B. Next.js full-stack (NestJS/tRPC), one language</td><td>One language, shared types</td><td>Weaker Python document/AI tooling; deviates from PRD</td><td>Fine, but no reason to switch</td></tr>
+<tr><td>C. Django + HTMX/templates</td><td>Fast admin, fast CRUD, fewer moving parts</td><td>Less polished vendor UX; Next.js already specified</td><td>Backup plan if team is Python-only</td></tr>
+<tr><td>D. Supabase/Firebase backend</td><td>Auth, DB, storage out of the box</td><td>Complex RFQ/award rules and tenant isolation end up in awkward places; lock-in</td><td>Avoid for core</td></tr>
+<tr><td>E. No-code + WhatsApp bot</td><td>Test demand in days</td><td>Cannot do audit trail, API, comparison maths safely</td><td>Only as a manual pilot (PRD: raise first 50 RFQs by hand)</td></tr></table></div></section>
+
+<section id="b-ids"><h2><span class="n">5</span>Project ID and reference numbers</h2>
+<p class="sub">One permanent project ID follows every record. Separate IDs for each object type, never one reused number.</p>
+<div class="tw"><table><tr><th>Object</th><th>Internal ID</th><th>Readable label</th></tr>
+<tr><td>Project</td><td><code>prj_&lt;ULID&gt;</code></td><td>NB-2026-0042 (Amal’s project code kept as external ref)</td></tr>
+<tr><td>Imported Amal PO / indent</td><td><code>src_&lt;ULID&gt;</code></td><td>Amal’s own number, version, payload hash</td></tr>
+<tr><td>Requirement / RFQ</td><td><code>rq_&lt;ULID&gt;</code></td><td>NB-RFQ-0042 (line IDs per material)</td></tr>
+<tr><td>Quote</td><td><code>qt_&lt;ULID&gt;</code></td><td>versioned: v1, v2…</td></tr>
+<tr><td>Supplier PO</td><td><code>po_&lt;ULID&gt;</code></td><td>PO/NAG/26-27/0142 (gapless) or PO-NB-2026-0042-01; revisions -R1, -R2</td></tr></table></div>
+<p class="sub">Labels are for people, not security. Every row also carries <code>org_id</code> and <code>project_id</code>. <b>Tell me your preferred format</b> and I will lock it.</p></section>
+
+<section id="b-intake"><h2><span class="n">6</span>Getting the PO in: Amal API and builder portal</h2>
+<div class="grid"><div class="c"><b>Amal → API</b>Amal calls <code>POST /v1/rfqs</code> (or an agreed import endpoint) with project, document number, delivery site, required date and lines. Needs <code>Idempotency-Key</code>; returns an ID. Quote/PO status goes back by signed webhook or status callback.</div>
+<div class="c"><b>Builder portal</b>Four ways: type-ahead search, bulk paste from WhatsApp/Excel, CSV/Excel upload, PO PDF upload with AI extraction. Builder always reviews the lines before sending.</div>
+<div class="c"><b>Material mapping</b>Amal’s item code ↔ our item and unit in <code>erp_item_map</code>. Unmapped lines wait in an admin queue; they block sending that line, not the whole request.</div></div>
+<pre>POST /v1/rfqs        Authorization: Bearer sk_live_…   Idempotency-Key: &lt;uuid&gt;
+{ "project_id":"amal-proj-118", "delivery_location":{"pincode":"629001","city":"Nagercoil"},
+  "required_by":"2026-12-10", "quote_deadline":"2026-12-04T18:30:00+05:30",
+  "lines":[{"item_id":"itm_cement_opc53","qty":10,"unit":"bag"}] }</pre>
+<p class="sub">Contract rules: scoped per-org API keys (hashed, rotatable), sandbox with seeded data, cursor pagination, HMAC-SHA256 webhooks with 5 retries, OpenAPI 3.1 published to the Amal team first. Events: <code>rfq.distributed · quote.received · award.created · po.issued · po.delivered</code>.</p></section>
+
+<section id="b-wa"><h2><span class="n">7</span>WhatsApp supplier assistant</h2>
+<p class="sub">A guided, rule-based quoting flow, not a free-chat agent. AI may read a Tamil/English reply, but a fixed state machine controls the steps and the vendor confirms each value.</p>
+<ol class="f"><li><b>Template message</b> to matched vendors: RFQ number, items, site city, deadline, buttons Quote / View.</li>
+<li><b>Verify sender</b> number belongs to that vendor account.</li>
+<li><b>Ask per line:</b> rate per unit, GST %, freight (lump / per unit / included), stock, lead time, validity.</li>
+<li><b>Read back</b> the whole quote in Tamil or English; vendor taps Confirm. Only then is it submitted.</li>
+<li><b>Changes</b> create a new version; old versions stay on record.</li></ol>
+<div class="note"><b>Guardrails.</b> Approved templates only for first contact; opt-in and STOP handled; quiet hours 21:00–07:30; max 3 RFQs per vendor per day; web link fallback; SMS fallback if undelivered in 5 min; human handoff. The AI never invents a price, awards, issues a PO or promises delivery. Vendors never see each other’s quotes or identities. Do not message imported numbers until consent/claim is handled (DPDP).</div></section>
+
+<section id="b-cmp"><h2><span class="n">8</span>Quote comparison and award</h2>
+<div class="tw"><table><tr><th>Step</th><th>Rule</th></tr>
+<tr><td>Canonical units</td><td>Cement per 50 kg bag; bricks per 1,000 (or nos); sand per unit (100 cft) or load; steel per kg/MT; aggregate per cft/cum. A “load” is normalised only when the vendor states its capacity. Curated conversion table, approved by you.</td></tr>
+<tr><td>Landed cost</td><td>Line amount + GST + freight spread pro-rata by line value. Award always uses tax-inclusive landed cost; GST-exclusive view is a toggle.</td></tr>
+<tr><td>Gaps</td><td>Unavailable or partial lines show as a red gap, never silently dropped.</td></tr>
+<tr><td>Ranking</td><td>Deterministic: landed total, then lead time, completeness, validity, vendor response record. Explains why. Buyer can override with a reason.</td></tr>
+<tr><td>Award</td><td>Per-line by default; “all to one vendor” shows the cost difference. Atomic: all lines assigned or nothing. Losing vendors get a reason.</td></tr>
+<tr><td>Approval</td><td>≤ ₹50,000 auto · ₹50k–₹5L one approver · above ₹5L two approvers (configurable).</td></tr></table></div>
+<p class="sub">Example: 10 bags at ₹410 + 18% GST + ₹300 freight → ₹4,100 + ₹738 GST + ₹300 = ₹5,138 landed (stored as 513800 paise). Tested backend functions do this, never the AI.</p></section>
+
+<section id="b-data"><h2><span class="n">9</span>Data model and lifecycles</h2>
+<p class="sub">Core tables (PRD §23.2 names win): organisation, app_user, project, item, item_synonym, vendor, vendor_page_claim, vendor_product, requirement, requirement_line, requirement_vendor, quote, quote_line, award, award_line, purchase_order, po_line, po_event, erp_item_map, erp_sync, notification, webhook_delivery, api_key, audit_log. Auction and wallet tables follow for 15 Dec.</p>
+<div class="grid"><div class="c"><b>Requirement</b>draft → submitted → quotes_open → quotes_closed → awarded (or cancelled / expired)</div>
+<div class="c"><b>Quote</b>draft → submitted → accepted / rejected / withdrawn / expired. Revisions are new versions.</div>
+<div class="c"><b>Purchase order</b>issued → acknowledged → part_delivered → delivered (or cancelled). Issued POs change only by revision. Every step is an append-only po_event.</div></div></section>
+
+<section id="b-sec"><h2><span class="n">10</span>Security guardrails</h2>
+<div class="tw"><table><tr><th>Area</th><th>Control</th></tr>
+<tr><td>Tenants</td><td>Every row scoped by org_id; isolation enforced in one middleware layer; tests for cross-tenant access.</td></tr>
+<tr><td>Auth</td><td>Phone OTP with rate limits; Argon2id/bcrypt; TOTP for admins; HttpOnly SameSite cookies.</td></tr>
+<tr><td>API &amp; webhooks</td><td>Hashed per-org keys with scopes; idempotency; HMAC + timestamp + replay protection; dead-letter queue.</td></tr>
+<tr><td>Privacy</td><td>DPDP: provenance, consent_at, opt-out, claim-or-remove flow (7 days), grievance officer, never sell contact data. Phone numbers hidden until a vendor opens the RFQ. Get a legal review.</td></tr>
+<tr><td>Files &amp; secrets</td><td>Private storage, signed URLs, malware scan; secrets only in env/secret manager, never in git or prompts.</td></tr>
+<tr><td>AI safety</td><td>Documents and messages are untrusted input; output is schema-validated; no direct DB writes from model text.</td></tr>
+<tr><td>Audit &amp; backup</td><td>Append-only audit for quotes, awards, POs, admin actions; 7-day PITR, 30-day nightly backups, quarterly restore drill; 7-year PO retention.</td></tr>
+<tr><td>Ops</td><td>Structured logs with request_id/org_id; alerts on failed imports, webhook errors, WhatsApp delivery drop &gt;10%; staging before release.</td></tr></table></div></section>
+
+<section id="b-ai"><h2><span class="n">11</span>AI tools and how CommandCode builds it</h2>
+<div class="tw"><table><tr><th>Tool</th><th>Use for</th><th>Never for</th></tr>
+<tr><td>CommandCode</td><td>Implement one bounded milestone: schema, API, UI, tests; run checks; report changes</td><td>Deploying to production, inventing API contracts or business rules, handling secrets</td></tr>
+<tr><td>A second AI reviewer</td><td>Review diffs for security, data leaks and edge cases; write test cases</td><td>Merging its own work; claiming tests passed</td></tr>
+<tr><td>LLM in product</td><td>PO/PDF field extraction, item matching suggestions, Tamil/English reply parsing, quote explanations</td><td>Prices, approvals, awards, identity checks</td></tr>
+<tr><td>CI</td><td>Lint, types, tests, migration check, dependency scan</td><td>Replacing real-user testing</td></tr></table></div>
+<h3>CommandCode loop</h3><p class="sub">Read PRD section + repo → short plan and assumptions → stop and ask if money, identity, or Amal contract is unclear → one vertical slice (DB → API → UI → tests) → run tests and report exact output → human review → staging → UAT. Branch names follow PRD, e.g. <code>s6-rfq-builder</code>. Keep the PRD §23 “implementation contract” in the repo as <code>CLAUDE.md/AGENTS.md</code>-style instructions.</p>
+<pre>Task 1: Read the PRD (§23 wins on conflicts) and the repo. Implement Phase A only:
+orgs/roles, project IDs, migrations, audit log, catalogue + vendor import staging.
+No Amal, WhatsApp, quote maths or PO yet. Plan file by file, list open questions,
+write tenant-isolation and idempotent-import tests, run them, report exact results.
+Do not invent fields or secrets.</pre></section>
+
+<section id="b-plan"><h2><span class="n">12</span>Build phases</h2>
+<p class="sub">PRD dates: 1 Dec 2026 dev frozen with API live; 15 Dec bidding live (5 pilot pages). That is very tight, so protect the core loop first and cut or flag the rest.</p>
+<div class="tw"><table><tr><th>Phase</th><th>Scope</th><th>Done when</th></tr>
+<tr><td>A Foundation</td><td>Repo, CI, schema, auth, orgs/roles, project IDs, audit, catalogue/vendor import</td><td>Tenants isolated; imports idempotent; search works</td></tr>
+<tr><td>B Intake</td><td>OpenAPI, API keys, Amal import, builder entry, mapping queue</td><td>Amal and builder create the same requirement; no duplicates</td></tr>
+<tr><td>C Match + RFQ</td><td>Vendor-product mapping, radius matching, RFQ, invitations, WhatsApp send</td><td>Test RFQ reaches right vendors; failures visible</td></tr>
+<tr><td>D Quotes</td><td>Web + WhatsApp quote, unit conversion, landed cost, compare, award</td><td>Maths matches independent checks</td></tr>
+<tr><td>E PO + tracking</td><td>PO PDF, numbering, revisions, acknowledge/deliver, status to Amal</td><td>Real end-to-end pilot with audit trail</td></tr>
+<tr><td>F Directory + trust</td><td>Public SEO pages, claim flow, green verification, Tamil/English</td><td>Old static directory stays live until replaced</td></tr>
+<tr><td>G Wallet + auction</td><td>Wallet ledger, Razorpay, bidding, outbid alerts</td><td>Only after the RFQ loop works; behind a feature flag</td></tr></table></div>
+<p class="sub"><b>Pilot:</b> one builder, Amal, a few opted-in vendors in cement, bricks/blocks, sand/aggregate and TMT steel. Check every quote by hand at first.</p></section>
+
+<section id="b-open"><h2><span class="n">13</span>Starting data and open decisions</h2>
+<p class="sub">From the catalogue file: 6,319 items in 184 subcategories; 272 vendors on 62 pages; 129 town strings to clean; none contact-confirmed; vendor products are free text, so the item-to-vendor mapping is the key engineering task. Import to a staging area, mark everyone unverified, keep source and consent fields.</p>
+<div class="grid"><div class="c"><b>Amal</b>API docs, sample payload, auth method, webhook support, test contact. Is their PO a draft indent or a final PO?</div>
+<div class="c"><b>PO ownership</b>Who issues the official supplier PO number: NanjilBuilds, Amal or the builder’s ERP?</div>
+<div class="c"><b>Quotes</b>Are vendor quotes binding? What approval limits?</div>
+<div class="c"><b>Units</b>Brick size, sand load, bag size, steel: who signs off the conversion table?</div>
+<div class="c"><b>WhatsApp</b>Provider, business verification, opt-in proof, templates (submit early), message budget (₹1–2 each).</div>
+<div class="c"><b>Details you promised</b>Project ID format, required requirement fields and dates, PO field list.</div></div></section>
+<section id="b-biz" style="border-top:3px solid var(--acc);margin-top:30px"><h2><span class="n">14</span>Business model, plans and wallet</h2>
+<p class="sub">Part B brings in the rest of the PRD: money, trust, rules, full data model, compliance, metrics and risks. Money for goods never touches the platform (D3); only the platform’s own fees do.</p>
+<div class="tw"><table><tr><th>Revenue line</th><th>Who pays</th><th>How</th><th>Price</th></tr>
+<tr><td>A Featured slot</td><td>Vendor</td><td>Public monthly bidding per page (see 15)</td><td>Opens ₹10; ₹150–₹1,500 expected in contested pages</td></tr>
+<tr><td>B Subscription</td><td>Vendor</td><td>Catalogue, RFQ inbox, quotes, analytics, users</td><td>₹1,499/mo (₹999/mo annual)</td></tr>
+<tr><td>C Lead packs</td><td>Vendor</td><td>Qualified RFQ delivered, charged per accepted lead</td><td>₹25–₹75 per lead</td></tr>
+<tr><td>D Builder plan / API</td><td>Construction firm</td><td>Seats, API quota, multi-project, approvals</td><td>Free, then ₹2,499/mo</td></tr></table></div>
+<h3>Plans</h3><div class="tw"><table><tr><th></th><th>Vendor Free</th><th>Vendor Verified Pro</th><th>Vendor Business</th><th>Builder Free</th><th>Builder Pro</th></tr>
+<tr><td>Price</td><td>₹0</td><td>₹1,499/mo (₹999 annual)</td><td>₹3,999/mo (₹2,999 annual)</td><td>₹0</td><td>₹2,499/mo</td></tr>
+<tr><td>Products / pages claimed</td><td>10 / 1</td><td>Unlimited / 3</td><td>Unlimited / unlimited</td><td>—</td><td>—</td></tr>
+<tr><td>RFQs</td><td>5 inbound/mo</td><td>Unlimited inbound</td><td>Unlimited inbound</td><td>3 raised/mo</td><td>Unlimited</td></tr>
+<tr><td>Bidding</td><td>No</td><td>Yes (3 pages)</td><td>Yes (10 pages)</td><td>—</td><td>—</td></tr>
+<tr><td>API calls / users</td><td>No / 1</td><td>No / 3</td><td>10k per mo / 10</td><td>No / 2</td><td>50k per mo / 15 + approvals</td></tr></table></div>
+<p class="sub"><b>Always free:</b> public directory pages (SEO is the free acquisition channel), contact-confirmed badge, unlimited buyer search, receiving POs as PDF. Paid tiers add volume and workflow, not existence. Site-verified tier (visit, photo, GSTIN, GPS) is a paid field service of ₹500–2,000/year.</p>
+<h3>Wallet rules</h3><div class="tw"><table><tr><th>Rule</th><th>Behaviour</th></tr>
+<tr><td>Top-up</td><td>Presets ₹100 / ₹500 / ₹1,000 by UPI, card or net banking. ₹100 is the gate: no bid without it. ₹100 + 18% GST = ₹118 invoice (SAC 9983).</td></tr>
+<tr><td>Charge timing</td><td>Debited the moment the vendor takes the lead. No reservation, no hold, no <code>reserved_paise</code>.</td></tr>
+<tr><td>Outbid</td><td>Spend becomes page credit on that page, usable for 3 cycles. Not cash, not transferable.</td></tr>
+<tr><td>Health</td><td>Low-balance alert at ₹200; bidding suspends at ₹0; never auto-charge; never store cards (hosted checkout).</td></tr>
+<tr><td>Expiry / refunds</td><td>Balance never expires. Unspent balance refundable within 30 days, less gateway fee, to source account. No refunds on consumed bids or leads.</td></tr>
+<tr><td>Accounting</td><td>Unspent wallet is a liability, not revenue; revenue recognised on consumption. One invoice per top-up plus monthly statement; TDS 194C statements on request.</td></tr></table></div>
+<h3>Unit economics at month 12 (PRD scenarios)</h3><div class="tw"><table><tr><th></th><th>Conservative</th><th>Base</th><th>Upside (3 cities)</th></tr>
+<tr><td>Vendors claimed / paid subs</td><td>60 / 9</td><td>140 / 39</td><td>420 / 118</td></tr>
+<tr><td>Pages sold, avg bid</td><td>12 at ₹120</td><td>26 at ₹420</td><td>81 at ₹650</td></tr>
+<tr><td>Total MRR</td><td>₹16,531</td><td>₹75,781</td><td>₹2,50,332</td></tr>
+<tr><td>ARR run-rate</td><td>₹1.98 L</td><td>₹9.09 L</td><td>₹30.0 L</td></tr>
+<tr><td>Contribution before founder cost</td><td>−₹31,469</td><td>−₹40,219</td><td>−₹98,668</td></tr></table></div>
+<div class="note"><b>Read this:</b> all three are cash-negative in year one because field onboarding (₹700 per vendor) takes 3–4 months of subscription to repay. So onboarding must be self-serve or WhatsApp-assisted, and annual plans (₹11,988 up front, 2 months free) matter more than monthly. The auction alone is not the business: 62 pages × ₹10 × 12 = ₹7,440 a year. Pitch anchors: IndiaMART Mini Catalogue ≈ ₹28–40k/yr, JustDial ≈ ₹15k/yr (indicative, re-confirm before using in a deck).</div></section>
+
+<section id="b-auction"><h2><span class="n">15</span>Visibility auction (live 15 Dec)</h2>
+<p class="sub">One exclusive “Featured slot” at the top of a page, labelled Sponsored. A page is <b>city × subcategory</b>: <code>page_key = nagercoil/exterior/bricks-blocks-and-masonry</code>, matching the public URL exactly. Mechanics follow outbid.lol, with a monthly reset.</p>
+<div class="tw"><table><tr><th>Rule</th><th>Value</th></tr>
+<tr><td>Price</td><td>Public. Cycle opens at ₹10 (1000 paise), step ₹10. Bid amount is always <code>price + 1000</code>, computed by the server, never sent by the client.</td></tr>
+<tr><td>Pay the difference</td><td>Paid ₹50, raise to ₹140 → charged ₹90. Cumulative paid is your position.</td></tr>
+<tr><td>Cycle</td><td>00:00 on the 1st to 23:59 on the last day, IST. Resets to ₹10 with no holder. Previous winner gets 24 h head start. Cycle 1 is a short month, 16–31 Dec.</td></tr>
+<tr><td>Eligibility</td><td>Wallet ≥ ₹100, tier contact_confirmed or site_verified, pages held under plan cap (Pro 3, Business 10), cycle open.</td></tr>
+<tr><td>Ties / races</td><td>Database serialises; earlier wallet_txn wins; the other payment becomes credit plus an apology message. A bid at 23:58:59 is valid; close job locks at 23:59:00 on server time.</td></tr>
+<tr><td>Inclusion guarantee</td><td>Holder is included in RFQs on that page, capped at 3 RFQs per vendor per day.</td></tr>
+<tr><td>Rollout</td><td>5 pilot pages first; pages with 3+ verified vendors from cycle 2. Pages with fewer are never auctioned.</td></tr></table></div>
+<p class="sub"><b>States:</b> cycle <code>scheduled → open → closed</code>; bid <code>leading → outbid / won / lost / void</code>. A new bid debits the wallet, uses credit, outbids the previous holder, credits them and queues an outbid WhatsApp within a minute. Admin void = full refund as wallet_txn(refund) with reason.</p>
+<h3>Anti-gaming</h3><div class="tw"><table><tr><th>Attack</th><th>Control</th></tr>
+<tr><td>Shill bidding (second account pushes rival’s price)</td><td>Device + IP fingerprint; bidding needs verified tier + ₹100; 3-strike ban; immutable ledger</td></tr>
+<tr><td>Bid shielding / chargeback</td><td>Charged at bid time; reversed top-up suspends vendor and page reverts to previous holder</td></tr>
+<tr><td>Price ratchet</td><td>Monthly reset and page credit</td></tr>
+<tr><td>Winner’s curse</td><td>Banner if bid &gt; 5× page median; confirm twice above 3×</td></tr>
+<tr><td>Fake accounts</td><td>Bidding needs OTP + address confirmation</td></tr>
+<tr><td>Complaints</td><td>24 h review SLA, public dispute log, admin can void and re-run</td></tr></table></div>
+<p class="sub"><b>Vendor screen:</b> one screen, one button showing the exact number (“PAY ₹130 — TAKE THE TOP SPOT”), wallet, own credit and lifetime spend. Do not expose non-holder bidders or per-vendor bid counts.</p></section>
+
+<section id="b-trust"><h2><span class="n">16</span>Trust badges</h2>
+<p class="sub">Green certifies facts; gold certifies payment. Never merged into one score.</p>
+<div class="tw"><table><tr><th>Tier / badge</th><th>Criteria</th><th>Duration</th></tr>
+<tr><td>unverified “Directory listing”</td><td>Record exists, unclaimed (all 272 today)</td><td>Until claimed</td></tr>
+<tr><td>listed</td><td>Claimed record</td><td>—</td></tr>
+<tr><td>✓ contact_confirmed “Verified vendor” (free)</td><td>OTP to the listed phone; contact person + role; address and pincode matched to a page; ≥5 products mapped to catalogue; updated within 90 days; no open fraud case</td><td>90-day expiry</td></tr>
+<tr><td>site_verified (paid ₹500–2,000/yr)</td><td>Visit, photo, GSTIN, GPS pin</td><td>Re-verify every 6 months</td></tr>
+<tr><td>★ Gold “Paying vendor”</td><td>Active subscription, or auction win in last 60 days, or lead pack. Computed live, requires green.</td><td>While paying</td></tr>
+<tr><td>New</td><td>Green for under 30 days</td><td>30 days</td></tr></table></div>
+<p class="sub"><b>Expiry clock:</b> day 0 badge; day 60 WhatsApp reminder; day 85 second reminder; day 90 downgrades to grey and ranks lower; renewal restores it free. <b>Display:</b> name → trust badge → gold → featured tag. Always say “Verified vendor — contact and product list confirmed, last updated 12 Feb”, never “verified” alone. Gold never changes organic ranking; sponsored results carry a label and buyers can collapse them. <b>v2 signals:</b> response score (“replies in 4 h”), quote-to-PO rate, dispute count only, GSTIN-verified badge.</p></section>
+
+<section id="b-rfq"><h2><span class="n">17</span>RFQ fields, targeting and guardrails</h2>
+<div class="tw"><table><tr><th>Field</th><th>Rule</th></tr>
+<tr><td>title</td><td>Auto from first line if blank; max 120 chars</td></tr>
+<tr><td>project_id</td><td>Optional; orders inherit cost-centre</td></tr>
+<tr><td>delivery_location</td><td>Required; pincode drives vendor radius</td></tr>
+<tr><td>required_by</td><td>Required, ≥ today + 2 days, later than quote_deadline</td></tr>
+<tr><td>lines[]</td><td>1–60. item_id, qty (&gt;0, ≤3 decimals, ≤1,000,000), unit (closed list), brand_pref, spec_note, target_rate (never shown to vendors)</td></tr>
+<tr><td>attachments</td><td>Max 5 files, 10 MB each, virus-scanned</td></tr>
+<tr><td>payment_terms_wanted</td><td>advance · on_delivery · net15 · net30 · net45</td></tr>
+<tr><td>gst_required</td><td>If true, vendors without GSTIN are excluded</td></tr>
+<tr><td>visibility</td><td>targeted (default) · public · invited (buyer picks 3–10)</td></tr>
+<tr><td>quote_deadline</td><td>Default now + 7 days; min 24 h (≥30 min server check), max 30 days</td></tr>
+<tr><td>max_vendors</td><td>Default 8 per line, cap 15; hard cap 25 per RFQ</td></tr></table></div>
+<pre>candidates = vendors where page claim matches (city, subcategory)
+  and verification != suspended
+  and (not gst_required or gstin present)
+  and distance(vendor, site) &lt;= service_radius
+rank = 0.45*page_relevance + 0.25*recency(product_updated_at)
+     + 0.15*response_score + 0.15*(featured_slot ? 1 : 0)
+take top max_vendors per line, dedupe across lines</pre>
+<p class="sub"><b>Four creation paths, same rows:</b> type-ahead search, bulk paste (parser shows confidence per line; target 18 of 20 lines auto-mapped), CSV/Excel with mapping review, and API. <b>Rules:</b> editable until first quote, then a revision that notifies all vendors; vendors never see each other’s quotes or the vendor list; buyer phone is revealed only after the vendor opens (and in lead mode accepts) the RFQ; vendors get max 3 RFQs/day and 30/month, buyers 5/day on free tier; unquoted RFQs expire silently with a nudge to widen the radius. A dealer who ignored the last 3 RFQs drops behind one who quoted. <b>Quote fields:</b> per-line rate, unit, brand, lead time, available flag; freight as lump sum, per-unit or included (not free text); GST 0/5/12/18/28 and inclusive/exclusive; validity default 7 days; payment terms; notes ≤1,000 chars. “Cannot supply” is a first-class state; rate 0 is rejected.</p></section>
+
+<section id="b-po"><h2><span class="n">18</span>Purchase order rules</h2>
+<div class="tw"><table><tr><th>Topic</th><th>Rule</th></tr>
+<tr><td>Numbering</td><td><code>PO/{CITY}/{FY}/{seq}</code>, e.g. PO/NAG/26-27/0142. Gapless, server-generated, never reused.</td></tr>
+<tr><td>Parties &amp; lines</td><td>Buyer and vendor legal entity (name, GSTIN, address, place of supply); missing GSTIN warns, does not block. Lines copied immutably from awarded quote; rates frozen after issue.</td></tr>
+<tr><td>Document</td><td>PDF (GST-format friendly) with authoriser name, designation, timestamp and document hash; CSV export for Tally. PDF hash must be stable across renders.</td></tr>
+<tr><td>Lifecycle</td><td>Draft (watermarked) → pending approval → issued (WhatsApp with PDF) → acknowledged → part_delivered → delivered → closed (invoice ref recorded)</td></tr>
+<tr><td>Approval</td><td>≤ ₹50,000 auto · ₹50k–₹5L one approver · above ₹5L two approvers; configurable per org</td></tr>
+<tr><td>Amendment</td><td>Issued POs are never edited: revisions -R1, -R2 with field-level diff; original stays visible</td></tr>
+<tr><td>Cancellation</td><td>Until first delivery; reason required; vendor told instantly</td></tr>
+<tr><td>Vendor rejection</td><td>Within 24 h with a reason; requirement reopens for re-award from remaining quotes</td></tr>
+<tr><td>Rate drift</td><td>If the quote expired before issue, vendor re-confirms the rate in one tap</td></tr>
+<tr><td>Delivery status</td><td>PO-level, set manually by the buyer; free-text note for part delivery; every change is a po_event and pushed to Amal as a status callback</td></tr>
+<tr><td>Retention</td><td>7 years, immutable audit log</td></tr>
+<tr><td>Out of scope v1</td><td>Payments, escrow, e-invoicing/IRN, GRN and 3-way match, per-line delivery quantities, transport/e-way bill</td></tr></table></div></section>
+
+<section id="b-roles"><h2><span class="n">19</span>Roles and permissions</h2>
+<div class="tw"><table><tr><th>Role</th><th>Can</th><th>Cannot</th></tr>
+<tr><td>Vendor Owner</td><td>Everything in own console: catalogue, claims, bids, wallet, team, verification</td><td>See other vendors’ bids, quotes or wallet</td></tr>
+<tr><td>Vendor Sales</td><td>View RFQs, submit quotes, acknowledge POs</td><td>Bid, top up, change verification, add users</td></tr>
+<tr><td>Builder Requester</td><td>Create requirements, view quotes, request revisions</td><td>Award, issue PO, see vendor phones before lead acceptance</td></tr>
+<tr><td>Builder Approver</td><td>Approve awards above threshold, issue POs</td><td>Edit requirements</td></tr>
+<tr><td>Builder Admin</td><td>Users, API keys, cost centres, PO numbering, vendor blocklist</td><td>Delete audit records</td></tr>
+<tr><td>Platform Ops</td><td>Verify vendors, merge duplicates, resolve mapping queue, void bids</td><td>Change auction results without a logged reason; issue refunds</td></tr>
+<tr><td>Platform Finance</td><td>Invoices, wallet adjustments, GST reports, reconciliation, refunds</td><td>Edit bids or verification</td></tr>
+<tr><td>Platform Admin</td><td>Taxonomy, cities, pricing, feature flags (2FA mandatory)</td><td>Act without audit logging</td></tr></table></div>
+<p class="sub">Principle: no role can both change a rule and its own data. Ops can void a bid; only Finance can refund; neither can delete the ledger entry.</p></section>
+
+<section id="b-model"><h2><span class="n">20</span>Full data model, enums and conventions</h2>
+<p class="sub">46 tables ship by 15 Dec (PRD §23.2 names win). All tables have created_at, updated_at and deleted_at except append-only ones (wallet_txn, bid, quote revisions, po_event, audit_log).</p>
+<div class="tw"><table><tr><th>Group</th><th>Tables</th></tr>
+<tr><td>Identity</td><td>organisation, app_user, session, otp_request, api_key</td></tr>
+<tr><td>Geography &amp; catalogue</td><td>city, category, subcategory, item, item_synonym, service_category, service_item</td></tr>
+<tr><td>Vendors</td><td>vendor, vendor_service, vendor_page_claim, vendor_product, vendor_alias, tier_event</td></tr>
+<tr><td>Demand &amp; transactions</td><td>project, requirement, requirement_line, requirement_vendor, quote, quote_line, quote_template, award, award_line, purchase_order, po_line, po_event</td></tr>
+<tr><td>ERP handoff</td><td>erp_item_map, erp_sync (kind purchase_indent · vendor_master · po_status)</td></tr>
+<tr><td>Auction &amp; money</td><td>auction_page, auction_cycle, bid, page_credit, slot_assignment, slot_impression, auction_page_stat, wallet, wallet_txn, invoice</td></tr>
+<tr><td>Platform</td><td>notification, audit_log, webhook_endpoint, webhook_delivery</td></tr>
+<tr><td>Deferred (not before Jan)</td><td>lead_purchase, dispute, area, vendor_area</td></tr></table></div>
+<h3>Enumerations (copy exactly)</h3><div class="tw"><table><tr><th>Column</th><th>Values</th></tr>
+<tr><td>requirement.status</td><td>draft · submitted · quotes_open · quotes_closed · awarded · cancelled · expired</td></tr>
+<tr><td>quote.status</td><td>draft · submitted · withdrawn · accepted · rejected · expired</td></tr>
+<tr><td>purchase_order.status / po_event.event</td><td>issued · acknowledged · part_delivered · delivered · cancelled (+ erp_pushed for events)</td></tr>
+<tr><td>vendor.verification_tier</td><td>unverified · listed · contact_confirmed · site_verified</td></tr>
+<tr><td>vendor.kind / radius_zone</td><td>materials · service · both / core (0–15 km) · near (15–30) · outer (30–45)</td></tr>
+<tr><td>organisation.plan</td><td>free · pro · business</td></tr>
+<tr><td>wallet_txn.type / bid.status</td><td>topup · bid_charge · refund · adjust / leading · outbid · won · lost · void</td></tr>
+<tr><td>notification.channel</td><td>whatsapp · sms · inapp · email</td></tr>
+<tr><td>notification.template</td><td>otp · claim_confirmed · rfq_new · quote_received · outbid · cycle_open · po_issued · credit_expiring</td></tr>
+<tr><td>api_key.scopes</td><td>catalog:read vendors:read rfq:write rfq:read quote:read quote:write po:write po:read</td></tr></table></div>
+<h3>State machines (allowed transitions only)</h3><div class="tw"><table><tr><th>Object</th><th>Transition → side effect, same transaction</th></tr>
+<tr><td>requirement</td><td>draft→submitted: needs ≥1 line, freeze lines · submitted→quotes_open: write requirement_vendor, queue messages · →quotes_closed: deadline or all responded · →awarded: write award, award_line, POs, po_event(issued) · any pre-award→cancelled: notify vendors</td></tr>
+<tr><td>quote</td><td>draft→submitted: compute converted_rate_paise and expiry · →withdrawn only while quotes_open · award makes other quotes rejected · validity passes → expired (read-only)</td></tr>
+<tr><td>purchase_order</td><td>issued→acknowledged→part_delivered→delivered; each writes po_event + erp_sync(po_status). issued→cancelled before ack; later cancel is admin only; never delete</td></tr></table></div>
+<h3>Conventions an agent must never invent</h3><div class="tw"><table><tr><th>Concern</th><th>Rule</th></tr>
+<tr><td>Money</td><td>Integer paise, <code>_paise</code> suffix. ₹10 = 1000. No float, no client-side money maths.</td></tr>
+<tr><td>Time</td><td>timestamptz in UTC; business rules in Asia/Kolkata; API returns +05:30</td></tr>
+<tr><td>IDs</td><td>prefix + 26-char lowercase ULID: org usr vnd pg cyc bid wal txn inv rq ql qt po prj itm cat sub svc key not</td></tr>
+<tr><td>Phone</td><td>E.164, <code>^\+91[6-9]\d{9}$</code>, unique per user. Pincode 6 digits (629xxx local; others accepted)</td></tr>
+<tr><td>GSTIN</td><td>15 chars uppercase, format regex only; no invented checksum</td></tr>
+<tr><td>Units</td><td>Closed list: nos bag tonne kg cft sqft rft sqm metre litre load trip roll box bundle piece day job km hour month. Required conversions: 1 bag = 50 kg; 1 load sand = 100 cft; bricks per 1000 = 1000 nos. Add a conversion before adding a unit.</td></tr>
+<tr><td>API</td><td>kebab-case plurals, cursor paging (max 100), every POST needs Idempotency-Key, replay within 24 h returns original response</td></tr>
+<tr><td>Frontend</td><td>Next.js App Router, route groups (public) (console) (admin); types generated by <code>npm run gen:types</code></td></tr>
+<tr><td>Migrations / branches</td><td>Sequential 001_slug.py, never edited after merge · one capability per branch (s1-seed-import, s6-rfq-builder, b4-take-the-lead)</td></tr></table></div>
+<h3>Error catalogue</h3><p class="sub">400 validation_failed (with field) · 401 unauthenticated, otp_invalid, otp_expired · 403 scope_missing, not_org_member, tier_too_low · 404 not_found (never leak across orgs) · 409 quote_deadline_past, already_awarded, cycle_not_open, price_changed, duplicate_request · 422 unit_not_canonical, item_unmapped (blocks only the indent export, not the PO) · 429 rate_limited, wallet_gate · 500 internal with request_id.</p></section>
+
+<section id="b-routes"><h2><span class="n">21</span>Routes, API endpoints, environment and seed files</h2>
+<div class="grid"><div class="c"><b>Public</b><code>/</code> · <code>/{city}/{category}/{subcategory}</code> · <code>/vendor/{slug}</code> · <code>/search</code> · <code>/claim/{vendor_id}</code> · <code>/privacy</code> <code>/terms</code> <code>/refund-policy</code></div>
+<div class="c"><b>Vendor console</b><code>/console</code> · <code>/console/catalogue</code> · <code>/console/bids</code> · <code>/console/bids/{page_key}</code> · <code>/console/wallet</code></div>
+<div class="c"><b>Buyer console</b><code>/buy/requirements/new</code> · <code>/{id}</code> · <code>/{id}/compare</code> · <code>/{id}/award</code> · <code>/buy/orders/{id}</code></div>
+<div class="c"><b>Admin</b><code>/admin/vendors</code> · tiers · mapping · cycles · bids · reconciliation</div></div>
+<div class="tw"><table><tr><th>API v1 (api.nanjilbuilds.in/v1)</th><th>Purpose</th></tr>
+<tr><td>GET /catalog/tree, /catalog/items</td><td>Read-only taxonomy for building erp_item_map (not a sync)</td></tr>
+<tr><td>GET /vendors, /vendors/{id}</td><td>Vendor search and profile</td></tr>
+<tr><td>POST /rfqs · GET /rfqs/{id} · POST /rfqs/{id}/cancel</td><td>Raise, read, cancel</td></tr>
+<tr><td>GET /rfqs/{id}/quotes · POST /rfqs/{id}/quotes</td><td>Normalised quotes with landed cost; vendor submits</td></tr>
+<tr><td>POST /rfqs/{id}/awards</td><td>Award lines, creates POs</td></tr>
+<tr><td>GET /purchase-orders/{id} · POST …/acknowledge · POST …/status</td><td>PO, vendor accept or reject, delivery status</td></tr>
+<tr><td>GET/POST /auction-pages/{page_key}, /bids</td><td>Current holder and price; take the lead</td></tr>
+<tr><td>POST /webhooks</td><td>Register endpoint (HMAC-SHA256 X-Signature, 5 retries, replay endpoint)</td></tr></table></div>
+<p class="sub"><b>Limits:</b> Free 60 req/min, Pro 300; 429 + Retry-After. Sandbox at /sandbox/v1. OpenAPI to the Amal team by 26 Nov, live by 30 Nov. Vendor identity is revealed through one rule in one place (e.g. <code>name_partial</code>). <b>Env names only:</b> DATABASE_URL JWT_SECRET MSG91_AUTH_KEY WA_PHONE_ID WA_TOKEN WA_VERIFY_TOKEN RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET ERP_HMAC_SECRET S3_BUCKET S3_KEY S3_SECRET SENTRY_DSN PUBLIC_SITE_URL API_BASE_URL. <b>Seed files:</b> seed/cities, categories, subcategories, items, item_synonyms, service_categories, service_items, vendors, vendor_products (.json), upserted by natural key so running twice gives 272 and 6,319, not double. <b>ERP:</b> Amal keeps its own material master; we maintain erp_item_map, seeded from one export and corrected on the first three indents.</p></section>
+
+<section id="b-nfr"><h2><span class="n">22</span>Performance, language and compliance</h2>
+<div class="tw"><table><tr><th>Area</th><th>Requirement</th></tr>
+<tr><td>Speed</td><td>Public page LCP &lt;1.2 s on 4G Android; search-as-you-type &lt;150 ms p95; API reads &lt;300 ms p95</td></tr>
+<tr><td>Mobile / low bandwidth</td><td>Vendor console one-handed on a ₹8,000 Android (Chrome, Android 9), every action ≤3 taps; works on 2G; JS ≤150 KB gzipped; no video; web fonts ≤80 KB</td></tr>
+<tr><td>Language</td><td>Tamil + English at launch; vendor copy written Tamil first; approved WhatsApp template text is the source of truth</td></tr>
+<tr><td>Availability / scale</td><td>99.5% public; 99.9% at auction close. Design for 5,000 vendors, 20,000 builders, 2,000 RFQs/month, 300 concurrent users</td></tr>
+<tr><td>SEO / access</td><td>Server-rendered pages, JSON-LD LocalBusiness + ItemList, canonical city pages, hreflang ta/en, sitemap; WCAG 2.1 AA (fix the yellow/pink/cyan contrast)</td></tr>
+<tr><td>DPDP</td><td>Timestamped, versioned, revocable consent naming 3 uses (directory, RFQs, auction notices); office numbers public, personal mobiles consent- or lead-gated; delist within 7 days of removal request, hard-delete from public surfaces in 30; named grievance officer; 72-hour breach escalation; no Aadhaar/PAN unless invoicing; never sell the contact database. One-hour legal review before launch.</td></tr>
+<tr><td>Money &amp; tax</td><td>Private Limited, GST registration, 18% GST on subscriptions, ads and leads (SAC 9983); Razorpay/Cashfree at ~2% + GST; daily gateway reconciliation; published refund policy; sponsorship labelled everywhere</td></tr>
+<tr><td>Fallback ladder</td><td>WhatsApp template → SMS with short link if undelivered in 5 min → ops voice-call task at 4 h (RFQs above ₹1 L) → 3 misses marks vendor dormant. Opt-out falls back to SMS for PO issued and payment receipt.</td></tr></table></div></section>
+
+<section id="b-metrics"><h2><span class="n">23</span>Metrics</h2>
+<p class="sub"><b>North star:</b> POs placed through the platform per month, with quote-to-PO conversion of at least 35%.</p>
+<div class="tw"><table><tr><th>Metric</th><th>Month 3</th><th>Month 12</th></tr>
+<tr><td>Requirements raised / month</td><td>25</td><td>180</td></tr><tr><td>Active builder orgs</td><td>8</td><td>60</td></tr>
+<tr><td>RFQ median response time</td><td>&lt;18 h</td><td>&lt;6 h</td></tr>
+<tr><td>Claimed / green-verified vendors</td><td>45 / 25</td><td>140 / 95</td></tr>
+<tr><td>Vendors quoting per RFQ (median)</td><td>1.8</td><td>4.0</td></tr>
+<tr><td>RFQ lines matched to ≥1 supplier</td><td>60%</td><td>85%</td></tr>
+<tr><td>RFQs with ≥2 quotes</td><td>40%</td><td>70%</td></tr>
+<tr><td>Quote → PO conversion</td><td>20%</td><td>35%</td></tr>
+<tr><td>Auction fill rate / paid subs</td><td>20% / 9</td><td>55% / 39</td></tr>
+<tr><td>Vendor monthly churn</td><td>&lt;8%</td><td>&lt;4%</td></tr>
+<tr><td>Vendors with ≥5 linked products</td><td>30</td><td>110</td></tr>
+<tr><td>Disputes per 100 POs</td><td>&lt;5</td><td>&lt;2</td></tr></table></div>
+<p class="sub"><b>Events from day one:</b> page_view → vendor_card_click → call_click | quote_cta_click → rfq_start → rfq_line_added → rfq_submitted → vendor_notified → vendor_viewed → quote_submitted → quote_compared → award_created → po_issued → po_acknowledged → po_delivered; and claim_start → otp_verified → product_added → verification_granted → wallet_topup → bid_placed → bid_won → subscription_started. Track call_click and quote_cta_click separately: their ratio is your proof that the platform converts better than a phone number.</p></section>
+
+<section id="b-risk"><h2><span class="n">24</span>Risks, decisions, launch inventory and migration</h2>
+<div class="tw"><table><tr><th>Risk</th><th>Level</th><th>Mitigation</th></tr>
+<tr><td>No demand side (cold start)</td><td>Critical</td><td>Team raises first 50 RFQs for 5 friendly builders; prove the loop manually before automating</td></tr>
+<tr><td>Vendors won’t update catalogues</td><td>Critical</td><td>Expiry demotes ranking; 2-tap WhatsApp updates; ops updates for them at first</td></tr>
+<tr><td>Auction revenue tiny</td><td>High</td><td>City-scoped pages; subscription is the main line; never pitch the auction as the business</td></tr>
+<tr><td>Badge inflation</td><td>High</td><td>Gold requires green; green expires; public badge page; Sponsored labels</td></tr>
+<tr><td>Buyer and vendor go off-platform</td><td>High</td><td>Own PO history, price benchmarks, reorder, project reports</td></tr>
+<tr><td>Data provenance / legal</td><td>High</td><td>Claim-and-remove, consent capture, grievance officer, legal review</td></tr>
+<tr><td>Founder-dependent ops</td><td>High</td><td>Build admin queues in the first phase so a part-timer can run them</td></tr>
+<tr><td>Competitor response</td><td>Medium</td><td>Item↔vendor mapping and PO history are the moat</td></tr>
+<tr><td>Dealers hide prices</td><td>Medium</td><td>Prices optional; quotes private; “price on request” is valid</td></tr>
+<tr><td>WhatsApp cost / policy</td><td>Medium</td><td>Keep SMS fallback tested</td></tr>
+<tr><td>Revenue concentration</td><td>Medium</td><td>Cap pages per vendor; public rate card; no private deals</td></tr></table></div>
+<h3>Decisions already taken (PRD)</h3><p class="sub">D1 ₹10 opening bid, monthly auction, live 15 Dec · D2 one slot, no ladder · D3 no money for goods, PO is a document · D4 slot holder guaranteed RFQ inclusion, max 3/day · D5 builders free at launch · D6 office numbers public, personal mobiles lead-gated · D7 Nagercoil first · D8 OTP + address + catalogue verification · D9 Pvt Ltd, GST, Razorpay/Cashfree · D10 own product, two dates: 1 Dec and 15 Dec · D11 Tamil at launch · D12 old static directory stays live · D13 undercut IndiaMART on price, win on locality · D14 delist refusers within 7 days. <b>Prohibitions:</b> no payment for goods, no ERP changes, no GRN, no sealed bid or ladder, no price carried across cycles, no held funds, no hand-written API types, no floats for money, no editing merged migrations, no table outside the list without adding it first.</p>
+<h3>PRD ambition roadmap (beyond the two dates)</h3><div class="tw"><table><tr><th>Phase</th><th>Window</th><th>Scope</th></tr>
+<tr><td>P0 Foundations</td><td>Wk 1–4</td><td>City + taxonomy, 6,319 items, vendor migration, OTP auth, claim flow, WhatsApp templates approved, admin basics</td></tr>
+<tr><td>P1 Catalogue + badge</td><td>Wk 5–9</td><td>Vendor catalogue editor, WhatsApp rate parser, mapping queue, green badge with expiry, redesigned public pages</td></tr>
+<tr><td>P2 RFQ → quote</td><td>Wk 8–14</td><td>Requirement builder, targeting, WhatsApp distribution, quotes, comparison, award</td></tr>
+<tr><td>P3 POs</td><td>Wk 13–17</td><td>PO PDF, revisions, approvals, delivery tracking, audit log</td></tr>
+<tr><td>P4 Wallet + auction</td><td>Wk 16–22</td><td>Ledger, gateway, GST invoicing, cycle scheduler, outbid alerts</td></tr>
+<tr><td>P5 API</td><td>Wk 21–26</td><td>API v1, webhooks, sandbox, response scores, analytics</td></tr>
+<tr><td>P6 Cities 2 and 3</td><td>Wk 27+</td><td>Tirunelveli, Thoothukudi, slot ladder, lead packs. Start only after Nagercoil hits the metrics.</td></tr></table></div>
+<p class="sub">The PRD says the two dates are the contract and out-of-scope work is cut, not rescheduled.</p>
+<h3>Launch inventory (top auction pages today)</h3><p class="sub">Stone, sand and aggregates (25 vendors, flagship) · Bricks, blocks and masonry (19) · Door, window and architectural hardware (18) · Concrete and cementitious materials (15) · Furniture and built-in joinery (12) · Sterilisation, CSSD and lab (11) · Timber and engineered wood (11) · Electrical cables and distribution (9) · Steel and structural metals (9) · Cement, binders and concrete products (8) · Hardware and finishing (8) · Aggregates and masonry units (7) · HVAC and ventilation (6) · Power and hand tools (6) · Plastics and composites (6) · Water treatment and sewage (6). Roughly 30 pages have 3+ vendors; 24 of 62 have one or none. Coverage is thin outside Materials/Metals and Exterior.</p>
+<h3>Migrating the existing catalogue HTML</h3><ol class="f"><li>Extract the embedded <code>DATA</code> (materials) and <code>VDATA</code> (vendors) objects to JSON into a staging area, never straight to production.</li>
+<li>Build category → subcategory → item rows; assign canonical units (about a day per 500 items).</li>
+<li>Normalise the 129 town strings into about 20 cities; give every vendor one city and one pincode.</li>
+<li>Import 272 vendors as unverified with source and source_url kept; no messaging before consent or claim.</li>
+<li>Turn each vendor’s free-text product line (average 46 characters) into candidate vendor_product rows through the mapping queue.</li>
+<li>Turn the <code>al</code> aliases into vendor_alias rows (70 vendors keep cross-category visibility); hand-sort the 5 unmapped vendors as the first test of the queue.</li>
+<li>Keep the old static page and CSV export working; 301-redirect to city-scoped URLs only after the new pages are tested.</li></ol>
+<h3>Definition of done: tests with pasted output</h3><div class="tw"><table><tr><th>ID</th><th>Test</th><th>Passes when</th></tr>
+<tr><td>A1</td><td>Seed an empty DB twice</td><td>Counts 10 / 184 / 6,319 / 272 / 70 both times</td></tr>
+<tr><td>A2</td><td>Claim with own phone, then another phone</td><td>First reaches contact_confirmed; second refused and audited</td></tr>
+<tr><td>A3</td><td>20-line RFQ by paste</td><td>≥18 lines map automatically; rest go to the queue</td></tr>
+<tr><td>A4</td><td>Fan-out to 3 vendors</td><td>3 messages logged, each with a signed deep link to the quote form</td></tr>
+<tr><td>A5</td><td>Quote → compare → award → PO</td><td>PDF hash stable; po_event(issued) written; indent CSV exported</td></tr>
+<tr><td>A6</td><td>Replay POST /v1/rfqs with same key</td><td>One row, identical response</td></tr>
+<tr><td>A7</td><td>20 parallel bids at one price</td><td>Exactly one leading; losers hold credit; ledger holds</td></tr>
+<tr><td>A8</td><td>Close cycle, open next month</td><td>Price back to 1000, holder null, credit kept, archive written</td></tr>
+<tr><td>A9</td><td>Reconciliation after A5–A8</td><td>Σ charges = price + outstanding credits; wallet balance = Σ wallet_txn</td></tr></table></div>
+<p class="sub">A feature is not done because it compiles. It is done when its test runs in CI and the output is pasted in the pull request. Any unavoidable deviation from the PRD must be written down with date and reason before the code goes in. Still human inputs: approved Tamil message copy, Amal’s real indent file, and whether the pilot dealers actually bid.</p></section>
+
+</main></div>
+<script>
+const f=document.getElementById('filter');f.addEventListener('input',()=>{const q=f.value.toLowerCase();document.querySelectorAll('#nav a').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'block':'none');});
+</script></body></html>

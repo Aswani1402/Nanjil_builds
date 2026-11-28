@@ -119,3 +119,104 @@ def list_audit_logs(
             "created_at": l.created_at.isoformat()
         } for l in logs
     ]
+
+class AddMaterialRequest(BaseModel):
+    name: str
+    category_id: str
+    subcategory_id: Optional[str] = None
+    unit: str = "Unit"
+    spec: Optional[str] = None
+
+@router.get("/vendors")
+def list_admin_vendors(
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    user = Depends(require_roles("admin")),
+    db: Session = Depends(get_db)
+):
+    total = db.query(Vendor).count()
+    vendors = db.query(Vendor).order_by(Vendor.name).offset((page - 1) * limit).limit(limit).all()
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "vendors": [
+            {
+                "id": v.id,
+                "name": v.name,
+                "town": v.town,
+                "phone": v.phone,
+                "contact_person": v.contact_person,
+                "is_verified": v.is_verified,
+                "verification_status": v.verification_status
+            } for v in vendors
+        ]
+    }
+
+@router.post("/vendors/{vendor_id}/toggle-verify")
+def toggle_vendor_verification(
+    vendor_id: str,
+    user = Depends(require_roles("admin")),
+    db: Session = Depends(get_db)
+):
+    vendor = db.query(Vendor).filter(Vendor.id == vendor_id).first()
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    vendor.is_verified = not vendor.is_verified
+    vendor.verification_status = "verified" if vendor.is_verified else "pending"
+    db.commit()
+    log_audit_event(db, "VENDOR_STATUS_TOGGLED", "vendor", vendor.id, user=user, details={"is_verified": vendor.is_verified})
+    return {"id": vendor.id, "name": vendor.name, "is_verified": vendor.is_verified, "verification_status": vendor.verification_status}
+
+@router.post("/materials")
+def add_admin_material(
+    req: AddMaterialRequest,
+    user = Depends(require_roles("admin")),
+    db: Session = Depends(get_db)
+):
+    cat = db.query(Category).filter(Category.id == req.category_id).first()
+    if not cat:
+        raise HTTPException(status_code=400, detail="Invalid Category ID")
+    
+    subcat_id = req.subcategory_id
+    if not subcat_id:
+        subcat = db.query(Subcategory).filter(Subcategory.category_id == cat.id).first()
+        subcat_id = subcat.id if subcat else None
+    
+    if not subcat_id:
+        raise HTTPException(status_code=400, detail="Category has no subcategories. Please create a subcategory first.")
+
+    mat = Material(
+        category_id=cat.id,
+        subcategory_id=subcat_id,
+        name=req.name.strip(),
+        spec=req.spec.strip() if req.spec else None,
+        unit=req.unit.strip() or "Unit"
+    )
+    db.add(mat)
+    db.commit()
+    db.refresh(mat)
+    log_audit_event(db, "MATERIAL_CREATED", "material", mat.id, user=user)
+    return {"id": mat.id, "name": mat.name, "category_id": mat.category_id, "subcategory_id": mat.subcategory_id, "unit": mat.unit}
+
+@router.get("/builders")
+def list_admin_builders(
+    user = Depends(require_roles("admin")),
+    db: Session = Depends(get_db)
+):
+    from packages.db.models import Project, Requirement
+    builders = db.query(User).filter(User.role.in_(["builder", "buyer"])).all()
+    results = []
+    for b in builders:
+        p_count = db.query(Project).filter(Project.org_id == b.org_id).count()
+        r_count = db.query(Requirement).filter(Requirement.org_id == b.org_id).count()
+        results.append({
+            "id": b.id,
+            "full_name": b.full_name,
+            "email": b.email,
+            "phone": b.phone,
+            "role": b.role,
+            "projects_count": p_count,
+            "requirements_count": r_count
+        })
+    return results

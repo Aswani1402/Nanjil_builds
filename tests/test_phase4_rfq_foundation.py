@@ -15,7 +15,7 @@ from packages.db.session import get_db
 from packages.db.models import (
     Organization, User, Project, Requirement, RequirementLineItem,
     RFQ, RFQLineItem, RFQVendorInvitation, Vendor, VendorCategoryMapping,
-    VendorAlias, Material, Category, Subcategory
+    VendorAlias, Material, Category, Subcategory, ActiveRFQLineItemClaim
 )
 from apps.api.src.main import app
 from apps.api.src.core.security import hash_password, create_access_token
@@ -40,10 +40,17 @@ def override_get_db():
     finally:
         db.close()
 
-app.dependency_overrides[get_db] = override_get_db
 client = TestClient(app)
 
+@pytest.fixture(scope="module", autouse=True)
+def setup_and_teardown_phase4_db():
+    do_setup()
+    app.dependency_overrides[get_db] = override_get_db
+    yield
+    app.dependency_overrides.pop(get_db, None)
+
 def do_setup():
+    Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
 
@@ -290,6 +297,91 @@ def test_concurrent_rfq_number_generation():
         numbers.add(num)
     assert len(numbers) == 5
     db.close()
+
+def test_concurrent_line_item_claim_protection():
+    """
+    Dedicated regression test: verify that two simultaneous RFQ creation requests
+    attempting to claim the exact same requirement line item are properly serialized,
+    allowing strictly ONE active RFQ to claim the item, while the other is rejected with HTTP 400.
+    """
+    import concurrent.futures
+    buyer_headers = get_auth_header("usr_b1", "org_bld_1", "buyer")
+    payload = {
+        "requirement_id": "req_1",
+        "title": "Simultaneous Race Claim Test",
+        "line_item_ids": ["rli_cem"],
+        "vendor_ids": ["vnd_1"]
+    }
+
+    # Cancel any existing active RFQs and release their line-item claims for clean slate
+    db = TestingSessionLocal()
+    existing_rfqs = db.query(RFQ).filter(RFQ.requirement_id == "req_1", RFQ.status == "open").all()
+    for er in existing_rfqs:
+        er.status = "cancelled"
+        db.query(ActiveRFQLineItemClaim).filter(ActiveRFQLineItemClaim.rfq_id == er.id).delete()
+    db.commit()
+    db.close()
+
+    def submit_rfq():
+        c = TestClient(app)
+        return c.post("/api/v1/procurement/rfqs", json=payload, headers=buyer_headers)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+        f1 = executor.submit(submit_rfq)
+        f2 = executor.submit(submit_rfq)
+        resp1 = f1.result()
+        resp2 = f2.result()
+
+    status_codes = sorted([resp1.status_code, resp2.status_code])
+    assert status_codes == [200, 400], f"Expected exactly one 200 and one 400, but got: {status_codes}"
+    winner_resp = resp1 if resp1.status_code == 200 else resp2
+    loser_resp = resp2 if resp1.status_code == 200 else resp1
+    assert "status" in winner_resp.json() and winner_resp.json()["status"] == "success"
+    assert "already have an active open RFQ" in loser_resp.json()["detail"]
+
+def test_rfq_close_releases_line_item_claim():
+    """
+    Verify that closing an RFQ releases its active claims on line items,
+    enabling the line items to be re-quoted in a subsequent RFQ.
+    """
+    buyer_headers = get_auth_header("usr_b1", "org_bld_1", "buyer")
+    payload = {
+        "requirement_id": "req_1",
+        "title": "Temporary RFQ to Close",
+        "line_item_ids": ["rli_stl"],
+        "vendor_ids": ["vnd_2"]
+    }
+    # Ensure no existing open claim for rli_stl
+    db = TestingSessionLocal()
+    existing_claims = db.query(ActiveRFQLineItemClaim).filter(ActiveRFQLineItemClaim.requirement_line_item_id == "rli_stl").all()
+    for ec in existing_claims:
+        db.delete(ec)
+    # Also cancel any existing open RFQs holding rli_stl
+    open_rfqs = db.query(RFQ).filter(RFQ.requirement_id == "req_1", RFQ.status == "open").all()
+    for orfq in open_rfqs:
+        orfq.status = "cancelled"
+    db.commit()
+    db.close()
+
+    # 1. Create RFQ
+    res = client.post("/api/v1/procurement/rfqs", json=payload, headers=buyer_headers)
+    assert res.status_code == 200, res.text
+    rfq_id = res.json()["rfq_id"]
+
+    # 2. Attempting to create duplicate RFQ fails with 400
+    res_dup = client.post("/api/v1/procurement/rfqs", json=payload, headers=buyer_headers)
+    assert res_dup.status_code == 400
+
+    # 3. Close the RFQ via endpoint
+    res_close = client.post(f"/api/v1/procurement/rfqs/{rfq_id}/close", headers=buyer_headers)
+    assert res_close.status_code == 200
+    assert res_close.json()["status"] == "success"
+    assert res_close.json()["released_claims_count"] >= 1
+
+    # 4. Creating new RFQ for the same line item now succeeds!
+    res_recreate = client.post("/api/v1/procurement/rfqs", json=payload, headers=buyer_headers)
+    assert res_recreate.status_code == 200
+    assert res_recreate.json()["status"] == "success"
 
 if __name__ == "__main__":
     print("Running do_setup()...")

@@ -115,17 +115,17 @@ export default function CataloguePage() {
                 <tr>
                   <th className="px-6 py-3">Material ID</th>
                   <th className="px-6 py-3">Material Name</th>
-                  <th className="px-6 py-3">Specification / Description</th>
+                  <th className="px-6 py-3">Subcategory / Category</th>
                   <th className="px-6 py-3">Standard Unit</th>
                   <th className="px-6 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {materials.map((m) => (
+                {materials.map((m: any) => (
                   <tr key={m.id} className="hover:bg-amber-50/50 transition">
                     <td className="px-6 py-4 font-mono text-xs text-slate-500">{m.id}</td>
                     <td className="px-6 py-4 font-semibold text-slate-900">{m.name}</td>
-                    <td className="px-6 py-4 text-slate-600 max-w-md truncate">{m.spec || "Standard Grade"}</td>
+                    <td className="px-6 py-4 text-slate-700 font-medium max-w-md truncate">{m.subcategory_name || m.spec || "Commercial Grade"}</td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-1 bg-slate-100 rounded text-xs text-slate-700 font-medium">
                         {m.unit}

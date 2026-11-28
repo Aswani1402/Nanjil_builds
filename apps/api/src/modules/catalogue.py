@@ -70,6 +70,9 @@ def search_materials(
     total = query.count()
     items = query.order_by(Material.id).offset((page - 1) * limit).limit(limit).all()
 
+    subcat_ids = list({m.subcategory_id for m in items if m.subcategory_id})
+    subcats = {s.id: s.name for s in db.query(Subcategory.id, Subcategory.name).filter(Subcategory.id.in_(subcat_ids)).all()} if subcat_ids else {}
+
     return {
         "total": total,
         "page": page,
@@ -80,6 +83,7 @@ def search_materials(
                 "id": m.id,
                 "category_id": m.category_id,
                 "subcategory_id": m.subcategory_id,
+                "subcategory_name": subcats.get(m.subcategory_id, "General"),
                 "name": m.name,
                 "spec": m.spec,
                 "unit": m.unit

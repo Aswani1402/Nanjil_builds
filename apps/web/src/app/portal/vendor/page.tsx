@@ -1,221 +1,800 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { fetchApi } from "@/lib/api";
 
+interface RFQItem {
+  id: string;
+  rfq_number: string;
+  title: string;
+  requirement_id: string;
+  requirement_code?: string;
+  project_name?: string;
+  status: string;
+  line_items_count: number;
+  delivery_address: string;
+  created_at: string;
+}
+
+interface RFQLineItemDetail {
+  id: string;
+  material_name: string;
+  quantity: number;
+  unit: string;
+  spec_notes?: string;
+  requirement_line_item_id?: string;
+}
+
+interface QuoteLineInput {
+  requirement_line_item_id?: string;
+  material_name: string;
+  quantity: number;
+  unit: string;
+  unit_price_inr: number;
+  tax_rate_bps: number; // 1800 for 18%
+}
+
 export default function VendorPortalPage() {
-  const [rfqNumber, setRfqNumber] = useState<string>("RFQ-NGL-2026-0001");
+  const [activeTab, setActiveTab] = useState<"rfqs" | "store" | "quotes">("rfqs");
+  const [token, setToken] = useState<string | null>(null);
   const [vendorId, setVendorId] = useState<string>("vnd_0001");
-  const [matName, setMatName] = useState<string>("OPC 53 Grade Cement");
-  const [quantity, setQuantity] = useState<number>(500);
-  const [unit, setUnit] = useState<string>("Bags");
-  const [unitPriceINR, setUnitPriceINR] = useState<number>(390);
-  const [deliveryINR, setDeliveryINR] = useState<number>(3000);
-  const [paymentTerms, setPaymentTerms] = useState<string>("30 days net");
-  const [notes, setNotes] = useState<string>("Standard batch supply with manufacturer warranty");
-  const [submittedQuote, setSubmittedQuote] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Integer paise calculations
-  const unitPricePaise = Math.round(unitPriceINR * 100);
-  const subtotalPaise = quantity * unitPricePaise;
-  const taxPaise = Math.round((subtotalPaise * 1800) / 10000);
-  const deliveryPaise = Math.round(deliveryINR * 100);
-  const totalPaise = subtotalPaise + taxPaise + deliveryPaise;
+  // RFQ listing & active selection
+  const [rfqList, setRfqList] = useState<RFQItem[]>([]);
+  const [selectedRfq, setSelectedRfq] = useState<any>(null);
+  const [quoteItems, setQuoteItems] = useState<QuoteLineInput[]>([]);
+  const [deliveryINR, setDeliveryINR] = useState<number>(1500);
+  const [paymentTerms, setPaymentTerms] = useState<string>("Immediate on delivery");
+  const [quoteNotes, setQuoteNotes] = useState<string>("Standard tested batch with manufacturer test certificate");
+  const [isSubmittingQuote, setIsSubmittingQuote] = useState<boolean>(false);
+  const [submittedQuoteResult, setSubmittedQuoteResult] = useState<any>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      // Authenticate as vendor to query RFQs and submit quotation
-      const loginParams = new URLSearchParams();
-      loginParams.append("username", "vendor@aonebricks.com");
-      loginParams.append("password", "Vendor@AOne2026");
+  // Store Profile State
+  const [storeData, setStoreData] = useState({
+    id: "vnd_0001",
+    name: "A One Bricks & Builders Supplies",
+    contact_person: "M. Murugan",
+    phone: "9842100001",
+    address: "National Highway 47, Parvathipuram",
+    town: "Nagercoil",
+    pincode: "629003",
+    products_summary: "Country Red Bricks, Wirecut Bricks, Solid Blocks, Fly Ash Bricks, Cement 53 Grade, River Sand, M-Sand",
+    whatsapp_opt_in: true,
+    is_verified: true,
+    verification_status: "verified"
+  });
+  const [isSavingStore, setIsSavingStore] = useState<boolean>(false);
+  const [storeSaveMessage, setStoreSaveMessage] = useState<string | null>(null);
 
-      const authRes = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: loginParams.toString(),
-      });
-      const authData = await authRes.json();
-      const rfqs: any = await fetchApi("/procurement/rfqs", {
-        headers: { Authorization: `Bearer ${authData.access_token}` },
-      });
-      const rfq = (Array.isArray(rfqs) && rfqs.find((r: any) => r.rfq_number === rfqNumber)) || (Array.isArray(rfqs) ? rfqs[0] : null);
+  // Authentication & Initial Loading
+  useEffect(() => {
+    async function initAuth() {
+      setIsLoading(true);
+      try {
+        // Authenticate with vendor credentials or get existing token
+        const storedToken = typeof window !== "undefined" ? localStorage.getItem("nb_token") : null;
+        let activeToken = storedToken;
 
-      if (!rfq) {
-        alert("No active RFQs available.");
-        return;
+        if (!activeToken) {
+          const loginParams = new URLSearchParams();
+          loginParams.append("username", "vendor@aonebricks.com");
+          loginParams.append("password", "Vendor@A1Brick2026");
+
+          const authRes = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: loginParams.toString(),
+          });
+
+          if (authRes.ok) {
+            const data = await authRes.json();
+            activeToken = data.access_token;
+            if (typeof window !== "undefined" && activeToken) {
+              localStorage.setItem("nb_token", activeToken);
+            }
+          }
+        }
+
+        setToken(activeToken);
+        await loadRfqs(activeToken);
+        await loadVendorProfile("vnd_0001");
+      } catch (err) {
+        console.error("Initialization error:", err);
+      } finally {
+        setIsLoading(false);
       }
+    }
+    initAuth();
+  }, []);
 
-      const res: any = await fetchApi("/procurement/quotes", {
-        method: "POST",
-        body: JSON.stringify({
-          rfq_id: rfq.id,
-          vendor_id: vendorId,
-          valid_until: "2026-12-31",
-          payment_terms: paymentTerms,
-          delivery_paise: deliveryPaise,
-          notes: notes,
-          items: [
-            {
-              material_name: matName,
-              quantity: quantity,
-              unit: unit,
-              unit_price_paise: unitPricePaise,
-              tax_rate_bps: 1800,
-            },
-          ],
-        }),
+  // Fetch RFQs
+  const loadRfqs = async (authToken?: string | null) => {
+    try {
+      const res: any = await fetchApi("/procurement/rfqs", {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
-
-      setSubmittedQuote(res);
-    } catch (err: any) {
-      alert(`Submission error: ${err.message}`);
+      if (Array.isArray(res)) {
+        setRfqList(res);
+        if (res.length > 0 && !selectedRfq) {
+          selectRfqForQuoting(res[0], authToken);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load RFQs:", e);
     }
   };
 
+  // Load Vendor Profile
+  const loadVendorProfile = async (vId: string) => {
+    try {
+      const v: any = await fetchApi(`/vendors/${vId}`);
+      if (v && v.id) {
+        setStoreData({
+          id: v.id,
+          name: v.name || "",
+          contact_person: v.contact_person || "",
+          phone: v.phone || "",
+          address: v.address || "",
+          town: v.town || "Nagercoil",
+          pincode: v.pincode || "629001",
+          products_summary: v.products_summary || "",
+          whatsapp_opt_in: v.whatsapp_opt_in ?? true,
+          is_verified: v.is_verified ?? false,
+          verification_status: v.verification_status || "pending"
+        });
+      }
+    } catch (e) {
+      console.warn("Using default vendor profile info:", e);
+    }
+  };
+
+  // Select an RFQ to view detail and quote
+  const selectRfqForQuoting = async (rfq: RFQItem, authToken?: string | null) => {
+    try {
+      const t = authToken || token;
+      const detail: any = await fetchApi(`/procurement/rfqs/${rfq.id}`, {
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+      });
+      setSelectedRfq(detail);
+      setSubmittedQuoteResult(null);
+
+      // Pre-populate quotation inputs from real requirement line items
+      if (detail && detail.items && detail.items.length > 0) {
+        setQuoteItems(
+          detail.items.map((it: any) => ({
+            requirement_line_item_id: it.requirement_line_item_id || it.id,
+            material_name: it.material_name,
+            quantity: it.quantity,
+            unit: it.unit,
+            unit_price_inr: it.unit.toLowerCase().includes("bag") ? 385 : it.unit.toLowerCase().includes("tonne") ? 62000 : 150,
+            tax_rate_bps: 1800, // 18% Standard GST
+          }))
+        );
+      } else {
+        setQuoteItems([]);
+      }
+    } catch (e) {
+      console.error("Failed to fetch RFQ detail:", e);
+    }
+  };
+
+  // Calculations in Integer Paise
+  const subtotalPaise = quoteItems.reduce((acc, item) => {
+    return acc + Math.round(item.quantity * item.unit_price_inr * 100);
+  }, 0);
+
+  const taxPaise = quoteItems.reduce((acc, item) => {
+    const itemSubtotal = item.quantity * item.unit_price_inr * 100;
+    return acc + Math.round((itemSubtotal * item.tax_rate_bps) / 10000);
+  }, 0);
+
+  const deliveryPaise = Math.round((deliveryINR || 0) * 100);
+  const totalPaise = subtotalPaise + taxPaise + deliveryPaise;
+
+  // Handle Quotation Submission
+  const handleSubmitQuotation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRfq) return;
+    setIsSubmittingQuote(true);
+    try {
+      const payload = {
+        rfq_id: selectedRfq.id,
+        vendor_id: storeData.id || vendorId,
+        valid_until: "2026-12-31",
+        payment_terms: paymentTerms,
+        delivery_paise: deliveryPaise,
+        notes: quoteNotes,
+        items: quoteItems.map((it) => ({
+          requirement_line_item_id: it.requirement_line_item_id,
+          material_name: it.material_name,
+          quantity: it.quantity,
+          unit: it.unit,
+          unit_price_paise: Math.round(it.unit_price_inr * 100),
+          tax_rate_bps: it.tax_rate_bps,
+          tax_source: "vendor_declared",
+          tax_notes: `Standard GST ${it.tax_rate_bps / 100}%`,
+        })),
+      };
+
+      const res: any = await fetchApi("/procurement/quotes", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: JSON.stringify(payload),
+      });
+
+      setSubmittedQuoteResult(res);
+      // Reload RFQs to update quotes count
+      loadRfqs(token);
+    } catch (err: any) {
+      alert(`Quotation Error: ${err.message}`);
+    } finally {
+      setIsSubmittingQuote(false);
+    }
+  };
+
+  // Handle Store Profile Save
+  const handleSaveStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingStore(true);
+    setStoreSaveMessage(null);
+    try {
+      await fetchApi(`/vendors/${storeData.id}`, {
+        method: "PUT",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: JSON.stringify({
+          name: storeData.name,
+          contact_person: storeData.contact_person,
+          phone: storeData.phone,
+          address: storeData.address,
+          town: storeData.town,
+          pincode: storeData.pincode,
+          products_summary: storeData.products_summary,
+          whatsapp_opt_in: storeData.whatsapp_opt_in
+        }),
+      });
+      setStoreSaveMessage("✅ Store profile and catalog details saved successfully!");
+      setTimeout(() => setStoreSaveMessage(null), 4000);
+    } catch (err: any) {
+      alert(`Save error: ${err.message}`);
+    } finally {
+      setIsSavingStore(false);
+    }
+  };
+
+  // WhatsApp Shareable Link
+  const getWhatsAppShareLink = (rfq: any) => {
+    if (!rfq) return "#";
+    const appUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    const text = `*NANJILBUILDS RFQ NOTICE*%0A%0A*RFQ No:* ${rfq.rfq_number || rfq.id}%0A*Project:* ${rfq.project_name || "General Procurement"}%0A*Delivery Town:* ${rfq.delivery_address || "Kanyakumari District"}%0A*Items:* ${rfq.line_items_count || (rfq.items ? rfq.items.length : 1)} materials requested%0A%0A👉 *Submit Quotation online:*%0A${appUrl}/portal/vendor?rfq=${rfq.rfq_number || rfq.id}`;
+    return `https://api.whatsapp.com/send?text=${text}`;
+  };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Supplier Quotation Portal</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Submit digital quotation responses with transparent line-item pricing and GST breakdowns.
-        </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#00E5FF] selection:text-black">
+      {/* Top Header Banner */}
+      <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 bg-[#00E5FF] text-black px-3 py-1 text-xs font-black uppercase tracking-wider border-2 border-black mb-2 shadow-[2px_2px_0px_#000]">
+            <span>🚛 SUPPLIER & VENDOR WORKSPACE</span>
+            <span>•</span>
+            <span>KANYAKUMARI B2B</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+            Vendor Quotations & Store Management
+          </h1>
+          <p className="text-xs sm:text-sm font-bold text-slate-700 mt-1">
+            Browse open builder RFQs, submit transparent integer-paise quotations, and manage your verified supplier store.
+          </p>
+        </div>
+
+        {/* Store Profile Badge / Quick Switcher */}
+        <div className="bg-amber-50 border-2 border-black p-3 shadow-[3px_3px_0px_#000] text-xs">
+          <div className="font-black text-black uppercase flex items-center gap-1.5">
+            <span>🏪 {storeData.name}</span>
+            {storeData.is_verified && (
+              <span className="bg-emerald-400 text-black text-[10px] px-1 py-0.2 border border-black font-black">
+                VERIFIED
+              </span>
+            )}
+          </div>
+          <div className="text-slate-600 font-bold text-[11px] mt-0.5">
+            📍 {storeData.town} • Phone: {storeData.phone}
+          </div>
+        </div>
       </div>
 
-      {submittedQuote ? (
-        <div className="bg-emerald-50 border border-emerald-200 p-8 rounded-2xl text-emerald-950 space-y-4">
-          <div className="text-xl font-bold">✓ Quotation Submitted Successfully!</div>
-          <div className="text-sm space-y-1">
-            <div>Quote Reference: <span className="font-mono font-bold">{submittedQuote.quote_number}</span></div>
-            <div>Calculated Landed Value: <span className="font-bold">{submittedQuote.total_inr}</span></div>
+      {/* Main Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b-4 border-black pb-3">
+        <button
+          onClick={() => setActiveTab("rfqs")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "rfqs"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          📥 Active RFQs & Direct Quoting ({rfqList.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab("store")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "store"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          🏪 My Store Listing & Products
+        </button>
+
+        <Link
+          href="/portal/builder"
+          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 font-black text-xs uppercase tracking-wider bg-black text-white border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-neutral-800 transition"
+        >
+          🏗️ Open Builder Procurement →
+        </Link>
+      </div>
+
+      {/* TAB 1: ACTIVE RFQS & DIRECT QUOTING */}
+      {activeTab === "rfqs" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: RFQ Feed */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="bg-white border-4 border-black p-4 shadow-[6px_6px_0px_#000]">
+              <div className="flex items-center justify-between mb-3 border-b-2 border-black pb-2">
+                <h2 className="text-sm font-black uppercase tracking-wider text-black">
+                  Open Requests For Quote (RFQs)
+                </h2>
+                <span className="text-[10px] font-black bg-slate-100 border border-black px-1.5 py-0.5">
+                  {rfqList.length} Active
+                </span>
+              </div>
+
+              {isLoading ? (
+                <div className="p-6 text-center text-xs font-black text-slate-500 animate-pulse">
+                  Loading marketplace RFQs...
+                </div>
+              ) : rfqList.length === 0 ? (
+                <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+                  No active RFQs available at this moment. When builders post requirements, they will appear here immediately.
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
+                  {rfqList.map((rfq) => {
+                    const isSelected = selectedRfq?.id === rfq.id;
+                    return (
+                      <div
+                        key={rfq.id}
+                        onClick={() => selectRfqForQuoting(rfq)}
+                        className={`p-3.5 border-2 border-black cursor-pointer transition ${
+                          isSelected
+                            ? "bg-amber-100 shadow-[4px_4px_0px_#000] border-black"
+                            : "bg-white hover:bg-slate-50 shadow-[2px_2px_0px_#000]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-mono text-xs font-black text-black">
+                              {rfq.rfq_number || rfq.id}
+                            </div>
+                            <div className="text-xs font-black text-slate-900 mt-0.5">
+                              {rfq.title || "Material Procurement"}
+                            </div>
+                          </div>
+                          <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-emerald-300 border border-black text-black">
+                            {rfq.status}
+                          </span>
+                        </div>
+
+                        <div className="text-[11px] font-bold text-slate-600 mt-2 space-y-0.5">
+                          <div>📍 {rfq.delivery_address || "Kanyakumari Site"}</div>
+                          {rfq.project_name && <div>🏗️ Project: {rfq.project_name}</div>}
+                          {rfq.requirement_code && (
+                            <div>🔖 Requisition: <span className="font-mono">{rfq.requirement_code}</span></div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between text-[11px] font-black border-t border-slate-300 pt-2">
+                          <span className="text-slate-700">📦 {rfq.line_items_count || 1} items requested</span>
+                          <span className="text-[#FF5500] hover:underline">
+                            {isSelected ? "● Quoting Now" : "Quote This →"}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-          <p className="text-xs text-emerald-800">
-            The builder has been notified. You will receive an immediate notification if your quotation is selected and awarded.
-          </p>
-          <button
-            onClick={() => setSubmittedQuote(null)}
-            className="px-4 py-2 bg-emerald-700 text-white font-semibold text-xs rounded hover:bg-emerald-800"
-          >
-            Submit Another Quotation
-          </button>
+
+          {/* Right Column: Detailed RFQ Line Items & Quotation Form */}
+          <div className="lg:col-span-7">
+            {submittedQuoteResult ? (
+              <div className="bg-emerald-50 border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-4 text-black">
+                <div className="inline-block bg-emerald-400 text-black px-2.5 py-1 text-xs font-black uppercase border border-black">
+                  SUCCESSFUL SUBMISSION
+                </div>
+                <h2 className="text-2xl font-black uppercase text-emerald-950">
+                  Quotation Sent to Builder!
+                </h2>
+                <div className="bg-white border-2 border-black p-4 space-y-2 text-xs font-bold">
+                  <div>Quotation Code: <span className="font-mono font-black text-[#FF5500] text-sm">{submittedQuoteResult.quote_number}</span></div>
+                  <div>Calculated Landed Value: <span className="font-black text-base">{submittedQuoteResult.total_inr}</span></div>
+                  <div>Target RFQ: <span className="font-mono font-bold">{selectedRfq?.rfq_number}</span></div>
+                  <div>Payment Terms: <span className="font-bold">{submittedQuoteResult.payment_terms}</span></div>
+                </div>
+
+                <p className="text-xs font-bold text-slate-700">
+                  The requisitioning builder has received your price breakdown. Once approved, you will receive a digital Purchase Order (PO).
+                </p>
+
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <button
+                    onClick={() => setSubmittedQuoteResult(null)}
+                    className="px-5 py-2.5 bg-black text-white font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-neutral-800 transition"
+                  >
+                    Edit / Submit Another Quote
+                  </button>
+                  <a
+                    href={getWhatsAppShareLink(selectedRfq)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#25D366] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-emerald-500 transition"
+                  >
+                    📲 Share on WhatsApp
+                  </a>
+                </div>
+              </div>
+            ) : selectedRfq ? (
+              <form onSubmit={handleSubmitQuotation} className="bg-white border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-6 text-black">
+                {/* RFQ Meta Card */}
+                <div className="border-b-2 border-black pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-mono text-sm font-black text-[#FF5500]">
+                      {selectedRfq.rfq_number}
+                    </div>
+                    <a
+                      href={getWhatsAppShareLink(selectedRfq)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#25D366] hover:bg-emerald-400 text-black text-xs font-black uppercase border border-black shadow-[2px_2px_0px_#000]"
+                      title="Share RFQ link via WhatsApp"
+                    >
+                      📲 Share RFQ Link
+                    </a>
+                  </div>
+
+                  <h2 className="text-xl font-black uppercase tracking-tight text-black mt-1">
+                    {selectedRfq.title}
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-700 mt-2">
+                    <div>📍 <span className="font-black text-black">Delivery:</span> {selectedRfq.delivery_address}</div>
+                    {selectedRfq.project_name && (
+                      <div>🏗️ <span className="font-black text-black">Project:</span> {selectedRfq.project_name}</div>
+                    )}
+                    {selectedRfq.requirement_code && (
+                      <div>🔖 <span className="font-black text-black">Requisition:</span> {selectedRfq.requirement_code}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Requested Line Items with REAL quantities */}
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-black mb-3">
+                    Requested Materials & Quantities (Specify Unit Prices)
+                  </h3>
+
+                  {quoteItems.length === 0 ? (
+                    <div className="p-4 bg-slate-50 border-2 border-black text-xs font-bold text-slate-600">
+                      No material line items found for this RFQ.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {quoteItems.map((item, idx) => (
+                        <div key={idx} className="bg-slate-50 border-2 border-black p-4 shadow-[2px_2px_0px_#000]">
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <div>
+                              <div className="font-black text-xs text-black uppercase">{item.material_name}</div>
+                              <div className="text-[11px] font-bold text-slate-600">
+                                Requested Quantity: <span className="font-black text-black">{item.quantity} {item.unit}</span>
+                              </div>
+                            </div>
+                            <span className="text-[10px] bg-slate-200 border border-black px-1.5 py-0.5 font-black">
+                              ITEM #{idx + 1}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-300">
+                            <div>
+                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                                Unit Price (₹ INR / {item.unit}) *
+                              </label>
+                              <input
+                                type="number"
+                                required
+                                min="1"
+                                value={item.unit_price_inr}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setQuoteItems(quoteItems.map((q, i) => i === idx ? { ...q, unit_price_inr: val } : q));
+                                }}
+                                className="w-full px-2.5 py-1.5 bg-white text-black font-black border-2 border-black text-xs shadow-[1px_1px_0px_#000]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                                GST Tax Rate
+                              </label>
+                              <select
+                                value={item.tax_rate_bps}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setQuoteItems(quoteItems.map((q, i) => i === idx ? { ...q, tax_rate_bps: val } : q));
+                                }}
+                                className="w-full px-2.5 py-1.5 bg-white text-black font-bold border-2 border-black text-xs shadow-[1px_1px_0px_#000]"
+                              >
+                                <option value={1800}>18.00% (Standard GST)</option>
+                                <option value={2800}>28.00% (High GST)</option>
+                                <option value={1200}>12.00% (Intermediate)</option>
+                                <option value={500}>5.00% (Concessional)</option>
+                                <option value={0}>0.00% (Exempt)</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                                Item Total (incl. GST)
+                              </label>
+                              <div className="px-2.5 py-1.5 bg-slate-200 border-2 border-black text-xs font-mono font-black text-black">
+                                ₹{(((item.quantity * item.unit_price_inr * 100) + ((item.quantity * item.unit_price_inr * 100 * item.tax_rate_bps) / 10000)) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Logistics & Payment Terms */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t-2 border-black pt-4">
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                      Site Delivery & Freight (₹ INR) *
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={deliveryINR}
+                      onChange={(e) => setDeliveryINR(Number(e.target.value))}
+                      className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                      Payment Terms *
+                    </label>
+                    <input
+                      type="text"
+                      value={paymentTerms}
+                      onChange={(e) => setPaymentTerms(e.target.value)}
+                      placeholder="e.g. Immediate on delivery, 30 days net"
+                      className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                    Quotation Notes / Material Warranty
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={quoteNotes}
+                    onChange={(e) => setQuoteNotes(e.target.value)}
+                    className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  />
+                </div>
+
+                {/* Instant Integer Paise Calculation Breakdown */}
+                <div className="bg-slate-100 p-4 border-2 border-black shadow-[4px_4px_0px_#000] space-y-2 text-xs font-black">
+                  <div className="flex justify-between text-slate-800">
+                    <span className="uppercase">Material Subtotal:</span>
+                    <span className="font-mono text-sm">₹{(subtotalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-800">
+                    <span className="uppercase">Calculated GST:</span>
+                    <span className="font-mono text-sm">₹{(taxPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-800">
+                    <span className="uppercase">Freight / Site Delivery:</span>
+                    <span className="font-mono text-sm">₹{(deliveryPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-black text-black border-t-2 border-black pt-2">
+                    <span className="uppercase">Total Landed Price:</span>
+                    <span className="font-mono text-[#FF5500] text-lg">
+                      ₹{(totalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <a
+                    href={getWhatsAppShareLink(selectedRfq)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-3 bg-[#25D366] hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition inline-flex items-center gap-1.5"
+                  >
+                    📲 Share WhatsApp Quotation Link
+                  </a>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmittingQuote || quoteItems.length === 0}
+                    className="px-8 py-3.5 bg-[#00E5FF] hover:bg-[#00cbe3] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
+                  >
+                    {isSubmittingQuote ? "Submitting Quotation..." : "Submit Commercial Quote →"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center text-xs font-bold text-slate-600">
+                Please select an active RFQ from the left to view line items and submit your quote.
+              </div>
+            )}
+          </div>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-700">Target RFQ Number</label>
-              <input
-                type="text"
-                value={rfqNumber}
-                onChange={(e) => setRfqNumber(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500 font-mono"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700">Vendor ID (A One Bricks)</label>
-              <input
-                type="text"
-                value={vendorId}
-                onChange={(e) => setVendorId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500 font-mono"
-              />
-            </div>
-          </div>
+      )}
 
-          <div className="border-t border-slate-200 pt-6 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Quotation Line Items</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div className="sm:col-span-2">
-                <label className="text-xs font-medium text-slate-700">Material Specification</label>
-                <input
-                  type="text"
-                  value={matName}
-                  onChange={(e) => setMatName(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
-                />
-              </div>
+      {/* TAB 2: STORE LISTING & PROFILE MANAGEMENT */}
+      {activeTab === "store" && (
+        <div className="max-w-3xl mx-auto">
+          <form onSubmit={handleSaveStore} className="bg-white border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-6 text-black">
+            <div className="border-b-2 border-black pb-3 flex items-center justify-between">
               <div>
-                <label className="text-xs font-medium text-slate-700">Quantity</label>
-                <input
-                  type="number"
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
-                />
+                <h2 className="text-xl font-black uppercase tracking-tight text-black">
+                  Manage Store Listing & Products
+                </h2>
+                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                  Update your contact phone, WhatsApp link, and list of supplied materials visible to builders in Kanyakumari.
+                </p>
               </div>
-              <div>
-                <label className="text-xs font-medium text-slate-700">Unit</label>
-                <input
-                  type="text"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="text-xs font-medium text-slate-700">Unit Price (₹ INR)</label>
-                <input
-                  type="number"
-                  value={unitPriceINR}
-                  onChange={(e) => setUnitPriceINR(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-700">GST Rate</label>
-                <input
-                  disabled
-                  type="text"
-                  value="18.00% (Standard)"
-                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50 text-slate-500 rounded text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-700">Site Delivery Charge (₹)</label>
-                <input
-                  type="number"
-                  value={deliveryINR}
-                  onChange={(e) => setDeliveryINR(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Instant Calculation Preview */}
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Material Subtotal:</span>
-              <span className="font-mono">₹{(subtotalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>GST (18%):</span>
-              <span className="font-mono">₹{(taxPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Delivery & Handling:</span>
-              <span className="font-mono">₹{(deliveryPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold text-slate-900 border-t border-slate-200 pt-2">
-              <span>Total Landed Price:</span>
-              <span className="font-mono text-amber-700">
-                ₹{(totalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${storeData.is_verified ? "bg-emerald-400" : "bg-amber-300"}`}>
+                {storeData.is_verified ? "Verified Supplier" : "Pending Verification"}
               </span>
             </div>
-          </div>
 
-          <div className="flex justify-end pt-2">
-            <button
-              type="submit"
-              className="px-6 py-2.5 bg-amber-600 text-white font-bold text-xs rounded-lg hover:bg-amber-700 shadow transition"
-            >
-              Submit Commercial Quote
-            </button>
-          </div>
-        </form>
+            {storeSaveMessage && (
+              <div className="p-3 bg-emerald-100 border-2 border-black text-xs font-black text-emerald-900">
+                {storeSaveMessage}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Store / Business Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={storeData.name}
+                  onChange={(e) => setStoreData({ ...storeData, name: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Contact Person *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={storeData.contact_person}
+                  onChange={(e) => setStoreData({ ...storeData, contact_person: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Contact Mobile Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={storeData.phone}
+                  onChange={(e) => setStoreData({ ...storeData, phone: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Town / Locality *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={storeData.town}
+                  onChange={(e) => setStoreData({ ...storeData, town: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Yard / Warehouse Physical Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={storeData.address}
+                  onChange={(e) => setStoreData({ ...storeData, address: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  Materials & Products Supplied (Catalog Summary) *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={storeData.products_summary}
+                  onChange={(e) => setStoreData({ ...storeData, products_summary: e.target.value })}
+                  placeholder="e.g. Country Bricks, Wirecut Red Bricks, Solid Blocks, Fly Ash Bricks, Cement, M-Sand, Blue Metal"
+                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                />
+                <p className="text-[11px] font-bold text-slate-500 mt-1">
+                  Builders searching for these keywords in Kanyakumari will see your supplier profile and direct RFQs to you.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 border-t-2 border-black pt-4">
+              <input
+                type="checkbox"
+                id="wa_opt"
+                checked={storeData.whatsapp_opt_in}
+                onChange={(e) => setStoreData({ ...storeData, whatsapp_opt_in: e.target.checked })}
+                className="w-4 h-4 accent-[#25D366] border-2 border-black"
+              />
+              <label htmlFor="wa_opt" className="text-xs font-black text-black cursor-pointer">
+                Receive instant RFQ notices & builder procurement orders via WhatsApp (Free)
+              </label>
+            </div>
+
+            {/* Subscription / Lead Token Info Notice */}
+            <div className="bg-amber-50 border-2 border-black p-4 text-xs font-bold space-y-1">
+              <div className="font-black uppercase text-amber-950 flex items-center gap-1.5">
+                <span>⭐ Supplier Leads & Verification Program</span>
+              </div>
+              <p className="text-slate-700">
+                Zero commission on deals. We offer direct ₹10 lead tokens or monthly unlimited subscriptions for top placement across Nagercoil, Marthandam, and Thuckalay.
+              </p>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={isSavingStore}
+                className="px-8 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
+              >
+                {isSavingStore ? "Saving Changes..." : "Save Store Changes →"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

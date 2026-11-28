@@ -16,114 +16,149 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="space-y-16 py-10">
+    <div className="space-y-24 py-16 selection:bg-[#FF5500] selection:text-black">
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900 mb-2">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-10">
+        <div className="inline-block px-4 py-1.5 bg-[#FF5500] text-black border-2 border-black font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#000]">
           Kanyakumari District B2B Construction Marketplace
         </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 max-w-4xl mx-auto">
-          Procure Construction Materials from <span className="text-amber-600">272 Local Suppliers</span> in Nagercoil
+
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-black max-w-5xl mx-auto leading-snug sm:leading-tight">
+          Procure Construction Materials from{" "}
+          <span className="inline-block bg-[#FF5500] text-black px-3 py-0.5 border-2 border-black shadow-[3px_3px_0px_#000]">
+            272 Local Suppliers
+          </span>{" "}
+          in Nagercoil
         </h1>
-        <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
-          Access 6,319 verified material specifications, dispatch digital RFQs, receive side-by-side quotations in integer paise, and issue binding purchase orders.
+
+        <p className="text-sm sm:text-lg font-bold text-slate-700 max-w-3xl mx-auto leading-relaxed">
+          Access 6,319 verified material specifications, dispatch digital RFQs, receive side-by-side quotations in integer paise, and issue binding digital purchase orders.
         </p>
-        <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4">
           <Link
             href="/catalogue"
-            className="px-6 py-3 rounded-lg bg-amber-600 text-white font-semibold text-sm hover:bg-amber-700 shadow-md transition"
+            className="w-full sm:w-auto px-7 py-3.5 bg-[#FF5500] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition whitespace-nowrap"
           >
-            Browse 6,319 Materials
+            Browse 6,319 Materials →
+          </Link>
+          <Link
+            href="/services"
+            className="w-full sm:w-auto px-7 py-3.5 bg-[#00E5FF] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition whitespace-nowrap"
+          >
+            Explore Services & Rentals →
           </Link>
           <Link
             href="/vendors"
-            className="px-6 py-3 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 shadow-sm transition"
+            className="w-full sm:w-auto px-7 py-3.5 bg-white text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] hover:bg-slate-50 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition whitespace-nowrap"
           >
-            Search 272 Vendors
+            Search 272 Vendors →
           </Link>
         </div>
 
         {/* Stats Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto pt-8 border-t border-slate-200">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <div className="text-2xl font-bold text-amber-600">6,319</div>
-            <div className="text-xs text-slate-500 font-medium">Material Items</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mx-auto pt-8">
+          <div className="bg-white p-5 border-2 border-black shadow-[4px_4px_0px_#000]">
+            <div className="text-3xl sm:text-4xl font-black text-[#FF5500]">6,319</div>
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600 mt-1">Material Items</div>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <div className="text-2xl font-bold text-slate-900">184</div>
-            <div className="text-xs text-slate-500 font-medium">Subcategories</div>
+          <div className="bg-white p-5 border-2 border-black shadow-[4px_4px_0px_#000]">
+            <div className="text-3xl sm:text-4xl font-black text-black">184</div>
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600 mt-1">Subcategories</div>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <div className="text-2xl font-bold text-amber-600">272</div>
-            <div className="text-xs text-slate-500 font-medium">Local Vendors</div>
+          <div className="bg-white p-5 border-2 border-black shadow-[4px_4px_0px_#000]">
+            <div className="text-3xl sm:text-4xl font-black text-[#00E5FF]">272</div>
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600 mt-1">Local Vendors</div>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <div className="text-2xl font-bold text-emerald-600">100%</div>
-            <div className="text-xs text-slate-500 font-medium">Deterministic Math</div>
+          <div className="bg-white p-5 border-2 border-black shadow-[4px_4px_0px_#000]">
+            <div className="text-3xl sm:text-4xl font-black text-[#00E676]">100%</div>
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600 mt-1">Deterministic Math</div>
           </div>
         </div>
       </section>
 
       {/* Categories Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex justify-between items-end">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-2 pb-2 border-b-2 border-black">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Explore 10 Construction Categories</h2>
-            <p className="text-sm text-slate-500">Standardized regional taxonomy mapped to local suppliers</p>
+            <h2 className="text-2xl font-black uppercase text-black">Standard Construction Taxonomy</h2>
+            <p className="text-xs font-bold text-slate-600">10 regional classifications mapped to verified Kanyakumari suppliers</p>
           </div>
-          <Link href="/catalogue" className="text-sm font-semibold text-amber-600 hover:text-amber-700">
+          <Link href="/catalogue" className="text-xs font-black uppercase text-[#FF5500] hover:underline">
             View All Materials →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {categories.map((c, i) => (
             <Link
               key={i}
               href={`/catalogue?category=${encodeURIComponent(c.name)}`}
-              className="p-5 bg-white rounded-xl border border-slate-200 hover:border-amber-500 hover:shadow-md transition group"
+              className="p-5 bg-white border-2 border-black shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0px_#000] transition group flex flex-col justify-between"
             >
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-slate-900 group-hover:text-amber-600 transition">{c.name}</h3>
-                <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">
-                  {c.count}
-                </span>
+              <div>
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-black text-sm uppercase text-black group-hover:text-[#FF5500] transition">
+                    {c.name}
+                  </h3>
+                  <span className="text-[10px] font-black uppercase bg-slate-100 px-2 py-0.5 border border-black">
+                    {c.count}
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-slate-600 leading-normal">{c.desc}</p>
               </div>
-              <p className="text-xs text-slate-500 line-clamp-2">{c.desc}</p>
+              <div className="mt-4 pt-2 border-t border-slate-200 text-[11px] font-black uppercase text-black flex items-center justify-between">
+                <span>Browse Products</span>
+                <span>→</span>
+              </div>
             </Link>
           ))}
         </div>
       </section>
 
       {/* Procurement Workflow Overview */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-slate-900 text-white rounded-2xl p-8 sm:p-12 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold">End-to-End Procurement Workflow</h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            From indent to binding purchase order in 4 transparent stages.
-          </p>
-        </div>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-black text-white border-4 border-black shadow-[8px_8px_0px_#000] p-8 sm:p-12 space-y-8">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <div className="inline-block bg-[#FF5500] text-black px-2 py-0.5 text-xs font-black uppercase tracking-wider border border-white">
+              GOVERNED STAGES
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black uppercase">End-to-End Procurement Workflow</h2>
+            <p className="text-xs sm:text-sm font-bold text-slate-300">
+              From requirement indent to binding purchase order in 4 transparent stages.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-6 text-center">
-          <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700 space-y-2">
-            <div className="w-8 h-8 mx-auto bg-amber-500 text-slate-900 font-bold rounded-full flex items-center justify-center text-sm">1</div>
-            <h4 className="font-semibold text-sm">1. Post Indent</h4>
-            <p className="text-xs text-slate-400">Create project requirements via Builder Portal or Amal ERP Webhook.</p>
-          </div>
-          <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700 space-y-2">
-            <div className="w-8 h-8 mx-auto bg-amber-500 text-slate-900 font-bold rounded-full flex items-center justify-center text-sm">2</div>
-            <h4 className="font-semibold text-sm">2. Match & RFQ</h4>
-            <p className="text-xs text-slate-400">Auto-match verified vendors across Nagercoil, Thuckalay & Marthandam.</p>
-          </div>
-          <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700 space-y-2">
-            <div className="w-8 h-8 mx-auto bg-amber-500 text-slate-900 font-bold rounded-full flex items-center justify-center text-sm">3</div>
-            <h4 className="font-semibold text-sm">3. Side-by-Side Matrix</h4>
-            <p className="text-xs text-slate-400">Compare quotes deterministically down to integer paise with GST & delivery.</p>
-          </div>
-          <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700 space-y-2">
-            <div className="w-8 h-8 mx-auto bg-emerald-500 text-slate-900 font-bold rounded-full flex items-center justify-center text-sm">4</div>
-            <h4 className="font-semibold text-sm">4. Award & Binding PO</h4>
-            <p className="text-xs text-slate-400">Approver signs off, issuing sequential PO-NGL-YYYY-XXXX.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+            <div className="p-4 bg-white/10 border-2 border-white/30 space-y-2">
+              <div className="w-8 h-8 mx-auto bg-[#FF5500] text-black font-black border border-black flex items-center justify-center text-sm shadow-[1px_1px_0px_#fff]">
+                1
+              </div>
+              <h4 className="font-black text-xs uppercase text-white">1. Post Indent</h4>
+              <p className="text-[11px] font-bold text-slate-300">Create project requirements via Builder Portal or Amal ERP Webhook.</p>
+            </div>
+            <div className="p-4 bg-white/10 border-2 border-white/30 space-y-2">
+              <div className="w-8 h-8 mx-auto bg-[#FF5500] text-black font-black border border-black flex items-center justify-center text-sm shadow-[1px_1px_0px_#fff]">
+                2
+              </div>
+              <h4 className="font-black text-xs uppercase text-white">2. Match & RFQ</h4>
+              <p className="text-[11px] font-bold text-slate-300">Auto-match verified vendors across Nagercoil, Thuckalay & Marthandam.</p>
+            </div>
+            <div className="p-4 bg-white/10 border-2 border-white/30 space-y-2">
+              <div className="w-8 h-8 mx-auto bg-[#FF5500] text-black font-black border border-black flex items-center justify-center text-sm shadow-[1px_1px_0px_#fff]">
+                3
+              </div>
+              <h4 className="font-black text-xs uppercase text-white">3. Side-by-Side Matrix</h4>
+              <p className="text-[11px] font-bold text-slate-300">Compare quotes deterministically down to integer paise with GST & delivery.</p>
+            </div>
+            <div className="p-4 bg-white/10 border-2 border-white/30 space-y-2">
+              <div className="w-8 h-8 mx-auto bg-[#00E676] text-black font-black border border-black flex items-center justify-center text-sm shadow-[1px_1px_0px_#fff]">
+                4
+              </div>
+              <h4 className="font-black text-xs uppercase text-white">4. Award & PO</h4>
+              <p className="text-[11px] font-bold text-slate-300">Authorized approver signs off, issuing sequential PO-NGL-2026-XXXX.</p>
+            </div>
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
-from sqlalchemy import Column, String, BigInteger, ForeignKey, Text, Date, Index
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, BigInteger, ForeignKey, Text, Date, Index, DateTime
 from sqlalchemy.orm import relationship
 from packages.db.models.base import Base, TimestampMixin, generate_ulid
 
@@ -99,3 +100,27 @@ class RFQVendorInvitation(Base, TimestampMixin):
     __table_args__ = (
         Index("ix_rvi_rfq_vendor", "rfq_id", "vendor_id", unique=True),
     )
+
+class ActiveRFQLineItemClaim(Base):
+    """
+    Durable, database-level atomic claim registry.
+    Enforces a strict PRIMARY KEY (unique) constraint on requirement_line_item_id.
+    Prevents race conditions across distributed multi-worker processes or serverless functions
+    attempting to create simultaneous open RFQs for the same requirement line item.
+    """
+    __tablename__ = "active_rfq_line_item_claims"
+
+    requirement_line_item_id = Column(
+        String(32),
+        ForeignKey("requirement_line_items.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True
+    )
+    rfq_id = Column(
+        String(32),
+        ForeignKey("rfqs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+

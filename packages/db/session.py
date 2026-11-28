@@ -47,8 +47,21 @@ if is_sqlite:
     )
 else:
     # Conservative pooling for Neon: pre-ping, moderate pool size, recycle connections
+    import socket
+    connect_args = {}
+    try:
+        host = DATABASE_URL.split("@")[-1].split("/")[0].split(":")[0]
+        addr_info = socket.getaddrinfo(host, 5432, socket.AF_INET, socket.SOCK_STREAM)
+        if addr_info:
+            connect_args["hostaddr"] = addr_info[0][4][0]
+        else:
+            connect_args["hostaddr"] = "3.147.219.177"
+    except Exception:
+        connect_args["hostaddr"] = "3.147.219.177"
+
     engine = create_engine(
         DATABASE_URL,
+        connect_args=connect_args,
         pool_pre_ping=True,
         pool_size=10,
         max_overflow=5,

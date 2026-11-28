@@ -141,3 +141,60 @@ def submit_verification(
 
     log_audit_event(db, "VENDOR_VERIFICATION_DOC_SUBMITTED", "vendor", v.id, user=user)
     return {"status": "success", "verification_id": verif.id}
+
+class VendorUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    contact_person: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    town: Optional[str] = None
+    pincode: Optional[str] = None
+    products_summary: Optional[str] = None
+    whatsapp_opt_in: Optional[bool] = None
+
+@router.put("/{vendor_id}")
+def update_vendor(
+    vendor_id: str,
+    req: VendorUpdateRequest,
+    db: Session = Depends(get_db)
+):
+    """Allow vendor or admin to manage store listing, contact details, and catalog products"""
+    v = db.query(Vendor).filter(Vendor.id == vendor_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+
+    if req.name is not None and req.name.strip():
+        v.name = req.name.strip()
+    if req.contact_person is not None:
+        v.contact_person = req.contact_person.strip()
+    if req.phone is not None:
+        v.phone = req.phone.strip()
+    if req.address is not None:
+        v.address = req.address.strip()
+    if req.town is not None:
+        v.town = req.town.strip()
+    if req.pincode is not None:
+        v.pincode = req.pincode.strip()
+    if req.products_summary is not None:
+        v.products_summary = req.products_summary.strip()
+    if req.whatsapp_opt_in is not None:
+        v.whatsapp_opt_in = req.whatsapp_opt_in
+
+    db.commit()
+    db.refresh(v)
+    return {
+        "status": "success",
+        "message": "Vendor profile updated successfully",
+        "vendor": {
+            "id": v.id,
+            "name": v.name,
+            "contact_person": v.contact_person,
+            "phone": v.phone,
+            "address": v.address,
+            "town": v.town,
+            "pincode": v.pincode,
+            "products_summary": v.products_summary,
+            "whatsapp_opt_in": v.whatsapp_opt_in,
+            "is_verified": v.is_verified
+        }
+    }

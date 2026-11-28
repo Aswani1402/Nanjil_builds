@@ -226,7 +226,7 @@ def seed_database():
                         state=v["state"],
                         products_summary=v.get("products_summary"),
                         source_url=v.get("source_url"),
-                        verification_status=v.get("verification_status", "unverified"),
+                        verification_status=(v.get("verification_status") or "unverified")[:50],
                         is_verified=False,
                         whatsapp_opt_in=False
                     )

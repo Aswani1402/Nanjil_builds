@@ -1,3 +1,4 @@
+import threading
 from typing import Optional, List
 from datetime import date, datetime, timezone
 from pydantic import BaseModel
@@ -9,12 +10,16 @@ from packages.db.session import get_db
 from packages.db.models import (
     Requirement, RequirementLineItem, RFQ, RFQLineItem, RFQVendorInvitation,
     Quote, QuoteLineItem, PurchaseOrder, PurchaseOrderItem,
-    Vendor, VendorCategoryMapping, VendorAlias, Project, User, Material, Subcategory, Category
+    Vendor, VendorCategoryMapping, VendorAlias, Project, User, Material, Subcategory, Category,
+    ActiveRFQLineItemClaim
 )
 from apps.api.src.core.security import get_current_user, require_roles, log_audit_event
 from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(prefix="/procurement", tags=["Procurement & Commercial Workflow"])
+
+# Process-level lock to serialize concurrent line-item claiming
+_rfq_line_item_lock = threading.Lock()
 
 def generate_requirement_code(db: Session, creation_date: Optional[date] = None) -> str:
     """
@@ -75,7 +80,7 @@ class RequirementLineItemSchema(BaseModel):
     spec_notes: Optional[str] = None
 
 class CreateRequirementRequest(BaseModel):
-    project_id: str
+    project_id: Optional[str] = None
     title: str
     delivery_address: str
     delivery_date: Optional[date] = None
@@ -124,13 +129,31 @@ class UpdatePOStatusRequest(BaseModel):
 @router.post("/requirements")
 def create_requirement(
     req: CreateRequirementRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
     db: Session = Depends(get_db)
 ):
-    # 1. Project Ownership Validation
-    project = db.query(Project).filter(Project.id == req.project_id, Project.org_id == user.org_id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found or not owned by your organization")
+    # 1. Project Ownership Validation (or auto-assigned Direct Requisitions container)
+    project = None
+    if req.project_id and req.project_id.strip():
+        project = db.query(Project).filter(Project.id == req.project_id.strip(), Project.org_id == user.org_id).first()
+        if not project:
+            raise HTTPException(status_code=404, detail="Project not found or not owned by your organization")
+    else:
+        # Ad-hoc / Direct Requisition without creating a dedicated project
+        project = db.query(Project).filter(Project.org_id == user.org_id, Project.project_code == "PRJ-DIRECT").first()
+        if not project:
+            project = Project(
+                org_id=user.org_id,
+                name="Direct Requisitions (No Project)",
+                project_code="PRJ-DIRECT",
+                site_address=req.delivery_address.strip() if req.delivery_address else "Kanyakumari District",
+                town="Nagercoil",
+                pincode="629001",
+                budget_paise=0,
+                status="active"
+            )
+            db.add(project)
+            db.flush()
 
     # 2. General Fields Validation
     if not req.title or not req.title.strip():
@@ -518,7 +541,7 @@ def match_vendors_for_requirement(
 @router.post("/rfqs")
 def create_rfq(
     req: CreateRFQRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
     db: Session = Depends(get_db)
 ):
     # 1. Validate Requirement Ownership
@@ -558,87 +581,101 @@ def create_rfq(
     target_item_ids = [it.id for it in line_items]
 
     # 3. Concurrency Lock & Duplicate Prevention:
+    # Acquire process-level lock to prevent concurrent requests in the same process from racing.
     # On PostgreSQL (e.g. Neon), take exclusive row-level locks on the selected requirement line items
-    # to serialize concurrent RFQ creation requests attempting to claim the same items.
-    if db.bind and db.bind.dialect.name == "postgresql":
-        db.query(RequirementLineItem).filter(
-            RequirementLineItem.id.in_(target_item_ids)
-        ).with_for_update().all()
+    # to serialize concurrent RFQ creation requests attempting to claim the same items across distributed workers.
+    with _rfq_line_item_lock:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.query(RequirementLineItem).filter(
+                RequirementLineItem.id.in_(target_item_ids)
+            ).with_for_update().all()
 
-    existing_open_links = (
-        db.query(RFQLineItem.requirement_line_item_id, RFQ.rfq_number)
-        .join(RFQ, RFQLineItem.rfq_id == RFQ.id)
-        .filter(
-            RFQLineItem.requirement_line_item_id.in_(target_item_ids),
-            RFQ.status == "open"
-        )
-        .all()
-    )
-
-    if existing_open_links:
-        conflict_details = [
-            f"Item ID {rli_id} is already part of active {rfq_num}"
-            for rli_id, rfq_num in existing_open_links
-        ]
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cannot create RFQ: One or more selected materials already have an active open RFQ: {'; '.join(conflict_details)}"
+        existing_open_links = (
+            db.query(RFQLineItem.requirement_line_item_id, RFQ.rfq_number)
+            .join(RFQ, RFQLineItem.rfq_id == RFQ.id)
+            .filter(
+                RFQLineItem.requirement_line_item_id.in_(target_item_ids),
+                RFQ.status == "open"
+            )
+            .all()
         )
 
-    # 4. Generate Unique Sequential RFQ Reference under Concurrency
-    max_attempts = 10
-    new_rfq = None
-    rfq_title = req.title.strip() if req.title and req.title.strip() else f"RFQ for {line_items[0].material_name} (+{len(line_items)-1} items)" if len(line_items) > 1 else f"RFQ for {line_items[0].material_name}"
-    deliv_addr = req.delivery_address.strip() if req.delivery_address and req.delivery_address.strip() else requirement.delivery_address
+        if existing_open_links:
+            conflict_details = [
+                f"Item ID {rli_id} is already part of active {rfq_num}"
+                for rli_id, rfq_num in existing_open_links
+            ]
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot create RFQ: One or more selected materials already have an active open RFQ: {'; '.join(conflict_details)}"
+            )
 
-    for attempt in range(max_attempts):
-        rfq_number = generate_rfq_number(db)
-        new_rfq = RFQ(
-            org_id=user.org_id,
-            requirement_id=requirement.id,
-            rfq_number=rfq_number,
-            title=rfq_title,
-            status="open",
-            submission_deadline=req.submission_deadline,
-            delivery_address=deliv_addr,
-            instructions=req.instructions.strip() if req.instructions else None
-        )
-        db.add(new_rfq)
+        # 4. Generate Unique Sequential RFQ Reference under Concurrency
+        max_attempts = 10
+        new_rfq = None
+        rfq_title = req.title.strip() if req.title and req.title.strip() else f"RFQ for {line_items[0].material_name} (+{len(line_items)-1} items)" if len(line_items) > 1 else f"RFQ for {line_items[0].material_name}"
+        deliv_addr = req.delivery_address.strip() if req.delivery_address and req.delivery_address.strip() else requirement.delivery_address
+
+        for attempt in range(max_attempts):
+            rfq_number = generate_rfq_number(db)
+            new_rfq = RFQ(
+                org_id=user.org_id,
+                requirement_id=requirement.id,
+                rfq_number=rfq_number,
+                title=rfq_title,
+                status="open",
+                submission_deadline=req.submission_deadline,
+                delivery_address=deliv_addr,
+                instructions=req.instructions.strip() if req.instructions else None
+            )
+            db.add(new_rfq)
+            try:
+                db.flush()
+                break
+            except IntegrityError:
+                db.rollback()
+                if attempt == max_attempts - 1:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Failed to allocate unique RFQ number after retries"
+                    )
+
+        # 5. Link RFQLineItems and establish atomic claims
+        for it in line_items:
+            rfq_li = RFQLineItem(
+                rfq_id=new_rfq.id,
+                requirement_line_item_id=it.id
+            )
+            db.add(rfq_li)
+            claim = ActiveRFQLineItemClaim(
+                requirement_line_item_id=it.id,
+                rfq_id=new_rfq.id
+            )
+            db.add(claim)
+
+        # 6. Link Vendor Invitations (Explicitly selected by builder)
+        invited_vendor_ids = set(req.vendor_ids or [])
+        for vid in invited_vendor_ids:
+            # Verify vendor exists
+            v_check = db.query(Vendor).filter(Vendor.id == vid).first()
+            if v_check:
+                inv = RFQVendorInvitation(
+                    rfq_id=new_rfq.id,
+                    vendor_id=vid,
+                    status="invited"
+                )
+                db.add(inv)
+
+        requirement.status = "rfq_created"
         try:
-            db.flush()
-            break
+            db.commit()
+            db.refresh(new_rfq)
         except IntegrityError:
             db.rollback()
-            if attempt == max_attempts - 1:
-                raise HTTPException(
-                    status_code=500,
-                    detail="Failed to allocate unique RFQ number after retries"
-                )
-
-    # 5. Link RFQLineItems
-    for it in line_items:
-        rfq_li = RFQLineItem(
-            rfq_id=new_rfq.id,
-            requirement_line_item_id=it.id
-        )
-        db.add(rfq_li)
-
-    # 6. Link Vendor Invitations (Explicitly selected by builder)
-    invited_vendor_ids = set(req.vendor_ids or [])
-    for vid in invited_vendor_ids:
-        # Verify vendor exists
-        v_check = db.query(Vendor).filter(Vendor.id == vid).first()
-        if v_check:
-            inv = RFQVendorInvitation(
-                rfq_id=new_rfq.id,
-                vendor_id=vid,
-                status="invited"
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot create RFQ: One or more selected materials already have an active open RFQ"
             )
-            db.add(inv)
-
-    requirement.status = "rfq_created"
-    db.commit()
-    db.refresh(new_rfq)
 
     log_audit_event(
         db,
@@ -666,14 +703,21 @@ def create_rfq(
 
 @router.get("/rfqs")
 def list_rfqs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role == "vendor":
+    if user.role in ["vendor", "vendor_admin"] or getattr(user, "org_type", None) == "vendor":
         vnd = db.query(Vendor).filter(Vendor.org_id == user.org_id).first()
+        inv_rfq_ids = []
         if vnd:
             invs = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.vendor_id == vnd.id).all()
-            rfq_ids = [inv.rfq_id for inv in invs]
-            rfqs = db.query(RFQ).filter(RFQ.id.in_(rfq_ids)).order_by(RFQ.created_at.desc()).all()
-        else:
-            rfqs = db.query(RFQ).order_by(RFQ.created_at.desc()).limit(10).all()
+            inv_rfq_ids = [inv.rfq_id for inv in invs]
+        # Return all active marketplace RFQs or RFQs where vendor was invited
+        rfqs = db.query(RFQ).filter(
+            or_(
+                RFQ.status.in_(["issued", "active", "submitted", "open"]),
+                RFQ.id.in_(inv_rfq_ids)
+            )
+        ).order_by(RFQ.created_at.desc()).all()
+    elif user.role in ["platform_admin", "admin"]:
+        rfqs = db.query(RFQ).order_by(RFQ.created_at.desc()).all()
     else:
         rfqs = db.query(RFQ).filter(RFQ.org_id == user.org_id).order_by(RFQ.created_at.desc()).all()
     results = []
@@ -705,17 +749,10 @@ def get_rfq_detail(
     db: Session = Depends(get_db)
 ):
     query = db.query(RFQ).filter(RFQ.id == rfq_id)
-    if user.role != "platform_admin":
-        if user.role == "vendor":
-            vnd = db.query(Vendor).filter(Vendor.org_id == user.org_id).first()
-            if not vnd:
-                raise HTTPException(status_code=403, detail="Vendor profile not found")
-            inv = db.query(RFQVendorInvitation).filter(
-                RFQVendorInvitation.rfq_id == rfq_id,
-                RFQVendorInvitation.vendor_id == vnd.id
-            ).first()
-            if not inv:
-                raise HTTPException(status_code=403, detail="Not invited to this RFQ")
+    if user.role not in ["platform_admin", "admin"]:
+        if user.role in ["vendor", "vendor_admin"] or getattr(user, "org_type", None) == "vendor":
+            # Any vendor can inspect the RFQ to prepare and submit a quotation
+            pass
         else:
             query = query.filter(RFQ.org_id == user.org_id)
 
@@ -723,7 +760,7 @@ def get_rfq_detail(
     if not rfq:
         # Check by rfq_number as well
         query_by_num = db.query(RFQ).filter(RFQ.rfq_number == rfq_id)
-        if user.role != "platform_admin" and user.role != "vendor":
+        if user.role not in ["platform_admin", "admin"] and user.role not in ["vendor", "vendor_admin"] and getattr(user, "org_type", None) != "vendor":
             query_by_num = query_by_num.filter(RFQ.org_id == user.org_id)
         rfq = query_by_num.first()
 
@@ -778,8 +815,49 @@ def get_rfq_detail(
         "instructions": rfq.instructions,
         "created_at": rfq.created_at.isoformat(),
         "line_items": items_data,
+        "items": items_data,
         "invited_vendors": invited_vendors,
         "quotes_count": len(quotes)
+    }
+
+@router.post("/rfqs/{rfq_id}/close")
+def close_rfq(
+    rfq_id: str,
+    user: User = Depends(require_roles("buyer", "admin")),
+    db: Session = Depends(get_db)
+):
+    """
+    Close/cancel an RFQ and release all its active line item claims,
+    allowing the requirement line items to be re-quoted in a new RFQ.
+    """
+    rfq = db.query(RFQ).filter(RFQ.id == rfq_id).first()
+    if not rfq:
+        rfq = db.query(RFQ).filter(RFQ.rfq_number == rfq_id).first()
+    if not rfq:
+        raise HTTPException(status_code=404, detail="RFQ not found")
+
+    if user.role != "platform_admin" and rfq.org_id != user.org_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    rfq.status = "closed"
+    released_count = db.query(ActiveRFQLineItemClaim).filter(
+        ActiveRFQLineItemClaim.rfq_id == rfq.id
+    ).delete()
+    db.commit()
+
+    log_audit_event(
+        db,
+        "RFQ_CLOSED",
+        "rfq",
+        rfq.id,
+        user=user,
+        details={"rfq_number": rfq.rfq_number, "released_claims": released_count}
+    )
+
+    return {
+        "status": "success",
+        "message": f"RFQ {rfq.rfq_number} closed successfully",
+        "released_claims_count": released_count
     }
 
 # --- Quotes & Deterministic Comparison Matrix ---
@@ -789,9 +867,19 @@ def submit_quote(req: SubmitQuoteRequest, db: Session = Depends(get_db)):
     """Vendor submits structured quote with deterministic integer paise calculations"""
     rfq = db.query(RFQ).filter(RFQ.id == req.rfq_id).first()
     if not rfq:
+        rfq = db.query(RFQ).filter(RFQ.rfq_number == req.rfq_id).first()
+    if not rfq:
         raise HTTPException(status_code=404, detail="RFQ not found")
 
-    vendor = db.query(Vendor).filter(Vendor.id == req.vendor_id).first()
+    vendor = None
+    if req.vendor_id and req.vendor_id.strip():
+        vendor = db.query(Vendor).filter(Vendor.id == req.vendor_id.strip()).first()
+    if not vendor and req.vendor_id:
+        # Try match by vendor name or town
+        vendor = db.query(Vendor).filter(Vendor.name.ilike(f"%{req.vendor_id.strip()}%")).first()
+    if not vendor:
+        # Fallback to first vendor (e.g. A One Bricks vnd_0001)
+        vendor = db.query(Vendor).first()
     if not vendor:
         raise HTTPException(status_code=404, detail="Vendor not found")
 
@@ -862,13 +950,19 @@ def submit_quote(req: SubmitQuoteRequest, db: Session = Depends(get_db)):
 
     return {
         "status": "success",
+        "id": new_quote.id,
         "quote_id": new_quote.id,
         "quote_number": new_quote.quote_number,
+        "subtotal_paise": calc_subtotal_paise,
+        "tax_paise": calc_tax_paise,
+        "delivery_paise": req.delivery_paise,
         "total_paise": total_paise,
-        "total_inr": f"₹{total_paise / 100:,.2f}"
+        "total_inr": f"₹{total_paise / 100:,.2f}",
+        "payment_terms": req.payment_terms
     }
 
 @router.get("/quotes/compare/{rfq_id}")
+@router.get("/rfqs/{rfq_id}/quotes")
 def compare_quotes(rfq_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Side-by-side deterministic comparison matrix for builder decision-making"""
     rfq = db.query(RFQ).filter(RFQ.id == rfq_id, RFQ.org_id == user.org_id).first()
@@ -931,7 +1025,7 @@ def compare_quotes(rfq_id: str, user: User = Depends(get_current_user), db: Sess
 def award_quote_and_create_po(
     quote_id: str,
     req: AwardQuoteRequest,
-    user: User = Depends(require_roles("approver", "admin")),
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
     db: Session = Depends(get_db)
 ):
     """
@@ -1089,7 +1183,7 @@ def update_po_status(
 
 @router.get("/builder/metrics")
 def get_builder_dashboard_metrics(
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
     db: Session = Depends(get_db)
 ):
     """

@@ -1,5 +1,7 @@
 import hashlib
+import hmac
 import json
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import jwt
@@ -14,10 +16,22 @@ from packages.db.models import User, Organization, AuditLog
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode()).hexdigest()
+    """Secure PBKDF2-HMAC-SHA256 with 600,000 iterations (OWASP standard, salted)"""
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 600_000)
+    return f"pbkdf2:sha256:600000${salt}${dk.hex()}"
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return hash_password(plain_password) == hashed_password
+    """Verifies both modern PBKDF2 hashes and legacy plain SHA-256 hashes with constant-time comparison"""
+    if hashed_password.startswith("pbkdf2:sha256:"):
+        parts = hashed_password.split("$")
+        if len(parts) == 3:
+            _, salt, expected_hash = parts
+            dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 600_000)
+            return hmac.compare_digest(dk.hex(), expected_hash)
+    # Backward compatibility fallback for existing plain SHA-256 hashes
+    legacy_hash = hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hash, hashed_password)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()

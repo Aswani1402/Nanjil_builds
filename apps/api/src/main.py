@@ -42,6 +42,16 @@ app.add_middleware(
 # Register Routers under /api/v1
 api_v1_prefix = settings.API_V1_STR
 app.include_router(health_router, prefix=api_v1_prefix)
+
+@app.get("/")
+def root():
+    return {
+        "name": "NanjilBuilds.in API",
+        "status": "online",
+        "district": "Kanyakumari",
+        "docs": "/docs",
+        "api_v1": "/api/v1"
+    }
 app.include_router(auth_router, prefix=api_v1_prefix)
 app.include_router(catalogue_router, prefix=api_v1_prefix)
 app.include_router(vendors_router, prefix=api_v1_prefix)

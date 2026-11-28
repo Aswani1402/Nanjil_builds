@@ -1,51 +1,17 @@
 import "./globals.css";
-import Link from "next/link";
 import React from "react";
+import TopNav from "@/components/navigation/TopNav";
 
 export const metadata = {
-  title: "NanjilBuilds.in — Construction Materials & Procurement Platform",
-  description: "B2B construction materials directory and procurement SaaS for Kanyakumari District & Nagercoil.",
+  title: "NanjilBuilds.in — Construction Materials, Services & Procurement Platform",
+  description: "B2B construction marketplace, materials directory, services, and procurement platform for Kanyakumari District.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-        <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div className="flex items-center space-x-6">
-              <Link href="/" className="text-xl font-bold tracking-tight text-amber-600 flex items-center space-x-2">
-                <span className="bg-amber-500 text-white p-1.5 rounded-lg text-sm font-black">NB</span>
-                <span>NanjilBuilds.in</span>
-              </Link>
-              <nav className="hidden md:flex space-x-5 text-sm font-medium text-slate-600">
-                <Link href="/catalogue" className="hover:text-amber-600 transition">Materials Catalogue</Link>
-                <Link href="/vendors" className="hover:text-amber-600 transition">Vendor Directory</Link>
-                <Link href="/portal/builder" className="hover:text-amber-600 transition">Builder Portal</Link>
-                <Link href="/portal/vendor" className="hover:text-amber-600 transition">Supplier Portal</Link>
-                <Link href="/portal/admin" className="hover:text-amber-600 transition">Admin Console</Link>
-              </nav>
-            </div>
-            <div className="flex items-center space-x-3">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                ● Nagercoil Live
-              </span>
-              <Link
-                href="/auth"
-                className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-black uppercase tracking-wider bg-[#FF5500] text-black border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/portal/builder"
-                className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition"
-              >
-                Post Requirement
-              </Link>
-            </div>
-          </div>
-        </header>
-
+      <body className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 selection:bg-[#FF5500] selection:text-black">
+        <TopNav />
         <main className="flex-1">{children}</main>
 
         <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">

@@ -147,13 +147,14 @@ export default function BuilderPortalPage() {
   useEffect(() => {
     const storedToken = localStorage.getItem("nb_token");
     const storedUser = localStorage.getItem("nb_user");
-    if (storedToken) {
+    if (storedToken && storedUser) {
       setToken(storedToken);
-      if (storedUser) setUser(JSON.parse(storedUser));
+      setUser(JSON.parse(storedUser));
       setIsLoggedIn(true);
       loadDashboardData(storedToken);
     } else {
-      performLogin("buyer@kbuilders.in", "Buyer@Kbuild2026");
+      setIsLoggedIn(false);
+      setLoading(false);
     }
   }, []);
 
@@ -462,10 +463,6 @@ export default function BuilderPortalPage() {
     e.preventDefault();
     setCreateReqError(null);
 
-    if (!reqProjectId) {
-      setCreateReqError("Please select a construction project.");
-      return;
-    }
     if (!reqTitle.trim()) {
       setCreateReqError("Requirement title is required.");
       return;
@@ -498,7 +495,7 @@ export default function BuilderPortalPage() {
     setIsCreatingReq(true);
     try {
       const payload = {
-        project_id: reqProjectId,
+        project_id: reqProjectId ? reqProjectId.trim() : null,
         title: reqTitle.trim(),
         delivery_address: reqDeliveryAddress.trim(),
         delivery_date: reqDeliveryDate || null,
@@ -604,6 +601,38 @@ export default function BuilderPortalPage() {
     "Suchindram",
     "Thingalnagar",
   ];
+
+  if (!isLoggedIn && !loading) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center p-6 bg-slate-50">
+        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-6">
+          <div className="w-16 h-16 bg-[#FF5500] text-black border-2 border-black flex items-center justify-center text-3xl font-black mx-auto shadow-[3px_3px_0px_#000]">
+            🔒
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black uppercase text-black">Sign In Required</h2>
+            <p className="text-xs font-bold text-slate-600 leading-relaxed">
+              Post Requirement, Digital RFQ Dispatch, and Purchase Management are protected builder features. Please sign in or register to access this procurement workspace.
+            </p>
+          </div>
+          <div className="space-y-3 pt-2">
+            <Link
+              href="/auth?role=builder&mode=login"
+              className="block w-full py-3 bg-[#FF5500] hover:bg-[#e04b00] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition"
+            >
+              Sign In as Builder →
+            </Link>
+            <Link
+              href="/auth?role=builder&mode=register"
+              className="block w-full py-2.5 bg-white hover:bg-slate-100 text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition"
+            >
+              New Builder? Create Account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-black font-sans selection:bg-[#FF5500] selection:text-white pb-16">
@@ -1047,9 +1076,15 @@ export default function BuilderPortalPage() {
                         {proj.town}, KANYAKUMARI &bull; PIN {proj.pincode}
                       </p>
 
-                      <div className="mt-4 pt-3 border-t-2 border-black flex justify-between items-center text-xs">
-                        <span className="font-black text-black/60 uppercase">Budget</span>
-                        <span className="font-mono font-black">{proj.budget_inr}</span>
+                      <div className="mt-4 pt-3 border-t-2 border-black grid grid-cols-2 gap-2 text-xs">
+                        <div className="bg-slate-50 p-2 border border-black">
+                          <span className="block text-[10px] font-black uppercase text-slate-500">Requirements</span>
+                          <span className="font-mono font-black text-base text-black">{proj.requirements_count || 0}</span>
+                        </div>
+                        <div className="bg-slate-50 p-2 border border-black">
+                          <span className="block text-[10px] font-black uppercase text-slate-500">Purchase Orders</span>
+                          <span className="font-mono font-black text-base text-[#FF5500]">{proj.pos_count || 0}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -1427,26 +1462,15 @@ export default function BuilderPortalPage() {
                     type="text"
                     value={newPincode}
                     onChange={(e) => setNewPincode(e.target.value)}
+                    placeholder="629001"
                     className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Estimated Project Budget (₹ INR)
-                </label>
-                <input
-                  type="number"
-                  value={newBudgetINR}
-                  onChange={(e) => setNewBudgetINR(e.target.value)}
-                  placeholder="e.g. 2500000"
-                  className="w-full bg-white border-3 border-black p-2.5 font-bold text-sm text-black focus:outline-none focus:border-[#FF5500]"
-                />
-              </div>
-
-              <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
-                Notice: A permanent project reference ID (e.g. <span className="font-mono font-black text-black">NB-2026-XXXX</span>) will be automatically generated upon creation.
+              <div className="p-3 bg-slate-50 border-2 border-black text-xs font-bold text-slate-700 flex items-center gap-2">
+                <span className="text-base">🏷️</span>
+                <span>The backend will automatically generate a permanent, unique <strong>Project ID</strong> (e.g., <code>NB-2026-XXXX</code>) upon creation.</span>
               </div>
 
               <div className="pt-2 flex justify-end gap-3">
@@ -1616,7 +1640,7 @@ export default function BuilderPortalPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Select Target Project <span className="text-[#FF5500]">*</span>
+                    Assign to Project (Optional)
                   </label>
                   <select
                     value={reqProjectId}
@@ -1627,12 +1651,23 @@ export default function BuilderPortalPage() {
                     }}
                     className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
                   >
+                    <option value="">(No Project • Direct Quick Requirement)</option>
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.project_code} &bull; {p.name}
+                        [{p.project_code}] {p.name}
                       </option>
                     ))}
                   </select>
+                  {reqProjectId ? (
+                    <div className="mt-1 text-[11px] font-black text-emerald-800 bg-emerald-50 p-1.5 border border-emerald-600 flex items-center gap-1.5">
+                      <span>✓</span>
+                      <span>Target Project ID: <strong>{projects.find((p) => p.id === reqProjectId)?.project_code}</strong></span>
+                    </div>
+                  ) : (
+                    <div className="mt-1 text-[11px] font-bold text-slate-600">
+                      ℹ Direct requisition will be processed without creating a dedicated project.
+                    </div>
+                  )}
                 </div>
 
                 <div>
