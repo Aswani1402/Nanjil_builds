@@ -14,31 +14,42 @@ export default function RFQDetailPage() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Authenticate and load RFQ
-    const formData = new URLSearchParams();
-    formData.append("username", "buyer@kbuilders.in");
-    formData.append("password", "Buyer@Kbuild2026");
+    async function loadRfq() {
+      try {
+        let token = localStorage.getItem("nb_token") || "";
+        let isBuilderUser = false;
+        try {
+          const stored = JSON.parse(localStorage.getItem("nb_user") || "null");
+          isBuilderUser = stored ? ["buyer", "approver", "admin"].includes(stored.role) : false;
+        } catch {
+          isBuilderUser = false;
+        }
 
-    fetch("http://127.0.0.1:8000/api/v1/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData.toString(),
-    })
-      .then((res) => res.json())
-      .then((tokenData) => {
-        return fetchApi(`/procurement/rfqs`, {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        if (!token || !isBuilderUser) {
+          const formData = new URLSearchParams();
+          formData.append("username", "buyer@kbuilders.in");
+          formData.append("password", "Buyer@Kbuild2026");
+          const tokenData: any = await fetchApi("/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: formData.toString(),
+          });
+          token = tokenData.access_token;
+          localStorage.setItem("nb_token", token);
+          localStorage.setItem("nb_user", JSON.stringify(tokenData));
+        }
+
+        const detail = await fetchApi(`/procurement/rfqs/${rfqId}`, {
+          headers: { Authorization: `Bearer ${token}` },
         });
-      })
-      .then((rfqs: any) => {
-        const found = rfqs.find((r: any) => r.id === rfqId || r.rfq_number === rfqId);
-        setRfq(found || rfqs[0]);
-        setLoading(false);
-      })
-      .catch((err) => {
+        setRfq(detail);
+      } catch (err) {
         console.error("Error loading RFQ:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    }
+    loadRfq();
   }, [rfqId]);
 
   if (loading) return <div className="py-20 text-center text-sm text-slate-500">Loading RFQ details...</div>;

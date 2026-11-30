@@ -17,6 +17,31 @@ interface Vendor {
   whatsapp_opt_in: boolean;
 }
 
+function mapLocationToTown(location: string | null): string {
+  if (!location) return "";
+  const value = location.toLowerCase();
+  const known: Array<[string, string]> = [
+    ["nagercoil", "Nagercoil"],
+    ["thuckalay", "Thuckalay"],
+    ["padmanabhapuram", "Thuckalay"],
+    ["marthandam", "Marthandam"],
+    ["kuzhithurai", "Marthandam"],
+    ["colachel", "Colachel"],
+    ["karungal", "Karungal"],
+    ["kottaram", "Kottaram"],
+    ["kanyakumari", "Kanyakumari"],
+    ["suchindram", "Suchindram"],
+    ["thingalnagar", "Thingalnagar"],
+    ["asaripallam", "Asaripallam"],
+    ["vadasery", "Vadasery"],
+    ["kottar", "Kottar"],
+  ];
+  for (const [needle, town] of known) {
+    if (value.includes(needle)) return town;
+  }
+  return "";
+}
+
 export default function VendorsDirectoryPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -27,6 +52,25 @@ export default function VendorsDirectoryPage() {
   const [claimPhone, setClaimPhone] = useState<string>("");
   const [claimConsent, setClaimConsent] = useState<boolean>(true);
   const [claimSuccess, setClaimSuccess] = useState<boolean>(false);
+
+  useEffect(() => {
+    const applyStoredLocation = () => {
+      try {
+        const stored = localStorage.getItem("nb_location");
+        const mapped = mapLocationToTown(stored);
+        if (mapped) setTown(mapped);
+      } catch {
+        // ignore storage errors
+      }
+    };
+    applyStoredLocation();
+    window.addEventListener("nb-location-changed", applyStoredLocation);
+    window.addEventListener("storage", applyStoredLocation);
+    return () => {
+      window.removeEventListener("nb-location-changed", applyStoredLocation);
+      window.removeEventListener("storage", applyStoredLocation);
+    };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams({ limit: "50" });
@@ -64,7 +108,20 @@ export default function VendorsDirectoryPage() {
     }
   };
 
-  const towns = ["Nagercoil", "Thuckalay", "Marthandam", "Colachel", "Kottaram", "Karungal", "Suchindram"];
+  const towns = [
+    "Nagercoil",
+    "Thuckalay",
+    "Marthandam",
+    "Colachel",
+    "Kottaram",
+    "Karungal",
+    "Suchindram",
+    "Kanyakumari",
+    "Thingalnagar",
+    "Asaripallam",
+    "Vadasery",
+    "Kottar",
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

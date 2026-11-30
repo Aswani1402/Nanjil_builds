@@ -1,26 +1,17 @@
 function getApiBaseUrl(): string {
-  // 1. Client-side browser runtime
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+
+  // Honour an explicitly configured remote API (e.g. a separately hosted backend).
+  if (envUrl && /^https?:\/\//.test(envUrl) && !/localhost|127\.0\.0\.1/.test(envUrl)) {
+    return envUrl.replace(/\/$/, "");
+  }
+
+  // Default: same-origin Next.js API routes.
   if (typeof window !== "undefined") {
-    const isLocalhost =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
-    const envUrl = process.env.NEXT_PUBLIC_API_URL;
-
-    // If running on production (e.g. *.vercel.app) and envUrl is localhost or not set, use same-origin relative "/api/v1"
-    if (!isLocalhost && (!envUrl || envUrl.includes("127.0.0.1") || envUrl.includes("localhost"))) {
-      return "/api/v1";
-    }
-
-    return envUrl || (isLocalhost ? "http://127.0.0.1:8000/api/v1" : "/api/v1");
+    return "/api/v1";
   }
 
-  // 2. Server-side runtime (functions / SSR)
-  if (process.env.API_URL) {
-    const internalUrl = process.env.API_URL.replace(/\/$/, "");
-    return internalUrl.endsWith("/api/v1") ? internalUrl : `${internalUrl}/api/v1`;
-  }
-
-  return process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+  return "http://localhost:3000/api/v1";
 }
 
 export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -44,4 +35,9 @@ export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): 
     throw new Error(errorDetail);
   }
   return res.json();
+}
+
+export function getStoredToken(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem("nb_token") || "";
 }

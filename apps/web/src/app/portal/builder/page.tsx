@@ -124,6 +124,7 @@ export default function BuilderPortalPage() {
 
   // Quick Action Notification
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [prefillApplied, setPrefillApplied] = useState<boolean>(false);
 
   // --- Phase 4 RFQ Creation & Detail State ---
   const [showCreateRfqModal, setShowCreateRfqModal] = useState<boolean>(false);
@@ -158,6 +159,84 @@ export default function BuilderPortalPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isLoggedIn || loading || prefillApplied) return;
+    const params = new URLSearchParams(window.location.search);
+    const service = params.get("rfq_service");
+    const openCart = params.get("cart") === "1";
+    const materialId = params.get("material_id");
+    const materialName = params.get("material_name");
+
+    let items: ReqLineItemInput[] = [];
+
+    if (service) {
+      items = [
+        {
+          material_id: "",
+          material_name: service,
+          subcategory_name: service,
+          quantity: 1,
+          unit: "Unit",
+          spec_notes: "Service quote request",
+          search_query: service,
+          search_results: [],
+          is_searching: false,
+        },
+      ];
+    } else if (openCart) {
+      try {
+        const cart = JSON.parse(localStorage.getItem("nb_requisition_cart") || "[]");
+        items = (Array.isArray(cart) ? cart : []).map((c: any) => ({
+          material_id: c.material_id || "",
+          material_name: c.material_name || "",
+          subcategory_name: c.subcategory_name || "General",
+          quantity: Number(c.quantity) || 1,
+          unit: c.unit || "Unit",
+          spec_notes: "",
+          search_query: c.material_name || "",
+          search_results: [],
+          is_searching: false,
+        }));
+      } catch {
+        items = [];
+      }
+    } else if (materialName || materialId) {
+      items = [
+        {
+          material_id: materialId || "",
+          material_name: materialName || "",
+          subcategory_name: "General",
+          quantity: 1,
+          unit: "Unit",
+          spec_notes: "",
+          search_query: materialName || "",
+          search_results: [],
+          is_searching: false,
+        },
+      ];
+    }
+
+    setPrefillApplied(true);
+    if (items.length === 0) return;
+
+    setReqItems(items);
+    setReqTitle(
+      service
+        ? `Service Quote: ${service}`
+        : items.length > 1
+        ? "Requisition Cart Request"
+        : `Requirement for ${items[0].material_name}`
+    );
+    if (projects.length > 0) setReqDeliveryAddress(projects[0].site_address);
+    if (openCart) {
+      localStorage.removeItem("nb_requisition_cart");
+      setActionNotice("Requisition cart loaded into a new purchase requirement.");
+      setTimeout(() => setActionNotice(null), 5000);
+    }
+    setShowCreateRequirement(true);
+    window.history.replaceState({}, "", "/portal/builder");
+  }, [isLoggedIn, loading, prefillApplied, projects, reqDeliveryAddress]);
+
   const performLogin = async (loginEmail: string, loginPass: string) => {
     setLoading(true);
     try {
@@ -165,14 +244,12 @@ export default function BuilderPortalPage() {
       formData.append("username", loginEmail);
       formData.append("password", loginPass);
 
-      const res = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
+      const res: any = await fetchApi("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: formData.toString(),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Authentication failed");
-
+      const data = res;
       localStorage.setItem("nb_token", data.access_token);
       localStorage.setItem("nb_user", JSON.stringify(data));
       setToken(data.access_token);
@@ -568,13 +645,11 @@ export default function BuilderPortalPage() {
         })),
       };
 
-      const res = await fetch("http://127.0.0.1:8000/api/v1/amal/webhook/indent", {
+      const data: any = await fetchApi("/amal/webhook/indent", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Amal intake failed");
 
       setShowAmalModal(false);
       setAmalIndentId("");

@@ -31,6 +31,7 @@ function AuthContent() {
   // Vendor OTP Verification state
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
   const [isOtpVerified, setIsOtpVerified] = useState(false);
   const [dpdpConsent, setDpdpConsent] = useState(false);
 
@@ -83,7 +84,7 @@ function AuthContent() {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSendVendorOtp = () => {
+  const handleSendVendorOtp = async () => {
     const cleanedPhone = phone.trim().replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(cleanedPhone)) {
       setErrors((prev) => ({ ...prev, phone: 'Enter a valid 10-digit mobile number before requesting OTP' }));
@@ -94,21 +95,64 @@ function AuthContent() {
       delete copy.phone;
       return copy;
     });
-    setOtpSent(true);
-    setSuccessMsg(`Simulated OTP sent to +91 ${cleanedPhone}. Use demo code: 123456`);
-  };
-
-  const handleVerifyOtp = () => {
-    if (otpCode.trim() === '123456' || otpCode.trim().length === 6) {
-      setIsOtpVerified(true);
-      setSuccessMsg('Mobile number verified successfully!');
-    } else {
-      setErrors((prev) => ({ ...prev, otp: 'Invalid verification code. Enter 123456 for testing.' }));
+    try {
+      const res = await fetch('/api/v1/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanedPhone }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Could not send OTP');
+      setOtpSent(true);
+      setDemoOtp(data.demo_code || '');
+      setSuccessMsg(
+        data.demo
+          ? `Demo OTP: ${data.demo_code}. Add FAST2SMS_API_KEY to send real SMS OTPs.`
+          : `OTP sent to +91 ${cleanedPhone}.`
+      );
+    } catch (err: any) {
+      setErrors((prev) => ({ ...prev, phone: err.message || 'Could not send OTP' }));
     }
   };
 
-  const handleGoogleOAuth = () => {
-    setApiError('Google OAuth is currently in configuration. Please use Email and Password sign-in below.');
+  const handleVerifyOtp = async () => {
+    const cleanedPhone = phone.trim().replace(/\D/g, '');
+    try {
+      const res = await fetch('/api/v1/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanedPhone, code: otpCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.verified) throw new Error(data.detail || 'Invalid verification code');
+      setIsOtpVerified(true);
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.otp;
+        return copy;
+      });
+      setSuccessMsg('Mobile number verified successfully!');
+    } catch (err: any) {
+      setErrors((prev) => ({ ...prev, otp: err.message || 'Invalid verification code' }));
+    }
+  };
+
+  const handleGoogleOAuth = async () => {
+    setApiError(null);
+    try {
+      const res = await fetch(`/api/v1/auth/google/start?role=${role}`);
+      const data = await res.json().catch(() => ({}));
+      if (data.configured && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setApiError(
+        data.message ||
+          'Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment to enable it.'
+      );
+    } catch {
+      setApiError('Could not start Google sign-in. Please use email and password below.');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -443,7 +487,7 @@ function AuthContent() {
                         Enter 6-Digit OTP
                       </label>
                       <span className="text-[10px] font-bold bg-amber-100 border border-black px-1.5 py-0.5 text-black">
-                        Demo Code: 123456
+                        {demoOtp ? `Demo Code: ${demoOtp}` : 'SMS OTP'}
                       </span>
                     </div>
                     <div className="flex gap-2">
@@ -470,7 +514,7 @@ function AuthContent() {
                 {isOtpVerified && (
                   <div className="p-2 bg-emerald-50 border-2 border-emerald-600 text-emerald-800 text-xs font-black flex items-center gap-1.5">
                     <span>✓</span>
-                    <span>Mobile number verified via OTP (Demo: 123456)</span>
+                    <span>Mobile number verified via OTP</span>
                   </div>
                 )}
               </div>
@@ -615,19 +659,14 @@ function AuthContent() {
 }
 
 function getApiEndpoint(endpoint: string): string {
-  if (typeof window !== 'undefined') {
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const envUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!isLocalhost && (!envUrl || envUrl.includes('127.0.0.1') || envUrl.includes('localhost'))) {
-      const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      return `/api/v1${cleanPath}`;
-    }
-    const base = (envUrl || (isLocalhost ? 'http://127.0.0.1:8000/api/v1' : '/api/v1')).replace(/\/$/, '');
+  const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (envUrl && /^https?:\/\//.test(envUrl) && !/localhost|127\.0\.0\.1/.test(envUrl)) {
+    const base = envUrl.replace(/\/$/, '');
     const cleanBase = base.endsWith('/api/v1') ? base : `${base}/api/v1`;
-    const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     return `${cleanBase}${cleanPath}`;
   }
-  return `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  return `/api/v1${cleanPath}`;
 }
 
 export default function AuthPage() {

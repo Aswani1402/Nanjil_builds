@@ -27,12 +27,64 @@ export default function CataloguePage() {
   const [total, setTotal] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
+  const [cartCount, setCartCount] = useState<number>(0);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("nb_requisition_cart");
+      const cart = raw ? JSON.parse(raw) : [];
+      setCartCount(Array.isArray(cart) ? cart.length : 0);
+    } catch {
+      setCartCount(0);
+    }
+  }, []);
 
   useEffect(() => {
     fetchApi<Category[]>("/catalogue/categories")
-      .then((data) => setCategories(data))
+      .then((data) => {
+        setCategories(data);
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const categoryName = params.get("category");
+          if (categoryName) {
+            const match = data.find((c) => c.name.toLowerCase() === categoryName.toLowerCase());
+            if (match) setSelectedCat(match.id);
+          }
+        } catch {
+          // ignore
+        }
+      })
       .catch((err) => console.error("Error loading categories:", err));
   }, []);
+
+  const addToCart = (material: any) => {
+    try {
+      const raw = localStorage.getItem("nb_requisition_cart");
+      const parsed = raw ? JSON.parse(raw) : [];
+      const cart = Array.isArray(parsed) ? parsed : [];
+      if (!cart.find((item: any) => item.material_id === material.id)) {
+        cart.push({
+          material_id: material.id,
+          material_name: material.name,
+          subcategory_name: material.subcategory_name || "General",
+          unit: material.unit || "Unit",
+          quantity: 1,
+        });
+      }
+      localStorage.setItem("nb_requisition_cart", JSON.stringify(cart));
+      setCartCount(cart.length);
+      setCartNotice(`${material.name} added to requisition cart.`);
+      setTimeout(() => setCartNotice(null), 2500);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const clearCart = () => {
+    localStorage.removeItem("nb_requisition_cart");
+    setCartCount(0);
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -133,7 +185,7 @@ export default function CataloguePage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
-                        onClick={() => alert(`Added ${m.name} to requirement requisition cart.`)}
+                        onClick={() => addToCart(m)}
                         className="text-xs font-semibold text-amber-600 hover:text-amber-800"
                       >
                         + Requisition
@@ -165,6 +217,29 @@ export default function CataloguePage() {
           </button>
         </div>
       </div>
+
+      {cartNotice && (
+        <div className="fixed bottom-24 right-4 z-50 px-4 py-2 bg-black text-white text-xs font-black uppercase border-2 border-black shadow-[3px_3px_0px_#FF5500]">
+          ✓ {cartNotice}
+        </div>
+      )}
+
+      {cartCount > 0 && (
+        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-2">
+          <a
+            href="/portal/builder?cart=1"
+            className="px-4 py-2.5 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+          >
+            🛒 Requisition Cart ({cartCount}) → Open in Builder
+          </a>
+          <button
+            onClick={clearCart}
+            className="px-2.5 py-2 bg-white text-black font-black text-[10px] uppercase border-2 border-black"
+          >
+            Clear
+          </button>
+        </div>
+      )}
     </div>
   );
 }

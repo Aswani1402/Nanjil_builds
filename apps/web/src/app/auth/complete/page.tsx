@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+export default function GoogleCompletePage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const payload = params.get("payload");
+      if (!payload) {
+        router.replace("/auth?error=google_missing");
+        return;
+      }
+      const binary = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      localStorage.setItem("nb_token", data.access_token);
+      localStorage.setItem("nb_user", JSON.stringify(data));
+      if (data.role === "admin") router.replace("/portal/admin");
+      else if (data.org_type === "vendor") router.replace("/portal/vendor");
+      else router.replace("/portal/builder");
+    } catch {
+      router.replace("/auth?error=google_decode");
+    }
+  }, [router]);
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="border-4 border-black bg-white p-6 shadow-[6px_6px_0px_#000] font-black uppercase tracking-wider text-black">
+        Completing Google sign-in...
+      </div>
+    </div>
+  );
+}

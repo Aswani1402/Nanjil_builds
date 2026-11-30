@@ -17,30 +17,44 @@ export default function CompareQuotesPage() {
   const [awardSuccess, setAwardSuccess] = useState<any>(null);
 
   useEffect(() => {
-    // Login as buyer to read comparison matrix
-    const formData = new URLSearchParams();
-    formData.append("username", "buyer@kbuilders.in");
-    formData.append("password", "Buyer@Kbuild2026");
+    async function loadComparison() {
+      try {
+        let token = localStorage.getItem("nb_token") || "";
+        let isBuilderUser = false;
+        try {
+          const stored = localStorage.getItem("nb_user");
+          const parsed = stored ? JSON.parse(stored) : null;
+          isBuilderUser = parsed ? ["buyer", "approver", "admin"].includes(parsed.role) : false;
+        } catch {
+          isBuilderUser = false;
+        }
 
-    fetch("http://127.0.0.1:8000/api/v1/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData.toString(),
-    })
-      .then((res) => res.json())
-      .then((tokenData) => {
-        return fetchApi(`/procurement/quotes/compare/${rfqId}`, {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        if (!token || !isBuilderUser) {
+          const formData = new URLSearchParams();
+          formData.append("username", "buyer@kbuilders.in");
+          formData.append("password", "Buyer@Kbuild2026");
+
+          const tokenData: any = await fetchApi("/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: formData.toString(),
+          });
+          token = tokenData.access_token;
+          localStorage.setItem("nb_token", token);
+          localStorage.setItem("nb_user", JSON.stringify(tokenData));
+        }
+
+        const matrixData = await fetchApi(`/procurement/quotes/compare/${rfqId}`, {
+          headers: { Authorization: `Bearer ${token}` },
         });
-      })
-      .then((matrixData) => {
         setData(matrixData);
-        setLoading(false);
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error("Error loading comparison:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    }
+    loadComparison();
   }, [rfqId]);
 
   const handleAward = async (quoteId: string) => {
@@ -50,13 +64,11 @@ export default function CompareQuotesPage() {
       formData.append("username", approverEmail);
       formData.append("password", approverPassword);
 
-      const authRes = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
+      const authData: any = await fetchApi("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: formData.toString(),
       });
-      const authData = await authRes.json();
-      if (!authRes.ok) throw new Error(authData.detail);
 
       // 2. Authorize Award
       const awardRes: any = await fetchApi(`/procurement/quotes/${quoteId}/award`, {

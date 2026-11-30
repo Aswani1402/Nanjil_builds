@@ -82,18 +82,19 @@ export default function VendorPortalPage() {
           loginParams.append("username", "vendor@aonebricks.com");
           loginParams.append("password", "Vendor@A1Brick2026");
 
-          const authRes = await fetch("http://127.0.0.1:8000/api/v1/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: loginParams.toString(),
-          });
-
-          if (authRes.ok) {
-            const data = await authRes.json();
+          try {
+            const data: any = await fetchApi("/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: loginParams.toString(),
+            });
             activeToken = data.access_token;
             if (typeof window !== "undefined" && activeToken) {
               localStorage.setItem("nb_token", activeToken);
+              localStorage.setItem("nb_user", JSON.stringify(data));
             }
+          } catch (loginErr) {
+            console.error("Vendor demo login failed:", loginErr);
           }
         }
 

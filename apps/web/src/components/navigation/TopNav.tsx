@@ -84,6 +84,7 @@ export default function TopNav() {
     setCurrentLocation(newLoc);
     try {
       localStorage.setItem("nb_location", newLoc);
+      window.dispatchEvent(new Event("nb-location-changed"));
     } catch (e) {
       console.error(e);
     }

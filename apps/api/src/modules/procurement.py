@@ -1025,7 +1025,7 @@ def compare_quotes(rfq_id: str, user: User = Depends(get_current_user), db: Sess
 def award_quote_and_create_po(
     quote_id: str,
     req: AwardQuoteRequest,
-    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    user: User = Depends(require_roles("approver", "admin")),
     db: Session = Depends(get_db)
 ):
     """

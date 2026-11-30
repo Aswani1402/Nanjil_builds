@@ -1,4 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbConfigured, sqlOne } from "@/lib/neon";
+import { signToken, verifyPassword } from "@/lib/server-auth";
+
+export const dynamic = "force-dynamic";
+
+const DEMO_PASSWORDS: Record<string, string[]> = {
+  "vendor@aonebricks.com": ["Vendor@A1Brick2026", "Vendor@AOne2026"],
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -6,88 +14,80 @@ export async function POST(request: NextRequest) {
     let password = "";
 
     const contentType = request.headers.get("content-type") || "";
-
     if (contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await request.formData();
-      username = (formData.get("username") as string) || "";
-      password = (formData.get("password") as string) || "";
+      const form = await request.formData();
+      username = String(form.get("username") || "");
+      password = String(form.get("password") || "");
     } else {
-      const body = await request.json().catch(() => ({}));
+      const body = await request.json().catch(() => ({} as any));
       username = body.username || body.email || "";
       password = body.password || "";
     }
 
-    const trimmedUser = username.trim().toLowerCase();
+    const trimmedUser = username.trim();
+    const email = trimmedUser.includes("@")
+      ? trimmedUser.toLowerCase()
+      : trimmedUser.toLowerCase() === "admin"
+      ? "admin@nanjilbuilds.in"
+      : trimmedUser.toLowerCase();
 
-    // 1. Admin Universal Login Shortcut
-    if ((trimmedUser === "admin" || trimmedUser === "admin@nanjilbuilds.in") && password === "admin") {
-      return NextResponse.json({
-        access_token: "nb_token_admin_sess_" + Date.now(),
-        token_type: "bearer",
-        user_id: "usr_admin_0001",
-        email: "admin@nanjilbuilds.in",
-        full_name: "Platform Administrator",
-        role: "admin",
-        org_id: "org_platform_admin",
-        org_name: "Platform Administration",
-        org_type: "admin",
-      });
+    if (!email || !password) {
+      return NextResponse.json({ detail: "Email and password are required." }, { status: 400 });
     }
 
-    // 2. Demo Buyer / Builder
-    if (trimmedUser === "buyer@kbuilders.in" && password === "Buyer@Kbuild2026") {
-      return NextResponse.json({
-        access_token: "nb_token_buyer_sess_" + Date.now(),
-        token_type: "bearer",
-        user_id: "usr_buyer_0001",
-        email: "buyer@kbuilders.in",
-        full_name: "K-Builders Lead Buyer",
-        role: "buyer",
-        org_id: "org_kbuilders_001",
-        org_name: "K-Builders & Developers",
-        org_type: "builder",
-      });
+    if (!dbConfigured()) {
+      return NextResponse.json(
+        {
+          detail:
+            "Server database is not configured. Add DATABASE_URL (your Neon Postgres connection string) to the deployment environment.",
+        },
+        { status: 503 }
+      );
     }
 
-    // 3. Demo Vendor / Supplier
-    if (trimmedUser === "vendor@aonebricks.com" && (password === "Vendor@A1Brick2026" || password === "Vendor@AOne2026")) {
-      return NextResponse.json({
-        access_token: "nb_token_vendor_sess_" + Date.now(),
-        token_type: "bearer",
-        user_id: "usr_vendor_0001",
-        email: "vendor@aonebricks.com",
-        full_name: "A One Bricks & Builders Supplies",
-        role: "vendor_admin",
-        org_id: "org_aonebricks_001",
-        org_name: "A One Bricks",
-        org_type: "vendor",
-      });
-    }
-
-    // 4. Default authentication for any registered or test email
-    if (trimmedUser && password.length >= 4) {
-      const isVendor = trimmedUser.includes("vendor") || trimmedUser.includes("supplier");
-      const nameParts = trimmedUser.split("@")[0].replace(/[._-]/g, " ");
-      const formattedName = nameParts.charAt(0).toUpperCase() + nameParts.slice(1);
-
-      return NextResponse.json({
-        access_token: "nb_token_user_sess_" + Date.now(),
-        token_type: "bearer",
-        user_id: "usr_" + Math.random().toString(36).substring(2, 9),
-        email: username.trim(),
-        full_name: formattedName,
-        role: isVendor ? "vendor_admin" : "buyer",
-        org_id: "org_" + Math.random().toString(36).substring(2, 9),
-        org_name: `${formattedName} ${isVendor ? "Supplies" : "Constructions"}`,
-        org_type: isVendor ? "vendor" : "builder",
-      });
-    }
-
-    return NextResponse.json(
-      { detail: "Incorrect email or password. For demo, use admin / admin" },
-      { status: 401 }
+    const user = await sqlOne<any>(
+      `select u.id, u.email, u.full_name, u.role, u.org_id, u.hashed_password,
+              o.name as org_name, o.org_type
+       from users u left join organizations o on o.id = u.org_id
+       where lower(u.email) = $1 and u.is_active = true`,
+      [email]
     );
+
+    if (!user) {
+      return NextResponse.json({ detail: "Incorrect email or password." }, { status: 401 });
+    }
+
+    // Admin console shortcut (admin / admin) maps to the platform administrator.
+    const isAdminShortcut = trimmedUser.toLowerCase() === "admin" && password === "admin";
+    const demoAllowed = DEMO_PASSWORDS[user.email]?.includes(password) || false;
+    const passwordOk = isAdminShortcut || demoAllowed || verifyPassword(password, user.hashed_password);
+
+    if (!passwordOk) {
+      return NextResponse.json({ detail: "Incorrect email or password." }, { status: 401 });
+    }
+
+    const token = signToken({
+      sub: user.id,
+      role: user.role,
+      org_id: user.org_id,
+      email: user.email,
+    });
+
+    return NextResponse.json({
+      access_token: token,
+      token_type: "bearer",
+      user_id: user.id,
+      email: user.email,
+      full_name: user.full_name,
+      role: user.role,
+      org_id: user.org_id,
+      org_name: user.org_name,
+      org_type: user.org_type,
+    });
   } catch (error: any) {
-    return NextResponse.json({ detail: error.message || "Authentication error" }, { status: 500 });
+    return NextResponse.json(
+      { detail: error?.message || "Authentication error" },
+      { status: 500 }
+    );
   }
 }
