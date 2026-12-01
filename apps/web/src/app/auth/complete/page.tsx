@@ -10,6 +10,7 @@ export default function GoogleCompletePage() {
     try {
       const params = new URLSearchParams(window.location.search);
       const payload = params.get("payload");
+      const nextPath = params.get("next");
       if (!payload) {
         router.replace("/auth?error=google_missing");
         return;
@@ -19,9 +20,15 @@ export default function GoogleCompletePage() {
       const data = JSON.parse(new TextDecoder().decode(bytes));
       localStorage.setItem("nb_token", data.access_token);
       localStorage.setItem("nb_user", JSON.stringify(data));
-      if (data.role === "admin") router.replace("/portal/admin");
-      else if (data.org_type === "vendor") router.replace("/portal/vendor");
-      else router.replace("/portal/builder");
+      if (nextPath && nextPath.startsWith("/")) {
+        router.replace(nextPath);
+      } else if (data.role === "admin") {
+        router.replace("/portal/admin");
+      } else if (data.org_type === "vendor") {
+        router.replace("/portal/vendor");
+      } else {
+        router.replace("/portal/builder");
+      }
     } catch {
       router.replace("/auth?error=google_decode");
     }

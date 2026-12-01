@@ -15,6 +15,9 @@ function AuthContent() {
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
   const initialRoleParam = searchParams.get('role');
   const initialRole: UserRole = initialRoleParam === 'vendor' ? 'vendor' : 'builder';
+  const nextParam = searchParams.get('next');
+  const nextPath = nextParam && nextParam.startsWith('/') ? nextParam : '';
+  const oauthErrorParam = searchParams.get('error');
 
   const [role, setRole] = useState<UserRole>(initialRole);
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -37,7 +40,9 @@ function AuthContent() {
 
   // Status & feedback
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(
+    oauthErrorParam ? `Google sign-in failed (${oauthErrorParam}). Please try again or sign in with email.` : null
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -140,7 +145,8 @@ function AuthContent() {
   const handleGoogleOAuth = async () => {
     setApiError(null);
     try {
-      const res = await fetch(`/api/v1/auth/google/start?role=${role}`);
+      const nextQuery = nextPath ? `&next=${encodeURIComponent(nextPath)}` : '';
+      const res = await fetch(`/api/v1/auth/google/start?role=${role}${nextQuery}`);
       const data = await res.json().catch(() => ({}));
       if (data.configured && data.url) {
         window.location.href = data.url;
@@ -202,7 +208,9 @@ function AuthContent() {
         setSuccessMsg(`Login successful! Redirecting to ${role} portal...`);
 
         setTimeout(() => {
-          if (data.role === 'admin') {
+          if (nextPath) {
+            router.push(nextPath);
+          } else if (data.role === 'admin') {
             router.push('/portal/admin');
           } else if (data.org_type === 'vendor') {
             router.push('/portal/vendor');
@@ -250,7 +258,9 @@ function AuthContent() {
         setSuccessMsg(`Account created successfully! Redirecting...`);
 
         setTimeout(() => {
-          if (role === 'vendor') {
+          if (nextPath) {
+            router.push(nextPath);
+          } else if (role === 'vendor') {
             router.push('/portal/vendor');
           } else {
             router.push('/portal/builder');

@@ -1,0 +1,780 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { fetchApi } from "@/lib/api";
+
+export interface RequirementLineInput {
+  id?: string;
+  material_id: string | null;
+  material_name: string;
+  subcategory_name: string;
+  quantity: number;
+  unit: string;
+  spec_notes: string;
+  search_query: string;
+  search_results: any[];
+  is_searching: boolean;
+}
+
+interface ProjectOption {
+  id: string;
+  name: string;
+  project_code: string;
+  site_address: string;
+}
+
+interface RequirementFormViewProps {
+  mode: "create" | "view";
+  token?: string;
+  projects?: ProjectOption[];
+  requirementData?: any;
+  initialProjectId?: string;
+  initialDeliveryAddress?: string;
+  initialTitle?: string;
+  initialItems?: RequirementLineInput[];
+  onClose?: () => void;
+  onSubmitted?: (res: any) => void;
+  onProjectCreated?: (proj: any) => void;
+}
+
+const DEFAULT_ROW: RequirementLineInput = {
+  material_id: null,
+  material_name: "",
+  subcategory_name: "General",
+  quantity: 100,
+  unit: "Bags",
+  spec_notes: "",
+  search_query: "",
+  search_results: [],
+  is_searching: false,
+};
+
+export default function RequirementFormView({
+  mode,
+  token = "",
+  projects = [],
+  requirementData,
+  initialProjectId = "",
+  initialDeliveryAddress = "",
+  initialTitle = "",
+  initialItems,
+  onClose,
+  onSubmitted,
+  onProjectCreated,
+}: RequirementFormViewProps) {
+  const isView = mode === "view";
+
+  // Form states (populated from requirementData when mode === 'view')
+  const [reqProjectId, setReqProjectId] = useState<string>(
+    isView ? requirementData?.project_id || "" : initialProjectId
+  );
+  const [reqTitle, setReqTitle] = useState<string>(
+    isView ? requirementData?.title || "" : initialTitle
+  );
+  const [reqDeliveryAddress, setReqDeliveryAddress] = useState<string>(
+    isView ? requirementData?.delivery_address || "" : initialDeliveryAddress
+  );
+  const [reqDeliveryDate, setReqDeliveryDate] = useState<string>(
+    isView && requirementData?.delivery_date
+      ? String(requirementData.delivery_date).split("T")[0]
+      : ""
+  );
+  const [reqItems, setReqItems] = useState<RequirementLineInput[]>(() => {
+    if (isView && Array.isArray(requirementData?.items) && requirementData.items.length > 0) {
+      return requirementData.items.map((it: any) => ({
+        id: it.id,
+        material_id: it.material_id || null,
+        material_name: it.material_name || "",
+        subcategory_name: it.subcategory_name || "General",
+        quantity: Number(it.quantity) || 1,
+        unit: it.unit || "Unit",
+        spec_notes: it.spec_notes || "",
+        search_query: it.material_name || "",
+        search_results: [],
+        is_searching: false,
+      }));
+    }
+    if (initialItems && initialItems.length > 0) return initialItems;
+    return [{ ...DEFAULT_ROW }];
+  });
+
+  const [createReqError, setCreateReqError] = useState<string | null>(null);
+  const [isCreatingReq, setIsCreatingReq] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+
+  // Quick inline Create Project inside Post Requirement
+  const [showQuickProject, setShowQuickProject] = useState<boolean>(false);
+  const [quickProjName, setQuickProjName] = useState<string>("");
+  const [quickProjAddr, setQuickProjAddr] = useState<string>("");
+  const [quickProjTown, setQuickProjTown] = useState<string>("Nagercoil");
+  const [quickProjPin, setQuickProjPin] = useState<string>("629001");
+  const [isCreatingProj, setIsCreatingProj] = useState<boolean>(false);
+
+  const handleMaterialSearch = async (index: number, query: string) => {
+    if (isView) return;
+    const updated = [...reqItems];
+    updated[index].search_query = query;
+    updated[index].material_name = query;
+    updated[index].material_id = null;
+    setReqItems(updated);
+
+    if (query.trim().length < 2) {
+      updated[index].search_results = [];
+      setReqItems([...updated]);
+      return;
+    }
+
+    updated[index].is_searching = true;
+    try {
+      const res: any = await fetchApi(`/catalogue/materials?q=${encodeURIComponent(query)}&limit=8`);
+      updated[index].search_results = res.items || [];
+    } catch {
+      updated[index].search_results = [];
+    } finally {
+      updated[index].is_searching = false;
+      setReqItems([...updated]);
+    }
+  };
+
+  const handleSelectMaterial = (index: number, mat: any) => {
+    const updated = [...reqItems];
+    updated[index].material_id = mat.id;
+    updated[index].material_name = mat.name;
+    updated[index].subcategory_name = mat.subcategory_name || "General";
+    updated[index].unit = mat.unit || updated[index].unit || "Unit";
+    updated[index].search_query = mat.name;
+    updated[index].search_results = [];
+    if (mat.spec && !updated[index].spec_notes) {
+      updated[index].spec_notes = mat.spec;
+    }
+    setReqItems(updated);
+  };
+
+  const addRequirementRow = () => {
+    setReqItems([
+      ...reqItems,
+      { ...DEFAULT_ROW, quantity: 50, unit: "Nos" },
+    ]);
+  };
+
+  const removeRequirementRow = (index: number) => {
+    if (reqItems.length <= 1) return;
+    setReqItems(reqItems.filter((_, i) => i !== index));
+  };
+
+  const handleQuickCreateProject = async () => {
+    if (!quickProjName.trim() || !quickProjAddr.trim()) {
+      setCreateReqError("Project Name and Site Address are required to create a project.");
+      return;
+    }
+    setCreateReqError(null);
+    setIsCreatingProj(true);
+    try {
+      const res: any = await fetchApi("/projects", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: quickProjName.trim(),
+          site_address: quickProjAddr.trim(),
+          town: quickProjTown,
+          pincode: quickProjPin,
+          budget_paise: 250000000,
+        }),
+      });
+      const createdProj: ProjectOption = {
+        id: res.id,
+        name: res.name,
+        project_code: res.project_code,
+        site_address: quickProjAddr.trim(),
+      };
+      setReqProjectId(createdProj.id);
+      setReqDeliveryAddress(createdProj.site_address);
+      setShowQuickProject(false);
+      setQuickProjName("");
+      setQuickProjAddr("");
+      onProjectCreated?.(createdProj);
+    } catch (err: any) {
+      setCreateReqError(err.message || "Failed to create project.");
+    } finally {
+      setIsCreatingProj(false);
+    }
+  };
+
+  const handleCreateRequirement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isView) return;
+    setCreateReqError(null);
+
+    if (!reqTitle.trim()) {
+      setCreateReqError("Requirement title is required.");
+      return;
+    }
+    if (!reqDeliveryAddress.trim()) {
+      setCreateReqError("Delivery site address is required.");
+      return;
+    }
+    if (reqItems.length === 0) {
+      setCreateReqError("Add at least one material line item.");
+      return;
+    }
+
+    for (let i = 0; i < reqItems.length; i++) {
+      const it = reqItems[i];
+      if (!it.material_name.trim()) {
+        setCreateReqError(`Line item #${i + 1}: Material name is required.`);
+        return;
+      }
+      if (it.quantity <= 0) {
+        setCreateReqError(`Line item #${i + 1}: Quantity must be greater than zero.`);
+        return;
+      }
+      if (!it.unit.trim()) {
+        setCreateReqError(`Line item #${i + 1}: Unit is required.`);
+        return;
+      }
+    }
+
+    setIsCreatingReq(true);
+    try {
+      const payload = {
+        project_id: reqProjectId ? reqProjectId.trim() : null,
+        title: reqTitle.trim(),
+        delivery_address: reqDeliveryAddress.trim(),
+        delivery_date: reqDeliveryDate || null,
+        items: reqItems.map((it) => ({
+          material_id: it.material_id || null,
+          material_name: it.material_name.trim(),
+          subcategory_name: it.subcategory_name.trim() || "General",
+          quantity: Number(it.quantity),
+          unit: it.unit.trim(),
+          spec_notes: it.spec_notes.trim() || null,
+        })),
+      };
+
+      const res: any = await fetchApi("/procurement/requirements", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      });
+
+      onSubmitted?.(res);
+    } catch (err: any) {
+      setCreateReqError(err.message || "Failed to create requirement.");
+    } finally {
+      setIsCreatingReq(false);
+    }
+  };
+
+  const selectedProjectObj = projects.find((p) => p.id === reqProjectId);
+  const displayProjectLabel = isView
+    ? requirementData?.project_code
+      ? `[${requirementData.project_code}] ${requirementData.project_name || ""}`
+      : requirementData?.project_name || "(No Project • Direct Quick Requirement)"
+    : "";
+  const displayProjectCode = isView
+    ? requirementData?.project_code || ""
+    : selectedProjectObj?.project_code || "";
+
+  const vendorFormPath =
+    requirementData?.vendor_form_path ||
+    (requirementData?.rfq_id
+      ? `/quote/${requirementData.rfq_id}`
+      : requirementData?.id
+      ? `/quote/${requirementData.id}`
+      : "");
+  const fullVendorFormUrl =
+    typeof window !== "undefined" && vendorFormPath
+      ? `${window.location.origin}${vendorFormPath}`
+      : vendorFormPath;
+
+  const handleCopyVendorLink = async () => {
+    if (!fullVendorFormUrl) return;
+    try {
+      await navigator.clipboard.writeText(fullVendorFormUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 3000);
+    } catch {
+      alert(`Vendor Form Link: ${fullVendorFormUrl}`);
+    }
+  };
+
+  return (
+    <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] w-full p-6 sm:p-8 space-y-6">
+      {/* Header matching Screenshot 2 */}
+      <div className="flex justify-between items-center border-b-3 border-black pb-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+              {isView
+                ? requirementData?.requirement_code || requirementData?.id || "REQUIREMENT"
+                : "PHASE 3 WORKFLOW"}
+            </span>
+            {isView && requirementData?.rfq_number && (
+              <span className="bg-black text-white font-mono font-black uppercase text-[10px] px-2 py-0.5">
+                {requirementData.rfq_number}
+              </span>
+            )}
+            {isView && requirementData?.source && (
+              <span className="bg-white text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+                SOURCE: {requirementData.source}
+              </span>
+            )}
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight mt-1 text-black">
+            {isView ? "Purchase Requirement Details" : "Create Purchase Requirement"}
+          </h2>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+          >
+            [CLOSE]
+          </button>
+        )}
+      </div>
+
+      {createReqError && (
+        <div className="p-3 bg-white border-2 border-black text-xs font-black uppercase text-black">
+          <span className="bg-[#FF5500] text-white px-1.5 py-0.5 mr-1">ERROR</span>
+          {createReqError}
+        </div>
+      )}
+
+      <form onSubmit={handleCreateRequirement} className="space-y-6">
+        {/* Project Selection & Title (Exact Screenshot 2 2-col layout) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-black uppercase tracking-wider text-black">
+                Assign to Project (Optional)
+              </label>
+              {!isView && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickProject(!showQuickProject)}
+                  className="text-[10px] font-black uppercase text-[#FF5500] hover:underline"
+                >
+                  {showQuickProject ? "Cancel New Project" : "+ Create New Project"}
+                </button>
+              )}
+            </div>
+
+            {isView ? (
+              <div className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black">
+                {displayProjectLabel}
+              </div>
+            ) : (
+              <select
+                value={reqProjectId}
+                onChange={(e) => {
+                  setReqProjectId(e.target.value);
+                  const proj = projects.find((p) => p.id === e.target.value);
+                  if (proj) setReqDeliveryAddress(proj.site_address);
+                }}
+                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+              >
+                <option value="">(No Project • Direct Quick Requirement)</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    [{p.project_code}] {p.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {displayProjectCode ? (
+              <div className="mt-1 text-[11px] font-black text-emerald-800 bg-emerald-50 p-1.5 border border-emerald-600 flex items-center gap-1.5">
+                <span>✓</span>
+                <span>
+                  Target Project ID: <strong>{displayProjectCode}</strong>
+                </span>
+              </div>
+            ) : (
+              <div className="mt-1 text-[11px] font-bold text-slate-600">
+                ℹ Direct requisition processed without creating a dedicated project.
+              </div>
+            )}
+
+            {/* Quick Inline Project Creator */}
+            {!isView && showQuickProject && (
+              <div className="mt-3 p-3 bg-slate-50 border-2 border-black space-y-2.5">
+                <div className="text-[11px] font-black uppercase text-black">
+                  Quick Create Project
+                </div>
+                <input
+                  type="text"
+                  value={quickProjName}
+                  onChange={(e) => setQuickProjName(e.target.value)}
+                  placeholder="Project Name (e.g. Vadasery Villa)"
+                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                />
+                <input
+                  type="text"
+                  value={quickProjAddr}
+                  onChange={(e) => setQuickProjAddr(e.target.value)}
+                  placeholder="Site Address"
+                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={quickProjTown}
+                    onChange={(e) => setQuickProjTown(e.target.value)}
+                    placeholder="Town"
+                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  />
+                  <input
+                    type="text"
+                    value={quickProjPin}
+                    onChange={(e) => setQuickProjPin(e.target.value)}
+                    placeholder="PIN"
+                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={isCreatingProj}
+                  onClick={handleQuickCreateProject}
+                  className="px-3 py-1.5 bg-[#FF5500] text-black font-black text-[11px] uppercase border-2 border-black"
+                >
+                  {isCreatingProj ? "Creating..." : "Save Project & Select"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              Requirement Title <span className="text-[#FF5500]">*</span>
+            </label>
+            <input
+              type="text"
+              readOnly={isView}
+              value={reqTitle}
+              onChange={(e) => !isView && setReqTitle(e.target.value)}
+              placeholder="e.g. Foundation Concrete & Rebar Batch 1"
+              className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+            />
+          </div>
+        </div>
+
+        {/* Delivery Details (Exact Screenshot 2 3-col layout) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              Site Delivery Address <span className="text-[#FF5500]">*</span>
+            </label>
+            <input
+              type="text"
+              readOnly={isView}
+              value={reqDeliveryAddress}
+              onChange={(e) => !isView && setReqDeliveryAddress(e.target.value)}
+              placeholder="e.g. Plot 14, Asaripallam Road, Vadasery"
+              className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              Required Delivery Date
+            </label>
+            {isView ? (
+              <div className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black">
+                {reqDeliveryDate || "Open Schedule"}
+              </div>
+            ) : (
+              <input
+                type="date"
+                value={reqDeliveryDate}
+                onChange={(e) => setReqDeliveryDate(e.target.value)}
+                className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Material Line Items Container (Exact Screenshot 2 Boxed Style) */}
+        <div className="border-3 border-black p-4 bg-white space-y-4">
+          <div className="flex justify-between items-center border-b-2 border-black pb-2">
+            <span className="text-xs font-black uppercase tracking-wider text-black">
+              Material Line Items ({reqItems.length})
+            </span>
+            {!isView && (
+              <button
+                type="button"
+                onClick={addRequirementRow}
+                className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+              >
+                + Add Material Row
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            {reqItems.map((item, idx) => (
+              <div
+                key={item.id || idx}
+                className="border-2 border-black p-3 bg-white space-y-3 relative shadow-[2px_2px_0px_#000]"
+              >
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] font-black uppercase bg-black text-white px-2 py-0.5">
+                    Line Item #{idx + 1}
+                  </span>
+                  {!isView && reqItems.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeRequirementRow(idx)}
+                      className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-black hover:bg-black hover:text-white"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                {/* Material Name / Search */}
+                <div className="relative">
+                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                    {isView
+                      ? "Material Name *"
+                      : "Search 6,319 Catalogue Materials or Custom Name *"}
+                  </label>
+                  <input
+                    type="text"
+                    readOnly={isView}
+                    value={isView ? item.material_name : item.search_query}
+                    onChange={(e) => handleMaterialSearch(idx, e.target.value)}
+                    placeholder="Type 'cement', 'steel', 'brick', 'sand', 'paint'..."
+                    className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                  />
+
+                  {!isView && item.search_results && item.search_results.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border-3 border-black shadow-[4px_4px_0px_#000] max-h-48 overflow-y-auto">
+                      {item.search_results.map((mat: any) => (
+                        <div
+                          key={mat.id}
+                          onClick={() => handleSelectMaterial(idx, mat)}
+                          className="p-2 border-b border-black/20 hover:bg-[#FF5500]/20 cursor-pointer text-xs"
+                        >
+                          <div className="font-black uppercase text-black">{mat.name}</div>
+                          <div className="text-[10px] text-black/70 font-bold uppercase">
+                            {mat.subcategory_name} &bull; Unit: {mat.unit || "Unit"} &bull;{" "}
+                            {mat.spec || "Standard Spec"}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Quantity / Unit / Subcategory Tag */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      Quantity <span className="text-[#FF5500]">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      readOnly={isView}
+                      value={item.quantity}
+                      onChange={(e) => {
+                        if (isView) return;
+                        const updated = [...reqItems];
+                        updated[idx].quantity = parseInt(e.target.value) || 0;
+                        setReqItems(updated);
+                      }}
+                      className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      Unit <span className="text-[#FF5500]">*</span>
+                    </label>
+                    {isView ? (
+                      <div className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black">
+                        {item.unit}
+                      </div>
+                    ) : (
+                      <select
+                        value={item.unit}
+                        onChange={(e) => {
+                          const updated = [...reqItems];
+                          updated[idx].unit = e.target.value;
+                          setReqItems(updated);
+                        }}
+                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                      >
+                        <option value="Bags">Bags</option>
+                        <option value="Tonnes">Tonnes</option>
+                        <option value="Nos">Nos (Pieces)</option>
+                        <option value="Sq.Ft">Sq.Ft</option>
+                        <option value="Cu.Ft">Cu.Ft</option>
+                        <option value="Cum">Cum (Cubic Metre)</option>
+                        <option value="Meters">Meters</option>
+                        <option value="Litres">Litres</option>
+                        <option value="Unit">Unit</option>
+                      </select>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      Subcategory Tag
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={isView}
+                      value={item.subcategory_name}
+                      onChange={(e) => {
+                        if (isView) return;
+                        const updated = [...reqItems];
+                        updated[idx].subcategory_name = e.target.value;
+                        setReqItems(updated);
+                      }}
+                      className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                    />
+                  </div>
+                </div>
+
+                {/* Technical Specs & Notes */}
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                    Technical Specifications & Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly={isView}
+                    value={item.spec_notes}
+                    onChange={(e) => {
+                      if (isView) return;
+                      const updated = [...reqItems];
+                      updated[idx].spec_notes = e.target.value;
+                      setReqItems(updated);
+                    }}
+                    placeholder={
+                      isView
+                        ? "No additional technical notes"
+                        : "e.g. 53-grade OPC, Fe550D test-certified, 9-inch solid block"
+                    }
+                    className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Shareable Vendor Form Link Box (Mode === View) */}
+        {isView && vendorFormPath && (
+          <div className="p-4 bg-[#FFF7ED] border-3 border-black shadow-[4px_4px_0px_#000] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-black uppercase bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                  SHAREABLE VENDOR QUOTATION FORM LINK
+                </span>
+                <p className="text-xs font-bold text-black mt-1">
+                  Send this direct form link to any vendor/supplier. When clicked, it opens the quotation form to enter material rates &amp; details.
+                </p>
+              </div>
+              {requirementData?.rfq_number && (
+                <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+                  {requirementData.rfq_number}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+              <input
+                type="text"
+                readOnly
+                value={fullVendorFormUrl}
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+                className="flex-1 bg-white border-2 border-black p-2 font-mono text-xs font-bold text-black"
+              />
+              <button
+                type="button"
+                onClick={handleCopyVendorLink}
+                className="px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition whitespace-nowrap"
+              >
+                {copiedLink ? "✓ Link Copied!" : "📋 Copy Vendor Link"}
+              </button>
+              <Link
+                href={vendorFormPath}
+                target="_blank"
+                className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition text-center whitespace-nowrap"
+              >
+                🔗 Open Form &rarr;
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Notice */}
+        <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
+          {isView ? (
+            <>
+              Permanent Requirement ID:{" "}
+              <span className="font-mono font-black text-black">
+                {requirementData?.requirement_code || requirementData?.id}
+              </span>
+              {requirementData?.rfq_number && (
+                <>
+                  {" "}
+                  &bull; Linked RFQ:{" "}
+                  <span className="font-mono font-black text-black">
+                    {requirementData.rfq_number}
+                  </span>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              Notice: A permanent requirement ID (e.g.{" "}
+              <span className="font-mono font-black text-black">REQ-YYYYMMDD-XXX</span>) and a shareable{" "}
+              <span className="font-mono font-black text-black">Vendor Quote Form Link</span> will be automatically created on submission.
+            </>
+          )}
+        </div>
+
+        {/* Footer Buttons */}
+        <div className="pt-2 flex flex-wrap justify-between items-center gap-3">
+          {isView && requirementData?.rfq_id ? (
+            <Link
+              href={`/portal/builder/rfqs/${requirementData.rfq_id}/compare`}
+              className="px-5 py-2.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+            >
+              ⚖️ View &amp; Compare Vendor Quotes ({requirementData.quotes_count || 0}) &rarr;
+            </Link>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex justify-end gap-3">
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+              >
+                {isView ? "Close View" : "Cancel"}
+              </button>
+            )}
+            {!isView && (
+              <button
+                type="submit"
+                disabled={isCreatingReq}
+                className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none disabled:opacity-50"
+              >
+                {isCreatingReq ? "Submitting..." : "Submit Purchase Requirement"}
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

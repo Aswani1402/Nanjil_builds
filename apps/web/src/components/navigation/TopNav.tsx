@@ -34,6 +34,7 @@ export default function TopNav() {
   // Sign-in selection modal state
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [signInPrompt, setSignInPrompt] = useState<string | undefined>(undefined);
+  const [signInNextPath, setSignInNextPath] = useState<string | undefined>(undefined);
 
   // Notification message banner
   const [notification, setNotification] = useState<string | null>(null);
@@ -104,12 +105,13 @@ export default function TopNav() {
     e.preventDefault();
     if (!currentUser) {
       setSignInPrompt("Sign in as a Builder to post a new purchase requirement");
+      setSignInNextPath("/post-requirement");
       setSignInModalOpen(true);
       return;
     }
 
     if (currentUser.role === "admin" || currentUser.org_type === "builder" || currentUser.role === "buyer") {
-      router.push("/portal/builder");
+      router.push("/post-requirement");
     } else {
       setNotification("Posting requirements is reserved for Builder/Developer accounts. You are currently signed in as a Supplier/Vendor.");
       setTimeout(() => setNotification(null), 5000);
@@ -121,6 +123,7 @@ export default function TopNav() {
     e.preventDefault();
     if (!currentUser) {
       setSignInPrompt("Sign in to access Purchase Management & Orders");
+      setSignInNextPath("/purchase-management");
       setSignInModalOpen(true);
       return;
     }
@@ -128,13 +131,13 @@ export default function TopNav() {
     if (currentUser.org_type === "vendor" || currentUser.role === "vendor_admin") {
       router.push("/portal/vendor");
     } else {
-      // Both Builder and Admin open the Purchase & Procurement Management workspace
-      router.push("/portal/builder");
+      router.push("/purchase-management");
     }
   };
 
   const openSignInModal = () => {
     setSignInPrompt(undefined);
+    setSignInNextPath(undefined);
     setSignInModalOpen(true);
   };
 
@@ -471,6 +474,7 @@ export default function TopNav() {
         isOpen={signInModalOpen}
         onClose={() => setSignInModalOpen(false)}
         promptMessage={signInPrompt}
+        nextPath={signInNextPath}
       />
     </>
   );

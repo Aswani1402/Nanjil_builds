@@ -7,12 +7,14 @@ interface SignInSelectionModalProps {
   isOpen: boolean;
   onClose: () => void;
   promptMessage?: string;
+  nextPath?: string;
 }
 
 export default function SignInSelectionModal({
   isOpen,
   onClose,
   promptMessage,
+  nextPath,
 }: SignInSelectionModalProps) {
   const router = useRouter();
 
@@ -20,7 +22,8 @@ export default function SignInSelectionModal({
 
   const navigateToAuth = (role: "builder" | "vendor", mode: "login" | "register") => {
     onClose();
-    router.push(`/auth?role=${role}&mode=${mode}`);
+    const nextQuery = role === "builder" && nextPath ? `&next=${encodeURIComponent(nextPath)}` : "";
+    router.push(`/auth?role=${role}&mode=${mode}${nextQuery}`);
   };
 
   return (

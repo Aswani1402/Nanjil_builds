@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
+import RequirementFormView from "@/components/procurement/RequirementFormView";
 
 type ActiveTab = "overview" | "projects" | "requests" | "rfqs" | "pos";
 
@@ -124,6 +125,7 @@ export default function BuilderPortalPage() {
 
   // Quick Action Notification
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [copiedReqId, setCopiedReqId] = useState<string | null>(null);
   const [prefillApplied, setPrefillApplied] = useState<boolean>(false);
 
   // --- Phase 4 RFQ Creation & Detail State ---
@@ -1278,7 +1280,7 @@ export default function BuilderPortalPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-black uppercase px-3 py-1 bg-[#FF5500] text-black border-2 border-black">
                         {req.status}
                       </span>
@@ -1292,19 +1294,27 @@ export default function BuilderPortalPage() {
                       <button
                         type="button"
                         onClick={async () => {
+                          const path = req.vendor_form_path || (req.rfq_id ? `/quote/${req.rfq_id}` : `/quote/${req.id}`);
+                          const url = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
                           try {
-                            const detail: any = await fetchApi(`/procurement/requirements/${req.id}`, {
-                              headers: { Authorization: `Bearer ${token}` },
-                            });
-                            openCreateRfqModal(detail);
-                          } catch (err: any) {
-                            console.error(err);
+                            await navigator.clipboard.writeText(url);
+                            setCopiedReqId(req.id);
+                            setTimeout(() => setCopiedReqId(null), 2500);
+                          } catch {
+                            alert(`Vendor Form Link: ${url}`);
                           }
                         }}
                         className="px-3 py-1.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                       >
-                        + Create RFQ
+                        {copiedReqId === req.id ? "✓ Link Copied!" : "📋 Copy Vendor Form"}
                       </button>
+                      <Link
+                        href={req.vendor_form_path || (req.rfq_id ? `/quote/${req.rfq_id}` : `/quote/${req.id}`)}
+                        target="_blank"
+                        className="px-3 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                      >
+                        🔗 Open Form
+                      </Link>
                     </div>
                   </div>
                 ))}
@@ -1680,403 +1690,49 @@ export default function BuilderPortalPage() {
       )}
 
       {/* ========================================================
-          MODAL 3: NEW PURCHASE REQUIREMENT FORM (PHASE 3)
+          MODAL 3: NEW PURCHASE REQUIREMENT FORM (SCREENSHOT 2 STYLE)
          ======================================================== */}
       {showCreateRequirement && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b-3 border-black pb-3">
-              <div>
-                <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
-                  PHASE 3 WORKFLOW
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight mt-1">
-                  Create Purchase Requirement
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreateRequirement(false)}
-                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
-              >
-                [CLOSE]
-              </button>
-            </div>
-
-            {createReqError && (
-              <div className="p-3 bg-white border-2 border-black text-xs font-black uppercase text-black">
-                <span className="bg-[#FF5500] text-white px-1.5 py-0.5 mr-1">ERROR</span>
-                {createReqError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateRequirement} className="space-y-6">
-              {/* Project Selection & Title */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Assign to Project (Optional)
-                  </label>
-                  <select
-                    value={reqProjectId}
-                    onChange={(e) => {
-                      setReqProjectId(e.target.value);
-                      const proj = projects.find((p) => p.id === e.target.value);
-                      if (proj) setReqDeliveryAddress(proj.site_address);
-                    }}
-                    className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
-                  >
-                    <option value="">(No Project • Direct Quick Requirement)</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        [{p.project_code}] {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  {reqProjectId ? (
-                    <div className="mt-1 text-[11px] font-black text-emerald-800 bg-emerald-50 p-1.5 border border-emerald-600 flex items-center gap-1.5">
-                      <span>✓</span>
-                      <span>Target Project ID: <strong>{projects.find((p) => p.id === reqProjectId)?.project_code}</strong></span>
-                    </div>
-                  ) : (
-                    <div className="mt-1 text-[11px] font-bold text-slate-600">
-                      ℹ Direct requisition will be processed without creating a dedicated project.
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Requirement Title <span className="text-[#FF5500]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={reqTitle}
-                    onChange={(e) => setReqTitle(e.target.value)}
-                    placeholder="e.g. Foundation Concrete & Rebar Batch 1"
-                    className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-              </div>
-
-              {/* Delivery Details */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Site Delivery Address <span className="text-[#FF5500]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={reqDeliveryAddress}
-                    onChange={(e) => setReqDeliveryAddress(e.target.value)}
-                    placeholder="e.g. Plot 14, Asaripallam Road, Vadasery"
-                    className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Required Delivery Date
-                  </label>
-                  <input
-                    type="date"
-                    value={reqDeliveryDate}
-                    onChange={(e) => setReqDeliveryDate(e.target.value)}
-                    className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-              </div>
-
-              {/* Dynamic Multiple Material Rows */}
-              <div className="border-3 border-black p-4 bg-white space-y-4">
-                <div className="flex justify-between items-center border-b-2 border-black pb-2">
-                  <span className="text-xs font-black uppercase tracking-wider">
-                    Material Line Items ({reqItems.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={addRequirementRow}
-                    className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
-                  >
-                    + Add Material Row
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  {reqItems.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="border-2 border-black p-3 bg-white space-y-3 relative shadow-[2px_2px_0px_#000]"
-                    >
-                      <div className="flex justify-between items-center">
-                        <span className="text-[11px] font-black uppercase bg-black text-white px-2 py-0.5">
-                          Line Item #{idx + 1}
-                        </span>
-                        {reqItems.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeRequirementRow(idx)}
-                            className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-black hover:bg-black hover:text-white"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Material Search & Autocomplete */}
-                      <div className="relative">
-                        <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5">
-                          Search 6,319 Catalogue Materials or Custom Name <span className="text-[#FF5500]">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={item.search_query}
-                          onChange={(e) => handleMaterialSearch(idx, e.target.value)}
-                          placeholder="Type 'cement', 'steel', 'brick', 'sand', 'paint'..."
-                          className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
-                        />
-
-                        {/* Autocomplete Dropdown */}
-                        {item.search_results && item.search_results.length > 0 && (
-                          <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border-3 border-black shadow-[4px_4px_0px_#000] max-h-48 overflow-y-auto">
-                            {item.search_results.map((mat: any) => (
-                              <div
-                                key={mat.id}
-                                onClick={() => handleSelectMaterial(idx, mat)}
-                                className="p-2 border-b border-black/20 hover:bg-[#FF5500]/20 cursor-pointer text-xs"
-                              >
-                                <div className="font-black uppercase text-black">{mat.name}</div>
-                                <div className="text-[10px] text-black/70 font-bold uppercase">
-                                  {mat.subcategory_name} &bull; Unit: {mat.unit || "Unit"} &bull; {mat.spec || "Standard Spec"}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5">
-                            Quantity <span className="text-[#FF5500]">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={item.quantity}
-                            onChange={(e) => {
-                              const updated = [...reqItems];
-                              updated[idx].quantity = parseInt(e.target.value) || 0;
-                              setReqItems(updated);
-                            }}
-                            className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5">
-                            Unit <span className="text-[#FF5500]">*</span>
-                          </label>
-                          <select
-                            value={item.unit}
-                            onChange={(e) => {
-                              const updated = [...reqItems];
-                              updated[idx].unit = e.target.value;
-                              setReqItems(updated);
-                            }}
-                            className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
-                          >
-                            <option value="Bags">Bags</option>
-                            <option value="Tonnes">Tonnes</option>
-                            <option value="Nos">Nos (Pieces)</option>
-                            <option value="Sq.Ft">Sq.Ft</option>
-                            <option value="Cu.Ft">Cu.Ft</option>
-                            <option value="Cum">Cum (Cubic Metre)</option>
-                            <option value="Meters">Meters</option>
-                            <option value="Litres">Litres</option>
-                            <option value="Unit">Unit</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5">
-                            Subcategory Tag
-                          </label>
-                          <input
-                            type="text"
-                            value={item.subcategory_name}
-                            onChange={(e) => {
-                              const updated = [...reqItems];
-                              updated[idx].subcategory_name = e.target.value;
-                              setReqItems(updated);
-                            }}
-                            className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5">
-                          Technical Specifications & Notes (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={item.spec_notes}
-                          onChange={(e) => {
-                            const updated = [...reqItems];
-                            updated[idx].spec_notes = e.target.value;
-                            setReqItems(updated);
-                          }}
-                          placeholder="e.g. 53-grade OPC, Fe550D test-certified, 9-inch solid block"
-                          className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
-                Notice: A permanent requirement ID (e.g. <span className="font-mono font-black text-black">REQ-YYYYMMDD-XXX</span>) will be automatically assigned on submission.
-              </div>
-
-              <div className="pt-2 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateRequirement(false)}
-                  className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreatingReq}
-                  className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
-                >
-                  {isCreatingReq ? "Submitting..." : "Submit Purchase Requirement"}
-                </button>
-              </div>
-            </form>
+          <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
+            <RequirementFormView
+              mode="create"
+              token={token}
+              projects={projects}
+              initialProjectId={reqProjectId}
+              initialDeliveryAddress={reqDeliveryAddress}
+              initialTitle={reqTitle}
+              initialItems={reqItems}
+              onClose={() => setShowCreateRequirement(false)}
+              onProjectCreated={(proj) => {
+                setProjects((prev) => [proj, ...prev]);
+                loadDashboardData(token);
+              }}
+              onSubmitted={(res) => {
+                setShowCreateRequirement(false);
+                setActionNotice(
+                  `Requirement "${res.title}" (${res.requirement_code}) & Vendor Form (${res.rfq_number}) created!`
+                );
+                loadDashboardData(token);
+                setActiveTab("requests");
+                setTimeout(() => setActionNotice(null), 6000);
+              }}
+            />
           </div>
         </div>
       )}
 
       {/* ========================================================
-          MODAL 4: REQUIREMENT DETAIL VIEW (NEO-BRUTALIST)
+          MODAL 4: REQUIREMENT DETAIL VIEW (MATCHING CREATE FORMAT)
          ======================================================== */}
       {selectedRequirement && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b-3 border-black pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-black text-white">
-                    {selectedRequirement.requirement_code || selectedRequirement.id}
-                  </span>
-                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${
-                    selectedRequirement.source === "amal" ? "bg-[#FF5500] text-black" : "bg-white text-black"
-                  }`}>
-                    SOURCE: {selectedRequirement.source}
-                  </span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-black mt-1">
-                  {selectedRequirement.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRequirement(null)}
-                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
-              >
-                [CLOSE]
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 border-2 border-black bg-white">
-                  <span className="font-black text-black/60 block uppercase">Project Information</span>
-                  <div className="font-bold uppercase mt-1">
-                    {selectedRequirement.project_name}
-                    {selectedRequirement.project_code && (
-                      <span className="ml-2 font-mono font-black text-black">
-                        ({selectedRequirement.project_code})
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="p-3 border-2 border-black bg-white">
-                  <span className="font-black text-black/60 block uppercase">Delivery Target</span>
-                  <div className="font-bold uppercase mt-1">
-                    Schedule: {selectedRequirement.delivery_date || "Open Schedule"}
-                  </div>
-                  <div className="text-black/70 mt-0.5">
-                    📍 {selectedRequirement.delivery_address}
-                  </div>
-                </div>
-              </div>
-
-              {/* Material Line Items Table */}
-              <div className="border-3 border-black bg-white">
-                <div className="p-3 bg-black text-white font-black uppercase tracking-wider text-xs flex justify-between">
-                  <span>Material Line Items ({selectedRequirement.items?.length || 0})</span>
-                  <span>Quantity & RFQ Status</span>
-                </div>
-                <div className="divide-y-2 divide-black">
-                  {selectedRequirement.items?.map((it: any, i: number) => (
-                    <div key={it.id || i} className="p-3 flex justify-between items-center text-xs">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-black uppercase text-black">
-                            {i + 1}. {it.material_name}
-                          </span>
-                          {it.is_in_active_rfq && (
-                            <span className="font-mono text-[9px] font-black uppercase bg-[#FF5500] text-black px-1.5 py-0.5 border border-black">
-                              In Active {it.active_rfq_number}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[10px] font-bold text-black/60 uppercase mt-0.5">
-                          Category: {it.subcategory_name || "General"}
-                        </div>
-                        {it.spec_notes && (
-                          <div className="text-[10px] font-mono text-black/70 mt-0.5">
-                            Spec: {it.spec_notes}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <span className="font-mono font-black text-sm text-black block">
-                          {it.quantity} {it.unit}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t-3 border-black flex justify-between items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const req = selectedRequirement;
-                  setSelectedRequirement(null);
-                  openCreateRfqModal(req);
-                }}
-                className="px-5 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
-              >
-                + Create RFQ from this Requirement
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedRequirement(null)}
-                className="px-5 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
-              >
-                Close View
-              </button>
-            </div>
+          <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
+            <RequirementFormView
+              mode="view"
+              requirementData={selectedRequirement}
+              onClose={() => setSelectedRequirement(null)}
+            />
           </div>
         </div>
       )}

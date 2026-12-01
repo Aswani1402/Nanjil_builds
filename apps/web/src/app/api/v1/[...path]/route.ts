@@ -372,20 +372,25 @@ async function materialVendors(id: string) {
 /* ----------------------------- Projects ---------------------------- */
 
 async function listProjects(user: SessionUser) {
+  const isAdmin = user.role === "admin";
+  const params: any[] = isAdmin ? [] : [user.org_id];
+  const whereSql = isAdmin ? "" : "where p.org_id = $1";
   const rows = await sql<any>(
-    `select p.*,
+    `select p.*, o.name as org_name,
             (select count(*)::int from requirements r where r.project_id = p.id) as requirements_count,
             (select count(*)::int from purchase_orders po where po.project_id = p.id) as pos_count
      from projects p
-     where p.org_id = $1
+     left join organizations o on o.id = p.org_id
+     ${whereSql}
      order by p.created_at desc`,
-    [user.org_id]
+    params
   );
   return json(
     rows.map((p) => ({
       id: p.id,
       name: p.name,
       project_code: p.project_code,
+      org_name: p.org_name || null,
       site_address: p.site_address,
       town: p.town,
       pincode: p.pincode,
@@ -465,10 +470,10 @@ async function createProject(user: SessionUser, body: any) {
 }
 
 async function projectDetail(user: SessionUser, id: string) {
-  const p = await sqlOne<any>(
-    `select * from projects where id = $1 and org_id = $2`,
-    [id, user.org_id]
-  );
+  const isAdmin = user.role === "admin";
+  const p = isAdmin
+    ? await sqlOne<any>(`select * from projects where id = $1`, [id])
+    : await sqlOne<any>(`select * from projects where id = $1 and org_id = $2`, [id, user.org_id]);
   if (!p) fail(404, "Project not found or not accessible");
 
   const requirements = await sql<any>(
@@ -558,28 +563,88 @@ async function updateProject(user: SessionUser, id: string, body: any) {
 
 async function resolveProject(user: SessionUser, projectId: string | undefined, deliveryAddress: string) {
   if (projectId && projectId.trim()) {
-    const project = await sqlOne<any>(
-      `select id from projects where id = $1 and org_id = $2`,
-      [projectId.trim(), user.org_id]
-    );
+    const project =
+      user.role === "admin"
+        ? await sqlOne<any>(`select id from projects where id = $1`, [projectId.trim()])
+        : await sqlOne<any>(`select id from projects where id = $1 and org_id = $2`, [projectId.trim(), user.org_id]);
     if (!project) fail(404, "Project not found or owned by your organization");
     return project.id;
   }
 
   let direct = await sqlOne<any>(
-    `select id from projects where org_id = $1 and project_code = 'PRJ-DIRECT'`,
+    `select id from projects where org_id = $1 and project_code like 'PRJ-DIRECT%' limit 1`,
     [user.org_id]
   );
   if (!direct) {
     const id = newId("prj");
+    const suffix = user.org_id.replace(/[^a-zA-Z0-9]/g, "").slice(-8).toUpperCase() || "ORG";
+    const directCode = `PRJ-DIRECT-${suffix}`;
     direct = await sqlOne<any>(
       `insert into projects (id, org_id, name, project_code, site_address, town, pincode, budget_paise, status, created_at, updated_at)
-       values ($1, $2, 'Direct Requisitions (No Project)', 'PRJ-DIRECT', $3, 'Nagercoil', '629001', 0, 'active', now(), now())
+       values ($1, $2, 'Direct Requisitions (No Project)', $3, $4, 'Nagercoil', '629001', 0, 'active', now(), now())
        returning id`,
-      [id, user.org_id, deliveryAddress || "Kanyakumari District"]
+      [id, user.org_id, directCode, deliveryAddress || "Kanyakumari District"]
     );
   }
   return direct.id;
+}
+
+async function ensureRfqForRequirement(requirement: any, lineItems: any[]) {
+  const existingRfq = await sqlOne<any>(
+    `select * from rfqs where requirement_id = $1 order by created_at desc limit 1`,
+    [requirement.id]
+  );
+  if (existingRfq) return existingRfq;
+
+  if (!lineItems || lineItems.length === 0) return null;
+
+  const title =
+    lineItems.length > 1
+      ? `RFQ: ${requirement.title} (${lineItems.length} items)`
+      : `RFQ: ${requirement.title || lineItems[0].material_name}`;
+
+  let rfq: any = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const rfqNumber = await nextSequential(yearPrefix("RFQ-NGL"), "rfqs", "rfq_number");
+    try {
+      rfq = await sqlOne<any>(
+        `insert into rfqs (id, org_id, requirement_id, rfq_number, title, status, submission_deadline, delivery_address, instructions, created_at, updated_at)
+         values ($1, $2, $3, $4, $5, 'open', $6, $7, $8, now(), now())
+         returning *`,
+        [
+          newId("rfq"),
+          requirement.org_id,
+          requirement.id,
+          rfqNumber,
+          title,
+          requirement.delivery_date || null,
+          requirement.delivery_address || null,
+          "Please submit your unit rate, GST %, delivery charges, and expected delivery timeline.",
+        ]
+      );
+      break;
+    } catch (error: any) {
+      if (attempt === 4) throw error;
+    }
+  }
+
+  for (const item of lineItems) {
+    await sql(
+      `insert into rfq_line_items (id, rfq_id, requirement_line_item_id) values ($1, $2, $3) on conflict do nothing`,
+      [newId("rli"), rfq.id, item.id]
+    );
+    await sql(
+      `insert into active_rfq_line_item_claims (requirement_line_item_id, rfq_id, created_at) values ($1, $2, now()) on conflict do nothing`,
+      [item.id, rfq.id]
+    );
+  }
+
+  await sql(
+    `update requirements set status = 'rfq_created', updated_at = now() where id = $1 and status in ('draft', 'submitted')`,
+    [requirement.id]
+  );
+
+  return rfq;
 }
 
 async function createRequirement(user: SessionUser, body: any) {
@@ -639,7 +704,7 @@ async function createRequirement(user: SessionUser, body: any) {
       requirement = await sqlOne<any>(
         `insert into requirements
           (id, requirement_code, org_id, project_id, title, source, external_id, status, delivery_address, delivery_date, created_by, created_at, updated_at)
-         values ($1, $2, $3, $4, $5, 'portal', null, 'submitted', $6, $7, $8, now(), now())
+         values ($1, $2, $3, $4, $5, 'portal', null, 'rfq_created', $6, $7, $8, now(), now())
          returning *`,
         [newId("req"), code, user.org_id, projectId, title, deliveryAddress, deliveryDate, user.id]
       );
@@ -649,13 +714,15 @@ async function createRequirement(user: SessionUser, body: any) {
     }
   }
 
+  const insertedItems: any[] = [];
   for (const item of processed) {
+    const rliId = newId("rli");
     await sql(
       `insert into requirement_line_items
         (id, requirement_id, material_id, material_name, subcategory_name, quantity, unit, target_price_paise, spec_notes)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
-        newId("rli"),
+        rliId,
         requirement.id,
         item.material_id,
         item.material_name,
@@ -666,12 +733,21 @@ async function createRequirement(user: SessionUser, body: any) {
         item.spec_notes,
       ]
     );
+    insertedItems.push({ id: rliId, ...item });
   }
+
+  // Automatically create RFQ & shareable vendor form link right on requirement submission
+  const rfq = await ensureRfqForRequirement(requirement, insertedItems);
 
   await audit("REQUIREMENT_CREATED", "requirement", requirement.id, {
     orgId: user.org_id,
     userId: user.id,
-    details: { requirement_code: requirement.requirement_code, items_count: processed.length, project_id: projectId },
+    details: {
+      requirement_code: requirement.requirement_code,
+      items_count: processed.length,
+      project_id: projectId,
+      rfq_number: rfq?.rfq_number || null,
+    },
   });
 
   return json({
@@ -680,21 +756,35 @@ async function createRequirement(user: SessionUser, body: any) {
     requirement_code: requirement.requirement_code,
     title: requirement.title,
     items_count: processed.length,
+    rfq_id: rfq?.id || null,
+    rfq_number: rfq?.rfq_number || null,
+    vendor_form_path: rfq ? `/quote/${rfq.id}` : `/quote/${requirement.id}`,
   });
 }
 
 async function listRequirements(user: SessionUser, projectId: string | null) {
-  const params: any[] = [user.org_id];
-  let extra = "";
+  const isAdmin = user.role === "admin";
+  const params: any[] = [];
+  const where: string[] = [];
+  if (!isAdmin) {
+    params.push(user.org_id);
+    where.push(`r.org_id = $${params.length}`);
+  }
   if (projectId) {
     params.push(projectId);
-    extra = ` and r.project_id = $2`;
+    where.push(`r.project_id = $${params.length}`);
   }
+  const whereSql = where.length ? `where ${where.join(" and ")}` : "";
   const rows = await sql<any>(
-    `select r.*, p.name as project_name, p.project_code,
-            (select count(*)::int from requirement_line_items rli where rli.requirement_id = r.id) as items_count
-     from requirements r left join projects p on p.id = r.project_id
-     where r.org_id = $1${extra}
+    `select r.*, p.name as project_name, p.project_code, o.name as org_name,
+            (select count(*)::int from requirement_line_items rli where rli.requirement_id = r.id) as items_count,
+            (select rfq.id from rfqs rfq where rfq.requirement_id = r.id order by rfq.created_at desc limit 1) as rfq_id,
+            (select rfq.rfq_number from rfqs rfq where rfq.requirement_id = r.id order by rfq.created_at desc limit 1) as rfq_number,
+            (select count(*)::int from quotes q join rfqs rfq on rfq.id = q.rfq_id where rfq.requirement_id = r.id) as quotes_count
+     from requirements r
+     left join projects p on p.id = r.project_id
+     left join organizations o on o.id = r.org_id
+     ${whereSql}
      order by r.created_at desc`,
     params
   );
@@ -705,10 +795,15 @@ async function listRequirements(user: SessionUser, projectId: string | null) {
       project_id: r.project_id,
       project_name: r.project_name || "Unassigned Project",
       project_code: r.project_code || "",
+      org_name: r.org_name || null,
       title: r.title,
       source: r.source,
       status: r.status,
       items_count: num(r.items_count),
+      rfq_id: r.rfq_id || null,
+      rfq_number: r.rfq_number || null,
+      quotes_count: num(r.quotes_count),
+      vendor_form_path: r.rfq_id ? `/quote/${r.rfq_id}` : `/quote/${r.id}`,
       delivery_address: r.delivery_address,
       delivery_date: iso(r.delivery_date),
       created_at: iso(r.created_at),
@@ -717,19 +812,34 @@ async function listRequirements(user: SessionUser, projectId: string | null) {
 }
 
 async function requirementDetail(user: SessionUser, id: string) {
-  let r = await sqlOne<any>(
-    `select r.*, p.name as project_name, p.project_code
-     from requirements r left join projects p on p.id = r.project_id
-     where r.id = $1 and r.org_id = $2`,
-    [id, user.org_id]
-  );
+  const isAdmin = user.role === "admin";
+  let r = isAdmin
+    ? await sqlOne<any>(
+        `select r.*, p.name as project_name, p.project_code
+         from requirements r left join projects p on p.id = r.project_id
+         where r.id = $1`,
+        [id]
+      )
+    : await sqlOne<any>(
+        `select r.*, p.name as project_name, p.project_code
+         from requirements r left join projects p on p.id = r.project_id
+         where r.id = $1 and r.org_id = $2`,
+        [id, user.org_id]
+      );
   if (!r) {
-    r = await sqlOne<any>(
-      `select r.*, p.name as project_name, p.project_code
-       from requirements r left join projects p on p.id = r.project_id
-       where r.requirement_code = $1 and r.org_id = $2`,
-      [id, user.org_id]
-    );
+    r = isAdmin
+      ? await sqlOne<any>(
+          `select r.*, p.name as project_name, p.project_code
+           from requirements r left join projects p on p.id = r.project_id
+           where r.requirement_code = $1`,
+          [id]
+        )
+      : await sqlOne<any>(
+          `select r.*, p.name as project_name, p.project_code
+           from requirements r left join projects p on p.id = r.project_id
+           where r.requirement_code = $1 and r.org_id = $2`,
+          [id, user.org_id]
+        );
   }
   if (!r) fail(404, "Requirement not found or not accessible");
 
@@ -737,11 +847,22 @@ async function requirementDetail(user: SessionUser, id: string) {
     `select rli.*, rfq.id as active_rfq_id, rfq.rfq_number as active_rfq_number, rfq.title as active_rfq_title
      from requirement_line_items rli
      left join rfq_line_items rfi on rfi.requirement_line_item_id = rli.id
-     left join rfqs rfq on rfq.id = rfi.rfq_id and rfq.status = 'open'
+     left join rfqs rfq on rfq.id = rfi.rfq_id
      where rli.requirement_id = $1
      order by rli.id`,
     [r.id]
   );
+
+  let rfq = await sqlOne<any>(
+    `select id, rfq_number, status from rfqs where requirement_id = $1 order by created_at desc limit 1`,
+    [r.id]
+  );
+  if (!rfq && items.length > 0) {
+    rfq = await ensureRfqForRequirement(r, items);
+  }
+  const quotesCountRow = rfq
+    ? await sqlOne<any>(`select count(*)::int as c from quotes where rfq_id = $1`, [rfq.id])
+    : null;
 
   return json({
     id: r.id,
@@ -749,13 +870,18 @@ async function requirementDetail(user: SessionUser, id: string) {
     title: r.title,
     source: r.source,
     external_id: r.external_id,
-    status: r.status,
+    status: rfq && r.status === "submitted" ? "rfq_created" : r.status,
     project_id: r.project_id,
     project_name: r.project_name || "Unassigned Project",
     project_code: r.project_code || "",
     delivery_address: r.delivery_address,
     delivery_date: iso(r.delivery_date),
     created_at: iso(r.created_at),
+    rfq_id: rfq?.id || null,
+    rfq_number: rfq?.rfq_number || null,
+    rfq_status: rfq?.status || null,
+    quotes_count: num(quotesCountRow?.c),
+    vendor_form_path: rfq ? `/quote/${rfq.id}` : `/quote/${r.id}`,
     items: items.map((it) => ({
       id: it.id,
       material_id: it.material_id,
@@ -765,10 +891,10 @@ async function requirementDetail(user: SessionUser, id: string) {
       unit: it.unit,
       target_price_paise: it.target_price_paise === null ? null : num(it.target_price_paise),
       spec_notes: it.spec_notes,
-      active_rfq_id: it.active_rfq_id || null,
-      active_rfq_number: it.active_rfq_number || null,
+      active_rfq_id: it.active_rfq_id || rfq?.id || null,
+      active_rfq_number: it.active_rfq_number || rfq?.rfq_number || null,
       active_rfq_title: it.active_rfq_title || null,
-      is_in_active_rfq: Boolean(it.active_rfq_id),
+      is_in_active_rfq: Boolean(it.active_rfq_id || rfq?.id),
     })),
   });
 }
@@ -1150,16 +1276,111 @@ async function createRfq(user: SessionUser, body: any) {
 
 /* ------------------------------ Quotes ----------------------------- */
 
+async function publicQuoteForm(id: string) {
+  let rfq = await sqlOne<any>(`select * from rfqs where id = $1`, [id]);
+  if (!rfq) rfq = await sqlOne<any>(`select * from rfqs where rfq_number = $1`, [id]);
+
+  let req: any = null;
+  if (!rfq) {
+    req = await sqlOne<any>(`select * from requirements where id = $1`, [id]);
+    if (!req) req = await sqlOne<any>(`select * from requirements where requirement_code = $1`, [id]);
+    if (!req) fail(404, "Vendor quote form not found");
+    const reqItems = await sql<any>(`select * from requirement_line_items where requirement_id = $1 order by id`, [req.id]);
+    rfq = await ensureRfqForRequirement(req, reqItems);
+    if (!rfq) fail(400, "This requirement has no material items to quote.");
+  } else {
+    req = await sqlOne<any>(`select * from requirements where id = $1`, [rfq.requirement_id]);
+  }
+
+  const project = req?.project_id
+    ? await sqlOne<any>(`select id, name, project_code, town from projects where id = $1`, [req.project_id])
+    : null;
+  const org = rfq.org_id
+    ? await sqlOne<any>(`select name from organizations where id = $1`, [rfq.org_id])
+    : null;
+
+  const items = await sql<any>(
+    `select rfi.id as rfq_line_item_id, rli.*
+     from rfq_line_items rfi
+     join requirement_line_items rli on rli.id = rfi.requirement_line_item_id
+     where rfi.rfq_id = $1
+     order by rli.id`,
+    [rfq.id]
+  );
+
+  const quotesCount = await sqlOne<any>(`select count(*)::int as c from quotes where rfq_id = $1`, [rfq.id]);
+  const vendorsList = await sql<any>(
+    `select id, name, town, phone, contact_person, is_verified from vendors order by is_verified desc, name asc limit 100`
+  );
+
+  return json({
+    rfq_id: rfq.id,
+    rfq_number: rfq.rfq_number,
+    title: rfq.title || req?.title || `RFQ ${rfq.rfq_number}`,
+    status: rfq.status,
+    requirement_id: req?.id || rfq.requirement_id,
+    requirement_code: req?.requirement_code || rfq.requirement_id,
+    project_name: project?.name || "Direct Requirement",
+    project_code: project?.project_code || "",
+    builder_org_name: org?.name || "NanjilBuilds Builder",
+    submission_deadline: iso(rfq.submission_deadline),
+    delivery_address: rfq.delivery_address || req?.delivery_address || "",
+    instructions: rfq.instructions || "Please submit unit rates, GST %, and delivery timeline.",
+    existing_quotes_count: num(quotesCount?.c),
+    line_items: items.map((it) => ({
+      rfq_line_item_id: it.rfq_line_item_id,
+      requirement_line_item_id: it.id,
+      material_id: it.material_id,
+      material_name: it.material_name,
+      subcategory_name: it.subcategory_name || "General",
+      quantity: num(it.quantity),
+      unit: it.unit,
+      spec_notes: it.spec_notes,
+    })),
+    vendors: vendorsList.map((v) => ({
+      id: v.id,
+      name: v.name,
+      town: v.town,
+      phone: v.phone,
+      contact_person: v.contact_person,
+      is_verified: Boolean(v.is_verified),
+    })),
+  });
+}
+
 async function submitQuote(body: any) {
-  let rfq = await sqlOne<any>(`select * from rfqs where id = $1`, [String(body.rfq_id || "")]);
-  if (!rfq) rfq = await sqlOne<any>(`select * from rfqs where rfq_number = $1`, [String(body.rfq_id || "")]);
+  const ref = String(body.rfq_id || "").trim();
+  let rfq = await sqlOne<any>(`select * from rfqs where id = $1`, [ref]);
+  if (!rfq) rfq = await sqlOne<any>(`select * from rfqs where rfq_number = $1`, [ref]);
+  if (!rfq) {
+    let req = await sqlOne<any>(`select * from requirements where id = $1 or requirement_code = $1`, [ref]);
+    if (req) {
+      const reqItems = await sql<any>(`select * from requirement_line_items where requirement_id = $1`, [req.id]);
+      rfq = await ensureRfqForRequirement(req, reqItems);
+    }
+  }
   if (!rfq) fail(404, "RFQ not found");
 
   let vendor: any = null;
-  if (body.vendor_id) {
+  if (body.vendor_id && body.vendor_id !== "custom") {
     vendor = await sqlOne<any>(`select * from vendors where id = $1`, [String(body.vendor_id)]);
     if (!vendor) {
       vendor = await sqlOne<any>(`select * from vendors where name ilike $1`, [`%${String(body.vendor_id)}%`]);
+    }
+  }
+  if (!vendor && body.vendor_name && String(body.vendor_name).trim()) {
+    const vName = String(body.vendor_name).trim();
+    const vPhone = String(body.vendor_phone || "0000000000").trim();
+    const vTown = String(body.vendor_town || "Nagercoil").trim() || "Nagercoil";
+    const vContact = String(body.vendor_contact_person || vName).trim();
+    vendor = await sqlOne<any>(`select * from vendors where lower(name) = lower($1) limit 1`, [vName]);
+    if (!vendor) {
+      vendor = await sqlOne<any>(
+        `insert into vendors (id, name, phone, contact_person, address, town, pincode, district, state, products_summary, is_verified, verification_status, whatsapp_opt_in, created_at, updated_at)
+         values ($1, $2, $3, $4, $5, $6, '629001', 'Kanyakumari', 'Tamil Nadu', 'Direct RFQ Form Submission', false, 'pending', false, now(), now())
+         returning *`,
+        [newId("vnd"), vName, vPhone, vContact, `${vTown}, Kanyakumari District`, vTown]
+      );
     }
   }
   if (!vendor) vendor = await sqlOne<any>(`select * from vendors order by id limit 1`);
@@ -1175,7 +1396,10 @@ async function submitQuote(body: any) {
   let tax = 0;
   const calculated = lines.map((item: any) => {
     const quantity = Math.trunc(num(item.quantity));
-    const unitPrice = Math.trunc(num(item.unit_price_paise));
+    const unitPrice =
+      item.unit_price_paise !== undefined && item.unit_price_paise !== null
+        ? Math.trunc(num(item.unit_price_paise))
+        : Math.round(num(item.unit_price_inr) * 100);
     const bps = Math.trunc(num(item.tax_rate_bps));
     const lineSubtotal = quantity * unitPrice;
     const lineTax = Math.floor((lineSubtotal * bps) / 10000);
@@ -1196,7 +1420,10 @@ async function submitQuote(body: any) {
     };
   });
 
-  const delivery = Math.trunc(num(body.delivery_paise));
+  const delivery =
+    body.delivery_paise !== undefined && body.delivery_paise !== null
+      ? Math.trunc(num(body.delivery_paise))
+      : Math.round(num(body.delivery_inr) * 100);
   const total = subtotal + tax + delivery;
 
   const quote = await sqlOne<any>(
@@ -1412,40 +1639,219 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
 }
 
 async function listPurchaseOrders(user: SessionUser) {
+  const isAdmin = user.role === "admin";
+  const params: any[] = isAdmin ? [] : [user.org_id];
+  const whereSql = isAdmin ? "" : "where po.org_id = $1";
   const rows = await sql<any>(
-    `select po.*, v.name as vendor_name from purchase_orders po
+    `select po.*, v.name as vendor_name, v.phone as vendor_phone, v.town as vendor_town,
+            p.name as project_name, p.project_code,
+            rfq.rfq_number, req.requirement_code, req.title as requirement_title
+     from purchase_orders po
      left join vendors v on v.id = po.vendor_id
-     where po.org_id = $1 order by po.created_at desc`,
-    [user.org_id]
+     left join projects p on p.id = po.project_id
+     left join rfqs rfq on rfq.id = po.rfq_id
+     left join requirements req on req.id = rfq.requirement_id
+     ${whereSql}
+     order by po.created_at desc`,
+    params
   );
   return json(
     rows.map((po) => ({
       id: po.id,
       po_number: po.po_number,
+      rfq_id: po.rfq_id,
+      rfq_number: po.rfq_number || null,
+      requirement_code: po.requirement_code || null,
+      requirement_title: po.requirement_title || null,
+      project_id: po.project_id,
+      project_name: po.project_name || "Direct Order",
+      project_code: po.project_code || "",
       vendor_name: po.vendor_name || "Unknown",
+      vendor_phone: po.vendor_phone || "",
+      vendor_town: po.vendor_town || "",
       status: po.status,
       total_paise: num(po.total_paise),
       total_inr: money(po.total_paise),
       delivery_address: po.delivery_address,
+      delivery_date: iso(po.delivery_date),
       created_at: iso(po.created_at),
     }))
   );
 }
 
+async function updatePurchaseOrderStatus(user: SessionUser, poId: string, body: any) {
+  const allowed = ["issued", "acknowledged", "part_delivered", "delivered", "cancelled"];
+  const nextStatus = String(body.status || "").trim().toLowerCase();
+  if (!allowed.includes(nextStatus)) {
+    fail(400, `Invalid PO status. Must be one of: ${allowed.join(", ")}`);
+  }
+  const isAdmin = user.role === "admin";
+  const po = isAdmin
+    ? await sqlOne<any>(`select * from purchase_orders where id = $1 or po_number = $1`, [poId])
+    : await sqlOne<any>(`select * from purchase_orders where (id = $1 or po_number = $1) and org_id = $2`, [poId, user.org_id]);
+  if (!po) fail(404, "Purchase Order not found or not accessible");
+
+  const updated = await sqlOne<any>(
+    `update purchase_orders set status = $1, notes = coalesce($2, notes), updated_at = now() where id = $3 returning *`,
+    [nextStatus, body.notes ? String(body.notes) : null, po.id]
+  );
+  await audit("PO_STATUS_UPDATED", "purchase_order", po.id, {
+    orgId: user.org_id,
+    userId: user.id,
+    details: { po_number: po.po_number, status: nextStatus },
+  });
+  return json({ id: updated.id, po_number: updated.po_number, status: updated.status });
+}
+
+async function purchaseManagementSummary(user: SessionUser) {
+  const isAdmin = user.role === "admin";
+  const params: any[] = isAdmin ? [] : [user.org_id];
+  const orgWhere = isAdmin ? "" : "where r.org_id = $1";
+  const poWhere = isAdmin ? "" : "where po.org_id = $1";
+  const projWhere = isAdmin ? "" : "where p.org_id = $1";
+
+  const [projects, requirements, pos] = await Promise.all([
+    sql<any>(
+      `select p.*, (select count(*)::int from requirements r where r.project_id = p.id) as requirements_count,
+              (select count(*)::int from purchase_orders po where po.project_id = p.id) as pos_count
+       from projects p ${projWhere} order by p.created_at desc`,
+      params
+    ),
+    sql<any>(
+      `select r.*, p.name as project_name, p.project_code, o.name as org_name,
+              (select count(*)::int from requirement_line_items rli where rli.requirement_id = r.id) as items_count,
+              rfq.id as rfq_id, rfq.rfq_number, rfq.status as rfq_status,
+              (select count(*)::int from quotes q where q.rfq_id = rfq.id) as quotes_count
+       from requirements r
+       left join projects p on p.id = r.project_id
+       left join organizations o on o.id = r.org_id
+       left join lateral (
+         select id, rfq_number, status from rfqs where requirement_id = r.id order by created_at desc limit 1
+       ) rfq on true
+       ${orgWhere}
+       order by r.created_at desc`,
+      params
+    ),
+    sql<any>(
+      `select po.*, v.name as vendor_name, v.town as vendor_town, v.phone as vendor_phone,
+              p.name as project_name, p.project_code,
+              rfq.rfq_number, req.id as requirement_id, req.requirement_code, req.title as requirement_title
+       from purchase_orders po
+       left join vendors v on v.id = po.vendor_id
+       left join projects p on p.id = po.project_id
+       left join rfqs rfq on rfq.id = po.rfq_id
+       left join requirements req on req.id = rfq.requirement_id
+       ${poWhere}
+       order by po.created_at desc`,
+      params
+    ),
+  ]);
+
+  const rfqIds = requirements.map((r) => r.rfq_id).filter(Boolean);
+  let quotesByRfq = new Map<string, any[]>();
+  if (rfqIds.length > 0) {
+    const qParams: any[] = [];
+    const ph = inClause(rfqIds, qParams);
+    const quoteRows = await sql<any>(
+      `select q.id, q.rfq_id, q.quote_number, q.status, q.total_paise, q.payment_terms, q.created_at,
+              v.name as vendor_name, v.town as vendor_town
+       from quotes q
+       left join vendors v on v.id = q.vendor_id
+       where q.rfq_id in (${ph})
+       order by q.total_paise asc`,
+      qParams
+    );
+    for (const q of quoteRows) {
+      const arr = quotesByRfq.get(q.rfq_id) || [];
+      arr.push({
+        id: q.id,
+        quote_number: q.quote_number,
+        status: q.status,
+        vendor_name: q.vendor_name || "Vendor",
+        vendor_town: q.vendor_town || "",
+        total_paise: num(q.total_paise),
+        total_inr: money(q.total_paise),
+        payment_terms: q.payment_terms,
+        created_at: iso(q.created_at),
+      });
+      quotesByRfq.set(q.rfq_id, arr);
+    }
+  }
+
+  return json({
+    projects: projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      project_code: p.project_code,
+      site_address: p.site_address,
+      town: p.town,
+      status: p.status,
+      requirements_count: num(p.requirements_count),
+      pos_count: num(p.pos_count),
+    })),
+    requirements: requirements.map((r) => ({
+      id: r.id,
+      requirement_code: r.requirement_code || r.id,
+      project_id: r.project_id,
+      project_name: r.project_name || "Direct Requirement",
+      project_code: r.project_code || "",
+      org_name: r.org_name || null,
+      title: r.title,
+      source: r.source,
+      status: r.status,
+      items_count: num(r.items_count),
+      delivery_address: r.delivery_address,
+      delivery_date: iso(r.delivery_date),
+      created_at: iso(r.created_at),
+      rfq_id: r.rfq_id || null,
+      rfq_number: r.rfq_number || null,
+      rfq_status: r.rfq_status || null,
+      vendor_form_path: r.rfq_id ? `/quote/${r.rfq_id}` : `/quote/${r.id}`,
+      quotes_count: num(r.quotes_count),
+      quotes: r.rfq_id ? quotesByRfq.get(r.rfq_id) || [] : [],
+    })),
+    purchase_orders: pos.map((po) => ({
+      id: po.id,
+      po_number: po.po_number,
+      rfq_id: po.rfq_id,
+      rfq_number: po.rfq_number || null,
+      requirement_id: po.requirement_id || null,
+      requirement_code: po.requirement_code || null,
+      requirement_title: po.requirement_title || null,
+      project_id: po.project_id,
+      project_name: po.project_name || "Direct Order",
+      project_code: po.project_code || "",
+      vendor_name: po.vendor_name || "Supplier",
+      vendor_town: po.vendor_town || "",
+      vendor_phone: po.vendor_phone || "",
+      status: po.status,
+      total_paise: num(po.total_paise),
+      total_inr: money(po.total_paise),
+      delivery_address: po.delivery_address,
+      delivery_date: iso(po.delivery_date),
+      created_at: iso(po.created_at),
+    })),
+  });
+}
+
 async function builderMetrics(user: SessionUser) {
-  const orgId = user.org_id;
+  const isAdmin = user.role === "admin";
+  const p = isAdmin ? [] : [user.org_id];
+  const f = isAdmin ? "" : "where org_id = $1";
+  const fAnd = isAdmin ? "" : "and org_id = $1";
+  const fAlias = isAdmin ? "" : "where r.org_id = $1";
   const [activeProjects, purchaseRequests, rfqsAwaiting, quotesReceived, comparisonPending, approvalsPending, posIssued, deliveriesPending, recentLogs, recentReqs] =
     await Promise.all([
-      sqlOne<any>(`select count(*)::int c from projects where org_id = $1 and status = 'active'`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from requirements where org_id = $1`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from rfqs where org_id = $1 and status = 'open'`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from quotes q join rfqs r on r.id = q.rfq_id where r.org_id = $1`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from rfqs r where r.org_id = $1 and r.status = 'open' and exists (select 1 from quotes q where q.rfq_id = r.id)`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from quotes q join rfqs r on r.id = q.rfq_id where r.org_id = $1 and q.status = 'submitted'`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from purchase_orders where org_id = $1 and status = 'issued'`, [orgId]),
-      sqlOne<any>(`select count(*)::int c from purchase_orders where org_id = $1 and status in ('issued','acknowledged','part_delivered')`, [orgId]),
-      sql<any>(`select id, action, entity_type, created_at from audit_logs where user_id = $1 order by created_at desc limit 6`, [user.id]),
-      sql<any>(`select id, project_id, title, source, status, created_at from requirements where org_id = $1 order by created_at desc limit 5`, [orgId]),
+      sqlOne<any>(`select count(*)::int c from projects where status = 'active' ${fAnd}`, p),
+      sqlOne<any>(`select count(*)::int c from requirements ${f}`, p),
+      sqlOne<any>(`select count(*)::int c from rfqs where status = 'open' ${fAnd}`, p),
+      sqlOne<any>(`select count(*)::int c from quotes q join rfqs r on r.id = q.rfq_id ${fAlias}`, p),
+      sqlOne<any>(`select count(*)::int c from rfqs r where r.status = 'open' ${isAdmin ? "" : "and r.org_id = $1"} and exists (select 1 from quotes q where q.rfq_id = r.id)`, p),
+      sqlOne<any>(`select count(*)::int c from quotes q join rfqs r on r.id = q.rfq_id where q.status = 'submitted' ${isAdmin ? "" : "and r.org_id = $1"}`, p),
+      sqlOne<any>(`select count(*)::int c from purchase_orders where status = 'issued' ${fAnd}`, p),
+      sqlOne<any>(`select count(*)::int c from purchase_orders where status in ('issued','acknowledged','part_delivered') ${fAnd}`, p),
+      sql<any>(`select id, action, entity_type, created_at from audit_logs ${isAdmin ? "" : "where user_id = $1"} order by created_at desc limit 6`, isAdmin ? [] : [user.id]),
+      sql<any>(`select id, project_id, title, source, status, created_at from requirements ${f} order by created_at desc limit 5`, p),
     ]);
 
   return json({
@@ -1803,9 +2209,26 @@ async function dispatch(req: NextRequest, path: string[]) {
       }
     }
 
-    if (p1 === "purchase-orders" && !p2 && method === "GET") {
+    if (p1 === "purchase-management" && !p2 && method === "GET") {
       const user = await requireUser(req);
-      return listPurchaseOrders(user);
+      requireBuilder(user);
+      return purchaseManagementSummary(user);
+    }
+
+    if (p1 === "public-form" && p2 && !p3 && method === "GET") {
+      return publicQuoteForm(p2);
+    }
+
+    if (p1 === "purchase-orders") {
+      if (!p2 && method === "GET") {
+        const user = await requireUser(req);
+        return listPurchaseOrders(user);
+      }
+      if (p2 && p3 === "status" && (method === "PATCH" || method === "POST")) {
+        const user = await requireUser(req);
+        requireBuilder(user);
+        return updatePurchaseOrderStatus(user, p2, await req.json().catch(() => ({})));
+      }
     }
   }
 
