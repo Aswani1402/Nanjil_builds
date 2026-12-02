@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { fetchApi } from "@/lib/api";
+import { API_BASE_URL, fetchApi } from "@/lib/api";
 import RequirementFormView from "@/components/procurement/RequirementFormView";
 
 type ActiveTab = "overview" | "projects" | "requests" | "rfqs" | "pos";
@@ -1456,9 +1456,35 @@ export default function BuilderPortalPage() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-black uppercase px-3 py-1 bg-white text-black border-2 border-black">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await fetch(`${API_BASE_URL}/procurement/purchase-orders/${encodeURIComponent(po.id)}/pdf`, {
+                              headers: { Authorization: `Bearer ${token}` },
+                            });
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                            const blob = await res.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `${po.po_number || "purchase-order"}.pdf`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          } catch (err: any) {
+                            alert(err.message || "Could not download PO PDF.");
+                          }
+                        }}
+                        className="text-xs font-black uppercase px-3 py-1.5 bg-black text-white border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                      >
+                        📄 Download PO PDF
+                      </button>
+                      <Link
+                        href="/purchase-management"
+                        className="text-xs font-black uppercase px-3 py-1.5 bg-white text-black border-2 border-black hover:bg-slate-100"
+                      >
                         Track Delivery
-                      </span>
+                      </Link>
                     </div>
                   </div>
                 ))}
@@ -1730,6 +1756,7 @@ export default function BuilderPortalPage() {
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <RequirementFormView
               mode="view"
+              token={token}
               requirementData={selectedRequirement}
               onClose={() => setSelectedRequirement(null)}
             />

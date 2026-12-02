@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchApi } from "@/lib/api";
+import { API_BASE_URL, fetchApi } from "@/lib/api";
 import RequirementFormView from "@/components/procurement/RequirementFormView";
 
 type FilterView = "all" | "awaiting_quotes" | "quoted" | "orders";
@@ -99,6 +99,24 @@ export default function PurchaseManagementPage() {
       await loadData(token);
     } catch (err: any) {
       alert(err.message || "Failed to update order status.");
+    }
+  };
+
+  const handleDownloadPoPdf = async (poId: string, poNumber: string) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/procurement/purchase-orders/${encodeURIComponent(poId)}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${poNumber || "purchase-order"}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(err.message || "Could not download Purchase Order PDF.");
     }
   };
 
@@ -477,6 +495,13 @@ export default function PurchaseManagementPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPoPdf(po.id, po.po_number)}
+                    className="px-3 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                  >
+                    📄 Download PO PDF
+                  </button>
                   {po.status !== "delivered" && (
                     <>
                       {po.status === "issued" && (
@@ -510,6 +535,7 @@ export default function PurchaseManagementPage() {
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <RequirementFormView
               mode="view"
+              token={token}
               requirementData={selectedRequirement}
               onClose={() => setSelectedRequirement(null)}
             />

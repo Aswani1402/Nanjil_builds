@@ -227,10 +227,10 @@ export default function CataloguePage() {
       {cartCount > 0 && (
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-2">
           <a
-            href="/portal/builder?cart=1"
+            href="/post-requirement?cart=1"
             className="px-4 py-2.5 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
           >
-            🛒 Requisition Cart ({cartCount}) → Open in Builder
+            🛒 Requisition Cart ({cartCount}) → Post Requirement
           </a>
           <button
             onClick={clearCart}

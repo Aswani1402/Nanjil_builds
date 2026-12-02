@@ -16,6 +16,7 @@ interface LineQuoteInput {
   unit_price_inr: number;
   tax_rate_bps: number;
   remarks: string;
+  prefill_source_quote?: string | null;
 }
 
 export default function PublicVendorQuoteFormPage() {
@@ -25,6 +26,8 @@ export default function PublicVendorQuoteFormPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formInfo, setFormInfo] = useState<any>(null);
+  const [inviteToken, setInviteToken] = useState<string>("");
+  const [invitedVendor, setInvitedVendor] = useState<any>(null);
 
   // Vendor selection / details
   const [vendorMode, setVendorMode] = useState<"directory" | "custom">("directory");
@@ -50,10 +53,18 @@ export default function PublicVendorQuoteFormPage() {
       setLoading(true);
       setError(null);
       try {
-        const res: any = await fetchApi(`/procurement/public-form/${encodeURIComponent(formId)}`);
+        const searchParams =
+          typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        const t = searchParams?.get("t") || "";
+        setInviteToken(t);
+
+        const endpoint = t
+          ? `/procurement/public-form/${encodeURIComponent(formId)}?t=${encodeURIComponent(t)}`
+          : `/procurement/public-form/${encodeURIComponent(formId)}`;
+        const res: any = await fetchApi(endpoint);
         setFormInfo(res);
 
-        // Pre-populate line items with empty/editable rates
+        // Pre-populate line items with vendor's saved/previous rates if invited
         const items: LineQuoteInput[] = (res.line_items || []).map((it: any) => ({
           rfq_line_item_id: it.rfq_line_item_id,
           requirement_line_item_id: it.requirement_line_item_id,
@@ -62,33 +73,47 @@ export default function PublicVendorQuoteFormPage() {
           quantity: Number(it.quantity) || 1,
           unit: it.unit || "Unit",
           spec_notes: it.spec_notes || null,
-          unit_price_inr: 0,
-          tax_rate_bps: 1800,
+          unit_price_inr: it.prefill_unit_price_inr ? Number(it.prefill_unit_price_inr) : 0,
+          tax_rate_bps: it.prefill_tax_rate_bps ? Number(it.prefill_tax_rate_bps) : 1800,
           remarks: "",
+          prefill_source_quote: it.prefill_source_quote || null,
         }));
         setLineItems(items);
+
+        if (res.last_payment_terms) {
+          setPaymentTerms(res.last_payment_terms);
+        }
+        if (typeof res.last_delivery_inr === "number" && res.last_delivery_inr > 0) {
+          setDeliveryINR(res.last_delivery_inr);
+        }
 
         // Default validity +15 days
         const d = new Date();
         d.setDate(d.getDate() + 15);
         setValidUntil(d.toISOString().split("T")[0]);
 
-        // Pre-select vendor if logged in as vendor or default first
-        if (typeof window !== "undefined") {
-          try {
-            const u = JSON.parse(localStorage.getItem("nb_user") || "null");
-            if (u && (u.org_type === "vendor" || u.role === "vendor_admin")) {
-              setVendorName(u.org_name || u.full_name || "");
-              setVendorContact(u.full_name || "");
-            }
-          } catch {
-            // ignore
-          }
-        }
-        if (Array.isArray(res.vendors) && res.vendors.length > 0) {
-          setSelectedVendorId(res.vendors[0].id);
+        if (res.invited_vendor && res.invited_vendor.id) {
+          setInvitedVendor(res.invited_vendor);
+          setSelectedVendorId(res.invited_vendor.id);
+          setVendorMode("directory");
         } else {
-          setVendorMode("custom");
+          setInvitedVendor(null);
+          if (typeof window !== "undefined") {
+            try {
+              const u = JSON.parse(localStorage.getItem("nb_user") || "null");
+              if (u && (u.org_type === "vendor" || u.role === "vendor_admin")) {
+                setVendorName(u.org_name || u.full_name || "");
+                setVendorContact(u.full_name || "");
+              }
+            } catch {
+              // ignore
+            }
+          }
+          if (Array.isArray(res.vendors) && res.vendors.length > 0) {
+            setSelectedVendorId(res.vendors[0].id);
+          } else {
+            setVendorMode("custom");
+          }
         }
       } catch (err: any) {
         setError(err.message || "Could not load vendor quotation form.");
@@ -152,7 +177,10 @@ export default function PublicVendorQuoteFormPage() {
         })),
       };
 
-      if (vendorMode === "directory" && selectedVendorId) {
+      if (invitedVendor?.id && inviteToken) {
+        payload.vendor_id = invitedVendor.id;
+        payload.invite_token = inviteToken;
+      } else if (vendorMode === "directory" && selectedVendorId) {
         payload.vendor_id = selectedVendorId;
       } else {
         payload.vendor_id = "custom";
@@ -289,6 +317,12 @@ export default function PublicVendorQuoteFormPage() {
           </div>
         </div>
 
+        {formInfo.token_warning && (
+          <div className="p-3 bg-amber-50 border-2 border-black text-xs font-bold text-amber-900">
+            ⚠️ {formInfo.token_warning}
+          </div>
+        )}
+
         {submitError && (
           <div className="p-3 bg-rose-50 border-3 border-black text-xs font-black uppercase text-rose-800">
             ⚠️ {submitError}
@@ -300,27 +334,47 @@ export default function PublicVendorQuoteFormPage() {
           <div className="border-3 border-black p-4 bg-white space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
               <span className="text-xs font-black uppercase tracking-wider">1. Supplier / Vendor Details</span>
-              <div className="flex border-2 border-black text-[11px] font-black uppercase">
-                <button
-                  type="button"
-                  onClick={() => setVendorMode("directory")}
-                  className={`px-3 py-1 ${vendorMode === "directory" ? "bg-black text-white" : "bg-white text-black"}`}
-                >
-                  Select Registered Vendor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVendorMode("custom")}
-                  className={`px-3 py-1 border-l-2 border-black ${
-                    vendorMode === "custom" ? "bg-black text-white" : "bg-white text-black"
-                  }`}
-                >
-                  Enter Business Details
-                </button>
-              </div>
+              {invitedVendor ? (
+                <span className="bg-[#00E676] text-black font-black text-[10px] uppercase px-2.5 py-1 border-2 border-black">
+                  🔒 VERIFIED INVITED SUPPLIER LINK
+                </span>
+              ) : (
+                <div className="flex border-2 border-black text-[11px] font-black uppercase">
+                  <button
+                    type="button"
+                    onClick={() => setVendorMode("directory")}
+                    className={`px-3 py-1 ${vendorMode === "directory" ? "bg-black text-white" : "bg-white text-black"}`}
+                  >
+                    Select Registered Vendor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVendorMode("custom")}
+                    className={`px-3 py-1 border-l-2 border-black ${
+                      vendorMode === "custom" ? "bg-black text-white" : "bg-white text-black"
+                    }`}
+                  >
+                    Enter Business Details
+                  </button>
+                </div>
+              )}
             </div>
 
-            {vendorMode === "directory" ? (
+            {invitedVendor ? (
+              <div className="p-3 bg-[#ECFDF5] border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div>
+                  <div className="font-black uppercase text-black text-sm">
+                    {invitedVendor.name} {invitedVendor.is_verified ? "✓" : ""}
+                  </div>
+                  <div className="font-bold text-slate-700 mt-0.5">
+                    Contact: {invitedVendor.contact_person || invitedVendor.name} &bull; Phone: {invitedVendor.phone} &bull; Town: {invitedVendor.town}
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] font-black bg-white border border-black px-2 py-1">
+                  ID: {invitedVendor.id}
+                </span>
+              </div>
+            ) : vendorMode === "directory" ? (
               <div>
                 <label className="block text-[10px] font-black uppercase mb-1">
                   Select Your Supplier Account *
@@ -414,6 +468,11 @@ export default function PublicVendorQuoteFormPage() {
                           Category: {item.subcategory_name}
                           {item.spec_notes ? ` • Spec: ${item.spec_notes}` : ""}
                         </p>
+                        {item.prefill_source_quote && (
+                          <span className="inline-block mt-1 text-[10px] font-black uppercase bg-[#00E5FF] text-black px-2 py-0.5 border border-black">
+                            ↻ Pre-filled from {item.prefill_source_quote} (editable)
+                          </span>
+                        )}
                       </div>
                       <div className="bg-[#FF5500] text-black font-mono font-black text-xs px-3 py-1 border-2 border-black">
                         REQ QTY: {item.quantity} {item.unit}

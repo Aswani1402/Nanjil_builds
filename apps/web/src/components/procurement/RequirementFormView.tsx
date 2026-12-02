@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
+import VendorInviteLinksPanel from "@/components/procurement/VendorInviteLinksPanel";
+import {
+  parseBulkTextRequirements,
+  parseCsvRequirements,
+  type ParsedRequirementRow,
+} from "@/lib/requirement-intake";
 
 export interface RequirementLineInput {
   id?: string;
@@ -102,6 +108,111 @@ export default function RequirementFormView({
   const [createReqError, setCreateReqError] = useState<string | null>(null);
   const [isCreatingReq, setIsCreatingReq] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [showBulkPanel, setShowBulkPanel] = useState<boolean>(false);
+  const [bulkText, setBulkText] = useState<string>("");
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+  const [isApplyingBulk, setIsApplyingBulk] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isView && initialItems && initialItems.length > 0) {
+      setReqItems(initialItems);
+    }
+  }, [isView, initialItems]);
+
+  useEffect(() => {
+    if (!isView && initialTitle) setReqTitle(initialTitle);
+  }, [isView, initialTitle]);
+
+  useEffect(() => {
+    if (!isView && initialProjectId && !reqProjectId) setReqProjectId(initialProjectId);
+  }, [isView, initialProjectId, reqProjectId]);
+
+  useEffect(() => {
+    if (!isView && initialDeliveryAddress && !reqDeliveryAddress) setReqDeliveryAddress(initialDeliveryAddress);
+  }, [isView, initialDeliveryAddress, reqDeliveryAddress]);
+
+  const applyParsedRows = async (rows: ParsedRequirementRow[], sourceLabel: string) => {
+    if (rows.length === 0) {
+      setBulkNotice("No valid material rows detected. Check formatting and try again.");
+      return;
+    }
+    setIsApplyingBulk(true);
+    setBulkNotice(null);
+    try {
+      const enriched: RequirementLineInput[] = await Promise.all(
+        rows.map(async (row) => {
+          let materialId: string | null = null;
+          let subcategoryName = row.subcategory_name || "General";
+          try {
+            const matchRes: any = await fetchApi(
+              `/catalogue/materials?q=${encodeURIComponent(row.material_name)}&limit=1`
+            );
+            const first = matchRes?.items?.[0];
+            if (first && first.id) {
+              materialId = first.id;
+              if (subcategoryName === "General" && first.subcategory_name) {
+                subcategoryName = first.subcategory_name;
+              }
+            }
+          } catch {
+            // Fall back to custom free-text material line if catalogue lookup misses
+          }
+          return {
+            material_id: materialId,
+            material_name: row.material_name,
+            subcategory_name: subcategoryName,
+            quantity: row.quantity,
+            unit: row.unit,
+            spec_notes: row.spec_notes,
+            search_query: row.material_name,
+            search_results: [],
+            is_searching: false,
+          };
+        })
+      );
+
+      setReqItems((prev) => {
+        const hasOnlyEmptyDefault =
+          prev.length === 1 && !prev[0].material_name.trim() && !prev[0].search_query.trim();
+        return hasOnlyEmptyDefault ? enriched : [...prev, ...enriched];
+      });
+      setBulkText("");
+      setShowBulkPanel(false);
+      setBulkNotice(`Imported ${enriched.length} line item(s) via ${sourceLabel}. Review quantities/units below before submitting.`);
+    } finally {
+      setIsApplyingBulk(false);
+    }
+  };
+
+  const handleBulkPasteImport = async () => {
+    const parsed = parseBulkTextRequirements(bulkText);
+    await applyParsedRows(parsed, "Bulk Paste");
+  };
+
+  const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseCsvRequirements(text);
+    await applyParsedRows(parsed, `CSV (${file.name})`);
+    e.target.value = "";
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const sample = [
+      "material_name,quantity,unit,subcategory,spec_notes",
+      "UltraTech Cement 53 Grade OPC,100,Bags,Cement & Aggregates,IS 12269 Grade 53",
+      "Fe550D TMT Steel 12mm,5,Tonnes,Steel & Structural,With manufacturer test cert",
+      "Solid Concrete Block 6 inch,500,Nos,Bricks Blocks & Masonry,Load bearing",
+    ].join("\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nanjilbuilds-requirement-template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Quick inline Create Project inside Post Requirement
   const [showQuickProject, setShowQuickProject] = useState<boolean>(false);
@@ -498,20 +609,86 @@ export default function RequirementFormView({
 
         {/* Material Line Items Container (Exact Screenshot 2 Boxed Style) */}
         <div className="border-3 border-black p-4 bg-white space-y-4">
-          <div className="flex justify-between items-center border-b-2 border-black pb-2">
+          <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-black">
               Material Line Items ({reqItems.length})
             </span>
             {!isView && (
-              <button
-                type="button"
-                onClick={addRequirementRow}
-                className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
-              >
-                + Add Material Row
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkPanel(!showBulkPanel)}
+                  className="px-3 py-1 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                >
+                  {showBulkPanel ? "Hide Bulk / CSV" : "📥 Bulk Paste / CSV"}
+                </button>
+                <button
+                  type="button"
+                  onClick={addRequirementRow}
+                  className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                >
+                  + Add Material Row
+                </button>
+              </div>
             )}
           </div>
+
+          {bulkNotice && (
+            <div className="p-2.5 bg-[#ECFDF5] border-2 border-black text-xs font-bold text-black">
+              ✓ {bulkNotice}
+            </div>
+          )}
+
+          {!isView && showBulkPanel && (
+            <div className="p-4 bg-[#F8FAFC] border-2 border-black space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-black uppercase text-black">
+                    Bulk Paste or CSV Requirement Intake
+                  </div>
+                  <p className="text-[11px] font-bold text-slate-600">
+                    Paste from Excel/WhatsApp (one item per line, e.g. <code>Cement 53 Grade - 100 Bags</code> or CSV rows) or upload a <code>.csv</code> file.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadSampleCsv}
+                  className="px-2.5 py-1 bg-white text-black font-black uppercase text-[10px] border-2 border-black hover:bg-slate-100"
+                >
+                  📄 Sample CSV
+                </button>
+              </div>
+
+              <textarea
+                rows={4}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                placeholder={`UltraTech Cement 53 Grade, 100, Bags, Cement & Aggregates, OPC 53\nFe550D TMT Steel 12mm - 5 Tonnes\n500 Nos Solid Concrete Block 6 inch`}
+                className="w-full bg-white border-2 border-black p-2 font-mono text-xs text-black"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black cursor-pointer hover:bg-slate-100">
+                  <span>📂 Upload CSV File</span>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={handleCsvFileUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  disabled={isApplyingBulk || !bulkText.trim()}
+                  onClick={handleBulkPasteImport}
+                  className="px-4 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black disabled:opacity-50"
+                >
+                  {isApplyingBulk ? "Parsing & Matching..." : "Parse & Add Line Items"}
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-4">
             {reqItems.map((item, idx) => (
@@ -711,6 +888,17 @@ export default function RequirementFormView({
               </Link>
             </div>
           </div>
+        )}
+
+        {/* Per-Vendor Signed Deep Links & Status Tracking (Mode === View) */}
+        {isView && requirementData?.rfq_id && (
+          <VendorInviteLinksPanel
+            rfqId={requirementData.rfq_id}
+            rfqNumber={requirementData.rfq_number}
+            title={requirementData.title}
+            token={token || (typeof window !== "undefined" ? localStorage.getItem("nb_token") || "" : "")}
+            initialInvitations={requirementData.invited_vendors || []}
+          />
         )}
 
         {/* Bottom Notice */}

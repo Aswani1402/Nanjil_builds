@@ -1,4 +1,4 @@
-function getApiBaseUrl(): string {
+export function getApiBaseUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_URL;
 
   // Honour an explicitly configured remote API (e.g. a separately hosted backend).
@@ -13,6 +13,8 @@ function getApiBaseUrl(): string {
 
   return "http://localhost:3000/api/v1";
 }
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const base = getApiBaseUrl().replace(/\/$/, "");

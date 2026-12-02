@@ -38,11 +38,14 @@ interface QuoteLineInput {
 export default function VendorPortalPage() {
   const [activeTab, setActiveTab] = useState<"rfqs" | "store" | "quotes">("rfqs");
   const [token, setToken] = useState<string | null>(null);
-  const [vendorId, setVendorId] = useState<string>("vnd_0001");
+  const [authUser, setAuthUser] = useState<any>(null);
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
+  const [vendorId, setVendorId] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // RFQ listing & active selection
   const [rfqList, setRfqList] = useState<RFQItem[]>([]);
+  const [myQuotes, setMyQuotes] = useState<any[]>([]);
   const [selectedRfq, setSelectedRfq] = useState<any>(null);
   const [quoteItems, setQuoteItems] = useState<QuoteLineInput[]>([]);
   const [deliveryINR, setDeliveryINR] = useState<number>(1500);
@@ -51,56 +54,58 @@ export default function VendorPortalPage() {
   const [isSubmittingQuote, setIsSubmittingQuote] = useState<boolean>(false);
   const [submittedQuoteResult, setSubmittedQuoteResult] = useState<any>(null);
 
-  // Store Profile State
+  // Store Profile State (loaded from /vendors/me)
   const [storeData, setStoreData] = useState({
-    id: "vnd_0001",
-    name: "A One Bricks & Builders Supplies",
-    contact_person: "M. Murugan",
-    phone: "9842100001",
-    address: "National Highway 47, Parvathipuram",
+    id: "",
+    name: "",
+    contact_person: "",
+    phone: "",
+    address: "",
     town: "Nagercoil",
-    pincode: "629003",
-    products_summary: "Country Red Bricks, Wirecut Bricks, Solid Blocks, Fly Ash Bricks, Cement 53 Grade, River Sand, M-Sand",
+    pincode: "629001",
+    products_summary: "",
     whatsapp_opt_in: true,
-    is_verified: true,
-    verification_status: "verified"
+    is_verified: false,
+    verification_status: "pending",
   });
   const [isSavingStore, setIsSavingStore] = useState<boolean>(false);
   const [storeSaveMessage, setStoreSaveMessage] = useState<string | null>(null);
 
-  // Authentication & Initial Loading
+  // Authentication & Initial Loading (no hardcoded demo credentials)
   useEffect(() => {
     async function initAuth() {
       setIsLoading(true);
       try {
-        // Authenticate with vendor credentials or get existing token
         const storedToken = typeof window !== "undefined" ? localStorage.getItem("nb_token") : null;
-        let activeToken = storedToken;
+        const storedUserStr = typeof window !== "undefined" ? localStorage.getItem("nb_user") : null;
+        const parsedUser = storedUserStr ? JSON.parse(storedUserStr) : null;
 
-        if (!activeToken) {
-          const loginParams = new URLSearchParams();
-          loginParams.append("username", "vendor@aonebricks.com");
-          loginParams.append("password", "Vendor@A1Brick2026");
-
-          try {
-            const data: any = await fetchApi("/auth/login", {
-              method: "POST",
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-              body: loginParams.toString(),
-            });
-            activeToken = data.access_token;
-            if (typeof window !== "undefined" && activeToken) {
-              localStorage.setItem("nb_token", activeToken);
-              localStorage.setItem("nb_user", JSON.stringify(data));
-            }
-          } catch (loginErr) {
-            console.error("Vendor demo login failed:", loginErr);
-          }
+        if (!storedToken || !parsedUser) {
+          setAuthRequired(true);
+          setIsLoading(false);
+          return;
         }
 
-        setToken(activeToken);
-        await loadRfqs(activeToken);
-        await loadVendorProfile("vnd_0001");
+        const isVendorOrAdmin =
+          parsedUser.role === "admin" ||
+          parsedUser.role === "vendor" ||
+          parsedUser.role === "vendor_admin" ||
+          parsedUser.org_type === "vendor";
+
+        if (!isVendorOrAdmin) {
+          setAuthUser(parsedUser);
+          setAuthRequired(true);
+          setIsLoading(false);
+          return;
+        }
+
+        setAuthUser(parsedUser);
+        setToken(storedToken);
+        await Promise.all([
+          loadVendorProfile(storedToken),
+          loadRfqs(storedToken),
+          loadMyQuotes(storedToken),
+        ]);
       } catch (err) {
         console.error("Initialization error:", err);
       } finally {
@@ -109,6 +114,19 @@ export default function VendorPortalPage() {
     }
     initAuth();
   }, []);
+
+  const loadMyQuotes = async (authToken?: string | null) => {
+    const t = authToken || token;
+    if (!t) return;
+    try {
+      const res: any = await fetchApi("/vendors/me/quotes", {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      if (Array.isArray(res)) setMyQuotes(res);
+    } catch (e) {
+      console.error("Failed to load submitted quotes:", e);
+    }
+  };
 
   // Fetch RFQs
   const loadRfqs = async (authToken?: string | null) => {
@@ -127,11 +145,14 @@ export default function VendorPortalPage() {
     }
   };
 
-  // Load Vendor Profile
-  const loadVendorProfile = async (vId: string) => {
+  // Load Logged-in Vendor Profile
+  const loadVendorProfile = async (authToken: string) => {
     try {
-      const v: any = await fetchApi(`/vendors/${vId}`);
+      const v: any = await fetchApi("/vendors/me", {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
       if (v && v.id) {
+        setVendorId(v.id);
         setStoreData({
           id: v.id,
           name: v.name || "",
@@ -143,11 +164,11 @@ export default function VendorPortalPage() {
           products_summary: v.products_summary || "",
           whatsapp_opt_in: v.whatsapp_opt_in ?? true,
           is_verified: v.is_verified ?? false,
-          verification_status: v.verification_status || "pending"
+          verification_status: v.verification_status || "pending",
         });
       }
     } catch (e) {
-      console.warn("Using default vendor profile info:", e);
+      console.warn("Could not load vendor profile:", e);
     }
   };
 
@@ -226,8 +247,9 @@ export default function VendorPortalPage() {
       });
 
       setSubmittedQuoteResult(res);
-      // Reload RFQs to update quotes count
+      // Reload RFQs & my quotes to update quotes count
       loadRfqs(token);
+      loadMyQuotes(token);
     } catch (err: any) {
       alert(`Quotation Error: ${err.message}`);
     } finally {
@@ -241,7 +263,7 @@ export default function VendorPortalPage() {
     setIsSavingStore(true);
     setStoreSaveMessage(null);
     try {
-      await fetchApi(`/vendors/${storeData.id}`, {
+      await fetchApi("/vendors/me", {
         method: "PUT",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: JSON.stringify({
@@ -268,9 +290,44 @@ export default function VendorPortalPage() {
   const getWhatsAppShareLink = (rfq: any) => {
     if (!rfq) return "#";
     const appUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-    const text = `*NANJILBUILDS RFQ NOTICE*%0A%0A*RFQ No:* ${rfq.rfq_number || rfq.id}%0A*Project:* ${rfq.project_name || "General Procurement"}%0A*Delivery Town:* ${rfq.delivery_address || "Kanyakumari District"}%0A*Items:* ${rfq.line_items_count || (rfq.items ? rfq.items.length : 1)} materials requested%0A%0A👉 *Submit Quotation online:*%0A${appUrl}/portal/vendor?rfq=${rfq.rfq_number || rfq.id}`;
-    return `https://api.whatsapp.com/send?text=${text}`;
+    const path = rfq.vendor_form_path || `/quote/${rfq.id}`;
+    const text = `*NANJILBUILDS RFQ NOTICE*%0A%0A*RFQ No:* ${rfq.rfq_number || rfq.id}%0A*Project:* ${rfq.project_name || "General Procurement"}%0A*Delivery Town:* ${rfq.delivery_address || "Kanyakumari District"}%0A*Items:* ${rfq.line_items_count || (rfq.items ? rfq.items.length : 1)} materials requested%0A%0A👉 *Submit Quotation online:*%0A${encodeURIComponent(`${appUrl}${path}`)}`;
+    return `https://wa.me/?text=${text}`;
   };
+
+  if (authRequired) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-5">
+          <div className="w-14 h-14 bg-[#00E5FF] text-black border-2 border-black flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#000]">
+            🚛
+          </div>
+          <h1 className="text-2xl font-black uppercase text-black">
+            {authUser ? "Supplier Account Required" : "Supplier Sign In Required"}
+          </h1>
+          <p className="text-xs font-bold text-slate-600">
+            {authUser
+              ? `You are currently signed in as ${authUser.email} (${authUser.org_type || authUser.role}). Sign in with a Vendor account to manage your supplier profile and RFQ quotes.`
+              : "Sign in with your Supplier / Vendor account to view invited RFQs, submit rates, and manage your Kanyakumari store profile."}
+          </p>
+          <div className="space-y-2.5">
+            <Link
+              href="/auth?role=vendor&mode=login&next=/portal/vendor"
+              className="block w-full py-3 bg-[#00E5FF] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+            >
+              Sign In as Supplier &rarr;
+            </Link>
+            <Link
+              href="/auth?role=vendor&mode=register&next=/portal/vendor"
+              className="block w-full py-2.5 bg-white text-black font-black text-xs uppercase border-2 border-black"
+            >
+              Register Your Supply Store
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#00E5FF] selection:text-black">
@@ -328,6 +385,17 @@ export default function VendorPortalPage() {
           }`}
         >
           🏪 My Store Listing & Products
+        </button>
+
+        <button
+          onClick={() => setActiveTab("quotes")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "quotes"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          📄 My Submitted Quotes ({myQuotes.length})
         </button>
 
         <Link
@@ -795,6 +863,68 @@ export default function VendorPortalPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* TAB 3: MY SUBMITTED QUOTES */}
+      {activeTab === "quotes" && (
+        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-4">
+          <div className="border-b-2 border-black pb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-black uppercase text-black">My Submitted Quotations</h2>
+              <p className="text-xs font-bold text-slate-600 mt-1">
+                Live record of quotations submitted by {storeData.name || "your store"}.
+              </p>
+            </div>
+            <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+              {myQuotes.length} Quotes
+            </span>
+          </div>
+
+          {myQuotes.length === 0 ? (
+            <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+              No quotations submitted yet. Select an RFQ in the first tab to submit your first quote.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {myQuotes.map((q) => (
+                <div
+                  key={q.id}
+                  className="p-4 border-2 border-black bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">
+                        {q.quote_number}
+                      </span>
+                      {q.rfq_number && (
+                        <span className="font-mono text-xs font-black bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                          {q.rfq_number}
+                        </span>
+                      )}
+                      <span
+                        className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${
+                          q.status === "awarded" ? "bg-[#00E676] text-black" : "bg-white text-black"
+                        }`}
+                      >
+                        {q.status}
+                      </span>
+                    </div>
+                    <div className="text-sm font-black uppercase text-black mt-1">
+                      {q.rfq_title || q.project_name || "RFQ Quote"}
+                    </div>
+                    <div className="text-[11px] font-bold text-slate-600">
+                      Terms: {q.payment_terms || "Standard"} &bull; Submitted:{" "}
+                      {q.created_at ? q.created_at.split("T")[0] : ""}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-lg font-mono font-black text-black">{q.total_inr}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

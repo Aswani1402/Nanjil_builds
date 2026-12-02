@@ -17,8 +17,11 @@ import {
   getAuthUser,
   isBuilder,
   isVendor,
+  signVendorInviteToken,
+  verifyVendorInviteToken,
   type SessionUser,
 } from "@/lib/server-auth";
+import { buildPurchaseOrderPdf } from "@/lib/po-pdf";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -136,6 +139,84 @@ async function listVendors(req: NextRequest) {
       whatsapp_opt_in: v.whatsapp_opt_in,
     })),
   });
+}
+
+async function resolveVendorForUser(user: SessionUser) {
+  let vendor = await sqlOne<any>(`select * from vendors where org_id = $1 order by created_at asc limit 1`, [user.org_id]);
+  if (!vendor && user.org_name) {
+    const cleanName = user.org_name.replace(/\s+(Vendor Group|Group)$/i, "").trim();
+    vendor = await sqlOne<any>(`select * from vendors where lower(name) = lower($1) limit 1`, [cleanName]);
+    if (vendor && !vendor.org_id) {
+      vendor = await sqlOne<any>(
+        `update vendors set org_id = $1, updated_at = now() where id = $2 returning *`,
+        [user.org_id, vendor.id]
+      );
+    }
+  }
+  if (!vendor && user.role === "admin") {
+    vendor = await sqlOne<any>(`select * from vendors order by is_verified desc, id asc limit 1`);
+  }
+  if (!vendor) {
+    const userRow = await sqlOne<any>(`select phone, full_name, email from users where id = $1`, [user.id]);
+    const displayName = (user.org_name || user.full_name || "Registered Supplier").trim();
+    vendor = await sqlOne<any>(
+      `insert into vendors (id, org_id, name, phone, contact_person, address, town, pincode, district, state, products_summary, is_verified, verification_status, whatsapp_opt_in, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, 'Nagercoil, Kanyakumari District', 'Nagercoil', '629001', 'Kanyakumari', 'Tamil Nadu', 'Construction Materials Supplier', false, 'pending', true, now(), now())
+       returning *`,
+      [
+        newId("vnd"),
+        user.org_id,
+        displayName,
+        userRow?.phone || "9842100000",
+        user.full_name || userRow?.full_name || displayName,
+      ]
+    );
+  }
+  return vendor;
+}
+
+async function getMyVendor(user: SessionUser) {
+  const vendor = await resolveVendorForUser(user);
+  return getVendor(vendor.id);
+}
+
+async function updateMyVendor(user: SessionUser, body: any) {
+  const vendor = await resolveVendorForUser(user);
+  return updateVendor(vendor.id, body);
+}
+
+async function listMyVendorQuotes(user: SessionUser) {
+  const vendor = await resolveVendorForUser(user);
+  const rows = await sql<any>(
+    `select q.*, r.rfq_number, r.title as rfq_title, req.requirement_code, p.name as project_name
+     from quotes q
+     left join rfqs r on r.id = q.rfq_id
+     left join requirements req on req.id = r.requirement_id
+     left join projects p on p.id = req.project_id
+     where q.vendor_id = $1
+     order by q.created_at desc`,
+    [vendor.id]
+  );
+  return json(
+    rows.map((q) => ({
+      id: q.id,
+      quote_number: q.quote_number,
+      rfq_id: q.rfq_id,
+      rfq_number: q.rfq_number || null,
+      rfq_title: q.rfq_title || null,
+      requirement_code: q.requirement_code || null,
+      project_name: q.project_name || null,
+      status: q.status,
+      subtotal_paise: num(q.subtotal_paise),
+      tax_paise: num(q.tax_paise),
+      delivery_paise: num(q.delivery_paise),
+      total_paise: num(q.total_paise),
+      total_inr: money(q.total_paise),
+      payment_terms: q.payment_terms,
+      valid_until: iso(q.valid_until),
+      created_at: iso(q.created_at),
+    }))
+  );
 }
 
 async function getVendor(id: string) {
@@ -863,6 +944,17 @@ async function requirementDetail(user: SessionUser, id: string) {
   const quotesCountRow = rfq
     ? await sqlOne<any>(`select count(*)::int as c from quotes where rfq_id = $1`, [rfq.id])
     : null;
+  const invitations = rfq
+    ? await sql<any>(
+        `select i.id as invitation_id, i.status, i.created_at, i.updated_at,
+                v.id as vendor_id, v.name as vendor_name, v.town, v.phone, v.is_verified
+         from rfq_vendor_invitations i
+         join vendors v on v.id = i.vendor_id
+         where i.rfq_id = $1
+         order by i.updated_at desc`,
+        [rfq.id]
+      )
+    : [];
 
   return json({
     id: r.id,
@@ -882,6 +974,20 @@ async function requirementDetail(user: SessionUser, id: string) {
     rfq_status: rfq?.status || null,
     quotes_count: num(quotesCountRow?.c),
     vendor_form_path: rfq ? `/quote/${rfq.id}` : `/quote/${r.id}`,
+    invited_vendors: rfq
+      ? invitations.map((inv) => ({
+          invitation_id: inv.invitation_id,
+          vendor_id: inv.vendor_id,
+          vendor_name: inv.vendor_name,
+          town: inv.town,
+          phone: inv.phone,
+          is_verified: Boolean(inv.is_verified),
+          status: inv.status,
+          invited_at: iso(inv.created_at),
+          updated_at: iso(inv.updated_at),
+          signed_path: `/quote/${rfq.id}?t=${encodeURIComponent(signVendorInviteToken(rfq.id, inv.vendor_id))}`,
+        }))
+      : [],
     items: items.map((it) => ({
       id: it.id,
       material_id: it.material_id,
@@ -1015,19 +1121,25 @@ async function matchVendors(user: SessionUser, requirementId: string, body: any)
 
 async function listRfqs(user: SessionUser) {
   let rows: any[] = [];
+  let myVendorId: string | null = null;
   if (isVendor(user)) {
+    const myVendor = await resolveVendorForUser(user);
+    myVendorId = myVendor.id;
     rows = await sql<any>(
       `select r.*,
               req.requirement_code,
               p.name as project_name,
+              inv.status as my_invitation_status,
               (select count(*)::int from rfq_line_items x where x.rfq_id = r.id) as line_items_count,
               (select count(*)::int from rfq_vendor_invitations x where x.rfq_id = r.id) as invites_count,
               (select count(*)::int from quotes x where x.rfq_id = r.id) as quotes_count
        from rfqs r
        left join requirements req on req.id = r.requirement_id
        left join projects p on p.id = req.project_id
+       left join rfq_vendor_invitations inv on inv.rfq_id = r.id and inv.vendor_id = $1
        where r.status in ('issued','active','submitted','open')
-       order by r.created_at desc`
+       order by (case when inv.id is not null then 0 else 1 end), r.created_at desc`,
+      [myVendorId]
     );
   } else if (user.role === "admin") {
     rows = await sql<any>(
@@ -1062,6 +1174,10 @@ async function listRfqs(user: SessionUser) {
       requirement_code: r.requirement_code || null,
       project_name: r.project_name || null,
       status: r.status,
+      invitation_status: r.my_invitation_status || null,
+      vendor_form_path: myVendorId
+        ? `/quote/${r.id}?t=${encodeURIComponent(signVendorInviteToken(r.id, myVendorId))}`
+        : `/quote/${r.id}`,
       line_items_count: num(r.line_items_count),
       invites_count: num(r.invites_count),
       quotes_count: num(r.quotes_count),
@@ -1274,9 +1390,101 @@ async function createRfq(user: SessionUser, body: any) {
   });
 }
 
+async function inviteVendorsForRfq(user: SessionUser, rfqId: string, body: any) {
+  let rfq = await sqlOne<any>(`select * from rfqs where id = $1 or rfq_number = $1`, [rfqId]);
+  if (!rfq) {
+    const reqRow = await sqlOne<any>(`select * from requirements where id = $1 or requirement_code = $1`, [rfqId]);
+    if (reqRow) {
+      const reqItems = await sql<any>(`select * from requirement_line_items where requirement_id = $1`, [reqRow.id]);
+      rfq = await ensureRfqForRequirement(reqRow, reqItems);
+    }
+  }
+  if (!rfq) fail(404, "RFQ not found");
+  if (user.role !== "admin" && rfq.org_id !== user.org_id) {
+    fail(403, "Access denied to invite vendors for this RFQ");
+  }
+
+  let vendorIds: string[] = Array.isArray(body.vendor_ids)
+    ? Array.from(new Set(body.vendor_ids.map((x: any) => String(x).trim()).filter(Boolean)))
+    : [];
+
+  if (vendorIds.length === 0 && body.auto_match !== false) {
+    const lineItems = await sql<any>(
+      `select rli.subcategory_name, rli.material_name
+       from rfq_line_items rfi
+       join requirement_line_items rli on rli.id = rfi.requirement_line_item_id
+       where rfi.rfq_id = $1`,
+      [rfq.id]
+    );
+    const subcats = lineItems.map((it) => String(it.subcategory_name || "").trim()).filter((s) => s && s !== "General");
+    if (subcats.length > 0) {
+      const p: any[] = [];
+      const ph = inClause(subcats.map((s) => s.toLowerCase()), p);
+      const matched = await sql<any>(
+        `select distinct v.id, v.is_verified from vendors v
+         left join vendor_categories vc on vc.vendor_id = v.id
+         where lower(vc.subcategory_name) in (${ph})
+         order by v.is_verified desc, v.id asc limit 8`,
+        p
+      );
+      vendorIds = matched.map((v) => v.id);
+    }
+    if (vendorIds.length === 0) {
+      const fallback = await sql<any>(
+        `select id from vendors order by is_verified desc, id asc limit 5`
+      );
+      vendorIds = fallback.map((v) => v.id);
+    }
+  }
+
+  for (const vid of vendorIds) {
+    const exists = await sqlOne<any>(`select id from vendors where id = $1`, [vid]);
+    if (!exists) continue;
+    await sql(
+      `insert into rfq_vendor_invitations (id, rfq_id, vendor_id, status, created_at, updated_at)
+       values ($1, $2, $3, 'invited', now(), now())
+       on conflict (rfq_id, vendor_id) do nothing`,
+      [newId("rvi"), rfq.id, vid]
+    );
+  }
+
+  const invitations = await sql<any>(
+    `select i.id as invitation_id, i.status, i.created_at, i.updated_at,
+            v.id as vendor_id, v.name as vendor_name, v.town, v.phone, v.is_verified
+     from rfq_vendor_invitations i
+     join vendors v on v.id = i.vendor_id
+     where i.rfq_id = $1
+     order by i.updated_at desc`,
+    [rfq.id]
+  );
+
+  await audit("RFQ_VENDOR_LINKS_GENERATED", "rfq", rfq.id, {
+    orgId: rfq.org_id,
+    userId: user.id,
+    details: { invited_count: invitations.length },
+  });
+
+  return json({
+    rfq_id: rfq.id,
+    rfq_number: rfq.rfq_number,
+    invited_vendors: invitations.map((inv) => ({
+      invitation_id: inv.invitation_id,
+      vendor_id: inv.vendor_id,
+      vendor_name: inv.vendor_name,
+      town: inv.town,
+      phone: inv.phone,
+      is_verified: Boolean(inv.is_verified),
+      status: inv.status,
+      invited_at: iso(inv.created_at),
+      updated_at: iso(inv.updated_at),
+      signed_path: `/quote/${rfq.id}?t=${encodeURIComponent(signVendorInviteToken(rfq.id, inv.vendor_id))}`,
+    })),
+  });
+}
+
 /* ------------------------------ Quotes ----------------------------- */
 
-async function publicQuoteForm(id: string) {
+async function publicQuoteForm(id: string, reqUrl?: string) {
   let rfq = await sqlOne<any>(`select * from rfqs where id = $1`, [id]);
   if (!rfq) rfq = await sqlOne<any>(`select * from rfqs where rfq_number = $1`, [id]);
 
@@ -1290,6 +1498,78 @@ async function publicQuoteForm(id: string) {
     if (!rfq) fail(400, "This requirement has no material items to quote.");
   } else {
     req = await sqlOne<any>(`select * from requirements where id = $1`, [rfq.requirement_id]);
+  }
+
+  let invitedVendor: any = null;
+  let tokenError: string | null = null;
+  let prefillRates: Record<string, { unit_price_inr: number; tax_rate_bps: number; source_quote: string }> = {};
+  let lastPaymentTerms: string | null = null;
+  let lastDeliveryPaise = 0;
+
+  if (reqUrl) {
+    const tokenParam = new URL(reqUrl).searchParams.get("t");
+    if (tokenParam) {
+      const verified = verifyVendorInviteToken(tokenParam, rfq.id);
+      if (verified) {
+        const vRow = await sqlOne<any>(`select * from vendors where id = $1`, [verified.vendor_id]);
+        if (vRow) {
+          invitedVendor = {
+            id: vRow.id,
+            name: vRow.name,
+            town: vRow.town,
+            phone: vRow.phone,
+            contact_person: vRow.contact_person || vRow.name,
+            is_verified: Boolean(vRow.is_verified),
+            locked: true,
+          };
+
+          await sql(
+            `insert into rfq_vendor_invitations (id, rfq_id, vendor_id, status, created_at, updated_at)
+             values ($1, $2, $3, 'viewed', now(), now())
+             on conflict (rfq_id, vendor_id) do update
+             set status = case when rfq_vendor_invitations.status = 'invited' then 'viewed' else rfq_vendor_invitations.status end,
+                 updated_at = now()`,
+            [newId("rvi"), rfq.id, vRow.id]
+          );
+
+          await audit("RFQ_VENDOR_LINK_OPENED", "rfq", rfq.id, {
+            orgId: rfq.org_id,
+            details: { vendor_id: vRow.id, vendor_name: vRow.name },
+          });
+
+          const lastQuote = await sqlOne<any>(
+            `select id, payment_terms, delivery_paise from quotes where vendor_id = $1 order by created_at desc limit 1`,
+            [vRow.id]
+          );
+          if (lastQuote) {
+            lastPaymentTerms = lastQuote.payment_terms || null;
+            lastDeliveryPaise = num(lastQuote.delivery_paise);
+          }
+
+          const pastLines = await sql<any>(
+            `select qli.material_name, qli.unit_price_paise, qli.tax_rate_bps, q.quote_number
+             from quote_line_items qli
+             join quotes q on q.id = qli.quote_id
+             where q.vendor_id = $1 and qli.unit_price_paise > 0
+             order by q.created_at desc
+             limit 60`,
+            [vRow.id]
+          );
+          for (const pl of pastLines) {
+            const key = String(pl.material_name || "").trim().toLowerCase();
+            if (key && !prefillRates[key]) {
+              prefillRates[key] = {
+                unit_price_inr: Number((num(pl.unit_price_paise) / 100).toFixed(2)),
+                tax_rate_bps: num(pl.tax_rate_bps) || 1800,
+                source_quote: pl.quote_number,
+              };
+            }
+          }
+        }
+      } else {
+        tokenError = "Vendor invitation link signature could not be verified or has expired. You can still select your store below.";
+      }
+    }
   }
 
   const project = req?.project_id
@@ -1327,16 +1607,26 @@ async function publicQuoteForm(id: string) {
     delivery_address: rfq.delivery_address || req?.delivery_address || "",
     instructions: rfq.instructions || "Please submit unit rates, GST %, and delivery timeline.",
     existing_quotes_count: num(quotesCount?.c),
-    line_items: items.map((it) => ({
-      rfq_line_item_id: it.rfq_line_item_id,
-      requirement_line_item_id: it.id,
-      material_id: it.material_id,
-      material_name: it.material_name,
-      subcategory_name: it.subcategory_name || "General",
-      quantity: num(it.quantity),
-      unit: it.unit,
-      spec_notes: it.spec_notes,
-    })),
+    invited_vendor: invitedVendor,
+    token_warning: tokenError,
+    last_payment_terms: lastPaymentTerms,
+    last_delivery_inr: Number((lastDeliveryPaise / 100).toFixed(2)),
+    line_items: items.map((it) => {
+      const prefill = prefillRates[String(it.material_name || "").trim().toLowerCase()] || null;
+      return {
+        rfq_line_item_id: it.rfq_line_item_id,
+        requirement_line_item_id: it.id,
+        material_id: it.material_id,
+        material_name: it.material_name,
+        subcategory_name: it.subcategory_name || "General",
+        quantity: num(it.quantity),
+        unit: it.unit,
+        spec_notes: it.spec_notes,
+        prefill_unit_price_inr: prefill?.unit_price_inr ?? null,
+        prefill_tax_rate_bps: prefill?.tax_rate_bps ?? null,
+        prefill_source_quote: prefill?.source_quote ?? null,
+      };
+    }),
     vendors: vendorsList.map((v) => ({
       id: v.id,
       name: v.name,
@@ -1362,7 +1652,13 @@ async function submitQuote(body: any) {
   if (!rfq) fail(404, "RFQ not found");
 
   let vendor: any = null;
-  if (body.vendor_id && body.vendor_id !== "custom") {
+  if (body.invite_token) {
+    const verified = verifyVendorInviteToken(String(body.invite_token), rfq.id);
+    if (!verified) fail(403, "Invalid or expired vendor invitation signature.");
+    vendor = await sqlOne<any>(`select * from vendors where id = $1`, [verified.vendor_id]);
+    if (!vendor) fail(404, "Invited vendor record not found");
+  }
+  if (!vendor && body.vendor_id && body.vendor_id !== "custom") {
     vendor = await sqlOne<any>(`select * from vendors where id = $1`, [String(body.vendor_id)]);
     if (!vendor) {
       vendor = await sqlOne<any>(`select * from vendors where name ilike $1`, [`%${String(body.vendor_id)}%`]);
@@ -1383,8 +1679,7 @@ async function submitQuote(body: any) {
       );
     }
   }
-  if (!vendor) vendor = await sqlOne<any>(`select * from vendors order by id limit 1`);
-  if (!vendor) fail(404, "Vendor not found");
+  if (!vendor) fail(400, "Please choose your store from the directory or enter your business name.");
 
   const lines = Array.isArray(body.items) ? body.items : [];
   if (lines.length === 0) fail(400, "At least one quote line item is required");
@@ -1394,12 +1689,15 @@ async function submitQuote(body: any) {
 
   let subtotal = 0;
   let tax = 0;
+  let pricedCount = 0;
   const calculated = lines.map((item: any) => {
     const quantity = Math.trunc(num(item.quantity));
+    if (quantity <= 0) fail(400, `Quantity for ${item.material_name || "item"} must be greater than zero.`);
     const unitPrice =
       item.unit_price_paise !== undefined && item.unit_price_paise !== null
         ? Math.trunc(num(item.unit_price_paise))
         : Math.round(num(item.unit_price_inr) * 100);
+    if (unitPrice > 0) pricedCount++;
     const bps = Math.trunc(num(item.tax_rate_bps));
     const lineSubtotal = quantity * unitPrice;
     const lineTax = Math.floor((lineSubtotal * bps) / 10000);
@@ -1419,6 +1717,7 @@ async function submitQuote(body: any) {
       total_paise: lineSubtotal + lineTax,
     };
   });
+  if (pricedCount === 0) fail(400, "Enter a unit rate greater than Rs. 0 for at least one material item.");
 
   const delivery =
     body.delivery_paise !== undefined && body.delivery_paise !== null
@@ -1469,11 +1768,13 @@ async function submitQuote(body: any) {
   }
 
   await sql(
-    `update rfq_vendor_invitations set status = 'quoted', updated_at = now() where rfq_id = $1 and vendor_id = $2`,
-    [rfq.id, vendor.id]
+    `insert into rfq_vendor_invitations (id, rfq_id, vendor_id, status, created_at, updated_at)
+     values ($1, $2, $3, 'quoted', now(), now())
+     on conflict (rfq_id, vendor_id) do update set status = 'quoted', updated_at = now()`,
+    [newId("rvi"), rfq.id, vendor.id]
   );
   await sql(`update requirements set status = 'quoted', updated_at = now() where id = $1`, [rfq.requirement_id]);
-  await audit("QUOTE_SUBMITTED", "quote", quote.id, { orgId: rfq.org_id, details: { total_paise: total } });
+  await audit("QUOTE_SUBMITTED", "quote", quote.id, { orgId: rfq.org_id, details: { total_paise: total, vendor_id: vendor.id } });
 
   return json({
     status: "success",
@@ -1570,14 +1871,17 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
   const countRow = await sqlOne<any>(`select count(*)::int as c from purchase_orders`);
   const poNumber = `PO-NGL-${new Date().getFullYear()}-${String(num(countRow?.c) + 1).padStart(4, "0")}`;
 
+  const poId = newId("po");
+  const poPdfUrl = `/api/v1/procurement/purchase-orders/${poId}/pdf`;
+
   const po = await sqlOne<any>(
     `insert into purchase_orders
       (id, org_id, project_id, rfq_id, quote_id, vendor_id, po_number, status, subtotal_paise, tax_paise, delivery_paise, total_paise, delivery_date, delivery_address, payment_terms, notes, pdf_url, created_by, created_at, updated_at)
-     values ($1, $2, $3, $4, $5, $6, $7, 'issued', $8, $9, $10, $11, $12, $13, $14, $15, null, $16, now(), now())
+     values ($1, $2, $3, $4, $5, $6, $7, 'issued', $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now(), now())
      returning *`,
     [
-      newId("po"),
-      user.org_id,
+      poId,
+      rfq.org_id,
       project?.id || requirement.project_id,
       rfq.id,
       quote.id,
@@ -1591,6 +1895,7 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
       requirement.delivery_address,
       quote.payment_terms,
       body.notes || quote.notes || null,
+      poPdfUrl,
       user.id,
     ]
   );
@@ -1633,6 +1938,7 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
     po_id: po.id,
     po_number: po.po_number,
     vendor_id: po.vendor_id,
+    pdf_url: po.pdf_url || poPdfUrl,
     total_paise: num(po.total_paise),
     total_inr: money(po.total_paise),
   });
@@ -1640,8 +1946,18 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
 
 async function listPurchaseOrders(user: SessionUser) {
   const isAdmin = user.role === "admin";
-  const params: any[] = isAdmin ? [] : [user.org_id];
-  const whereSql = isAdmin ? "" : "where po.org_id = $1";
+  let params: any[] = [];
+  let whereSql = "";
+  if (isAdmin) {
+    whereSql = "";
+  } else if (isVendor(user)) {
+    const vendor = await resolveVendorForUser(user);
+    params = [vendor.id];
+    whereSql = "where po.vendor_id = $1";
+  } else {
+    params = [user.org_id];
+    whereSql = "where po.org_id = $1";
+  }
   const rows = await sql<any>(
     `select po.*, v.name as vendor_name, v.phone as vendor_phone, v.town as vendor_town,
             p.name as project_name, p.project_code,
@@ -1670,6 +1986,7 @@ async function listPurchaseOrders(user: SessionUser) {
       vendor_phone: po.vendor_phone || "",
       vendor_town: po.vendor_town || "",
       status: po.status,
+      pdf_url: po.pdf_url || `/api/v1/procurement/purchase-orders/${po.id}/pdf`,
       total_paise: num(po.total_paise),
       total_inr: money(po.total_paise),
       delivery_address: po.delivery_address,
@@ -1677,6 +1994,81 @@ async function listPurchaseOrders(user: SessionUser) {
       created_at: iso(po.created_at),
     }))
   );
+}
+
+async function downloadPurchaseOrderPdf(user: SessionUser, poId: string) {
+  const po = await sqlOne<any>(
+    `select po.*, o.name as buyer_org_name,
+            p.name as project_name, p.project_code,
+            rfq.rfq_number, q.quote_number,
+            v.name as vendor_name, v.contact_person as vendor_contact,
+            v.phone as vendor_phone, v.town as vendor_town, v.address as vendor_address
+     from purchase_orders po
+     left join organizations o on o.id = po.org_id
+     left join projects p on p.id = po.project_id
+     left join rfqs rfq on rfq.id = po.rfq_id
+     left join quotes q on q.id = po.quote_id
+     left join vendors v on v.id = po.vendor_id
+     where po.id = $1 or po.po_number = $1`,
+    [poId]
+  );
+  if (!po) fail(404, "Purchase Order not found");
+
+  if (user.role !== "admin") {
+    if (isVendor(user)) {
+      const myVendor = await resolveVendorForUser(user);
+      if (po.vendor_id !== myVendor.id) fail(403, "Access denied to this Purchase Order");
+    } else if (po.org_id !== user.org_id) {
+      fail(403, "Access denied to this Purchase Order");
+    }
+  }
+
+  const items = await sql<any>(
+    `select * from purchase_order_items where purchase_order_id = $1 order by id`,
+    [po.id]
+  );
+
+  const pdfBuffer = buildPurchaseOrderPdf({
+    po_number: po.po_number,
+    status: po.status,
+    issued_date: (iso(po.created_at) || new Date().toISOString()).split("T")[0],
+    delivery_date: po.delivery_date ? (iso(po.delivery_date) || "").split("T")[0] : null,
+    delivery_address: po.delivery_address || "",
+    payment_terms: po.payment_terms || "Immediate on delivery",
+    notes: po.notes || null,
+    buyer_org_name: po.buyer_org_name || "NanjilBuilds Builder",
+    project_name: po.project_name || "Direct Project",
+    project_code: po.project_code || null,
+    rfq_number: po.rfq_number || null,
+    quote_number: po.quote_number || null,
+    vendor_name: po.vendor_name || "Supplier",
+    vendor_contact: po.vendor_contact || null,
+    vendor_phone: po.vendor_phone || null,
+    vendor_town: po.vendor_town || null,
+    vendor_address: po.vendor_address || null,
+    subtotal_paise: num(po.subtotal_paise),
+    tax_paise: num(po.tax_paise),
+    delivery_paise: num(po.delivery_paise),
+    total_paise: num(po.total_paise),
+    items: items.map((it) => ({
+      material_name: it.material_name,
+      quantity: num(it.quantity),
+      unit: it.unit,
+      unit_price_paise: num(it.unit_price_paise),
+      tax_rate_bps: num(it.tax_rate_bps),
+      tax_paise: num(it.tax_paise),
+      total_paise: num(it.total_paise),
+    })),
+  });
+
+  return new NextResponse(new Uint8Array(pdfBuffer), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${po.po_number}.pdf"`,
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 async function updatePurchaseOrderStatus(user: SessionUser, poId: string, body: any) {
@@ -1825,6 +2217,7 @@ async function purchaseManagementSummary(user: SessionUser) {
       vendor_town: po.vendor_town || "",
       vendor_phone: po.vendor_phone || "",
       status: po.status,
+      pdf_url: po.pdf_url || `/api/v1/procurement/purchase-orders/${po.id}/pdf`,
       total_paise: num(po.total_paise),
       total_inr: money(po.total_paise),
       delivery_address: po.delivery_address,
@@ -2121,6 +2514,12 @@ async function dispatch(req: NextRequest, path: string[]) {
     if (!p1) {
       if (method === "GET") return listVendors(req);
     }
+    if (p1 === "me") {
+      const user = await requireUser(req);
+      if (!p2 && method === "GET") return getMyVendor(user);
+      if (!p2 && (method === "PUT" || method === "PATCH")) return updateMyVendor(user, await req.json().catch(() => ({})));
+      if (p2 === "quotes" && method === "GET") return listMyVendorQuotes(user);
+    }
     if (p1 && !p2) {
       if (method === "GET") return getVendor(p1);
       if (method === "PUT" || method === "PATCH") return updateVendor(p1, await req.json().catch(() => ({})));
@@ -2182,6 +2581,11 @@ async function dispatch(req: NextRequest, path: string[]) {
           return createRfq(user, await req.json().catch(() => ({})));
         }
       }
+      if (p2 && p3 === "invite-links" && method === "POST") {
+        const user = await requireUser(req);
+        requireBuilder(user);
+        return inviteVendorsForRfq(user, p2, await req.json().catch(() => ({})));
+      }
       if (p2 && p3 === "quotes" && method === "GET") {
         const user = await requireUser(req);
         return compareQuotes(user, p2);
@@ -2202,9 +2606,7 @@ async function dispatch(req: NextRequest, path: string[]) {
       }
       if (p2 && p3 === "award" && method === "POST") {
         const user = await requireUser(req);
-        if (user.role !== "admin" && user.role !== "approver") {
-          fail(403, "Only an approver can authorize an award and issue a purchase order.");
-        }
+        requireBuilder(user);
         return awardQuote(user, p2, await req.json().catch(() => ({})));
       }
     }
@@ -2216,13 +2618,17 @@ async function dispatch(req: NextRequest, path: string[]) {
     }
 
     if (p1 === "public-form" && p2 && !p3 && method === "GET") {
-      return publicQuoteForm(p2);
+      return publicQuoteForm(p2, req.url);
     }
 
     if (p1 === "purchase-orders") {
       if (!p2 && method === "GET") {
         const user = await requireUser(req);
         return listPurchaseOrders(user);
+      }
+      if (p2 && p3 === "pdf" && method === "GET") {
+        const user = await requireUser(req);
+        return downloadPurchaseOrderPdf(user, p2);
       }
       if (p2 && p3 === "status" && (method === "PATCH" || method === "POST")) {
         const user = await requireUser(req);

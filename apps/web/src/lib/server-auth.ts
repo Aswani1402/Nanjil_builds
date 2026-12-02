@@ -26,12 +26,39 @@ function sign(data: string): string {
   return crypto.createHmac("sha256", SECRET).update(data).digest("base64url");
 }
 
-export function signToken(payload: Record<string, any>): string {
+export function signToken(payload: Record<string, any>, ttlSeconds = TOKEN_TTL_SECONDS): string {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "HS256", typ: "JWT" };
-  const body = { ...payload, iat: now, exp: now + TOKEN_TTL_SECONDS };
+  const body = { ...payload, iat: now, exp: now + ttlSeconds };
   const segment = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(body))}`;
   return `${segment}.${sign(segment)}`;
+}
+
+const VENDOR_INVITE_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+export function signVendorInviteToken(rfqId: string, vendorId: string): string {
+  return signToken(
+    {
+      kind: "vendor_invite",
+      rfq_id: rfqId,
+      vendor_id: vendorId,
+    },
+    VENDOR_INVITE_TTL_SECONDS
+  );
+}
+
+export function verifyVendorInviteToken(
+  token: string,
+  expectedRfqId?: string
+): { rfq_id: string; vendor_id: string } | null {
+  const payload = verifyToken(token);
+  if (!payload || payload.kind !== "vendor_invite") return null;
+  if (!payload.rfq_id || !payload.vendor_id) return null;
+  if (expectedRfqId && payload.rfq_id !== expectedRfqId) return null;
+  return {
+    rfq_id: String(payload.rfq_id),
+    vendor_id: String(payload.vendor_id),
+  };
 }
 
 export function verifyToken(token: string): Record<string, any> | null {

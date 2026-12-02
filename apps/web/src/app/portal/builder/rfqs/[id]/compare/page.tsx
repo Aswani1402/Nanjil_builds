@@ -1,55 +1,48 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { fetchApi } from "@/lib/api";
+import { API_BASE_URL, fetchApi } from "@/lib/api";
 
 export default function CompareQuotesPage() {
   const params = useParams();
   const router = useRouter();
   const rfqId = params.id as string;
 
+  const [token, setToken] = useState<string>("");
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [approverEmail, setApproverEmail] = useState<string>("approver@kbuilders.in");
-  const [approverPassword, setApproverPassword] = useState<string>("Approve@Kbuild2026");
-  const [approverToken, setApproverToken] = useState<string>("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [awardingId, setAwardingId] = useState<string | null>(null);
   const [awardSuccess, setAwardSuccess] = useState<any>(null);
 
   useEffect(() => {
     async function loadComparison() {
+      setLoading(true);
+      setLoadError(null);
       try {
-        let token = localStorage.getItem("nb_token") || "";
-        let isBuilderUser = false;
-        try {
-          const stored = localStorage.getItem("nb_user");
-          const parsed = stored ? JSON.parse(stored) : null;
-          isBuilderUser = parsed ? ["buyer", "approver", "admin"].includes(parsed.role) : false;
-        } catch {
-          isBuilderUser = false;
+        const storedToken = localStorage.getItem("nb_token") || "";
+        const storedUserStr = localStorage.getItem("nb_user");
+        const parsed = storedUserStr ? JSON.parse(storedUserStr) : null;
+        const isBuilderUser = parsed
+          ? ["buyer", "approver", "admin"].includes(parsed.role) || parsed.org_type === "builder"
+          : false;
+
+        if (!storedToken || !isBuilderUser) {
+          setAuthRequired(true);
+          setLoading(false);
+          return;
         }
 
-        if (!token || !isBuilderUser) {
-          const formData = new URLSearchParams();
-          formData.append("username", "buyer@kbuilders.in");
-          formData.append("password", "Buyer@Kbuild2026");
-
-          const tokenData: any = await fetchApi("/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: formData.toString(),
-          });
-          token = tokenData.access_token;
-          localStorage.setItem("nb_token", token);
-          localStorage.setItem("nb_user", JSON.stringify(tokenData));
-        }
-
+        setToken(storedToken);
         const matrixData = await fetchApi(`/procurement/quotes/compare/${rfqId}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${storedToken}` },
         });
         setData(matrixData);
-      } catch (err) {
-        console.error("Error loading comparison:", err);
+      } catch (err: any) {
+        setLoadError(err.message || "Could not load quote comparison matrix.");
       } finally {
         setLoading(false);
       }
@@ -58,32 +51,81 @@ export default function CompareQuotesPage() {
   }, [rfqId]);
 
   const handleAward = async (quoteId: string) => {
+    if (!token) {
+      setAuthRequired(true);
+      return;
+    }
+    setAwardingId(quoteId);
     try {
-      // 1. Authenticate Approver
-      const formData = new URLSearchParams();
-      formData.append("username", approverEmail);
-      formData.append("password", approverPassword);
-
-      const authData: any = await fetchApi("/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formData.toString(),
-      });
-
-      // 2. Authorize Award
       const awardRes: any = await fetchApi(`/procurement/quotes/${quoteId}/award`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${authData.access_token}` },
-        body: JSON.stringify({ notes: "Authorized by Managing Director via Comparison Matrix" }),
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ notes: "Authorized via Comparison Matrix" }),
       });
 
       setAwardSuccess(awardRes);
     } catch (err: any) {
       alert(`Award authorization failed: ${err.message}`);
+    } finally {
+      setAwardingId(null);
+    }
+  };
+
+  const handleDownloadPoPdf = async (poId: string, poNumber: string) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/procurement/purchase-orders/${encodeURIComponent(poId)}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${poNumber || "purchase-order"}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`Could not download PO PDF: ${err.message}`);
     }
   };
 
   if (loading) return <div className="py-20 text-center text-sm text-slate-500">Loading comparison matrix...</div>;
+
+  if (authRequired) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16">
+        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
+          <h1 className="text-xl font-black uppercase text-black">Builder Sign In Required</h1>
+          <p className="text-xs font-bold text-slate-600">
+            Sign in with your Builder account to compare supplier quotations and issue Purchase Orders for this RFQ.
+          </p>
+          <Link
+            href={`/auth?role=builder&mode=login&next=${encodeURIComponent(`/portal/builder/rfqs/${rfqId}/compare`)}`}
+            className="inline-block px-5 py-2.5 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+          >
+            Sign In to Compare &amp; Award &rarr;
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16">
+        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
+          <h1 className="text-xl font-black uppercase text-black">Unable to Load Matrix</h1>
+          <p className="text-xs font-bold text-rose-700">{loadError}</p>
+          <Link
+            href="/purchase-management"
+            className="inline-block px-4 py-2 bg-black text-white font-black text-xs uppercase border-2 border-black"
+          >
+            &larr; Back to Purchase Management
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -106,13 +148,30 @@ export default function CompareQuotesPage() {
       </div>
 
       {awardSuccess && (
-        <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 space-y-2">
-          <div className="text-base font-bold">✓ Purchase Order Successfully Generated!</div>
-          <div className="text-xs">
-            Binding Purchase Order Number: <span className="font-mono font-bold">{awardSuccess.po_number}</span>
+        <div className="p-6 bg-emerald-50 border-2 border-emerald-500 rounded-2xl text-emerald-900 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-base font-bold">✓ Purchase Order Successfully Generated!</div>
+            <div className="text-xs">
+              Binding Purchase Order Number: <span className="font-mono font-bold">{awardSuccess.po_number}</span>
+            </div>
+            <div className="text-xs">
+              Committed Total Landed Value: <span className="font-bold">{awardSuccess.total_inr}</span>
+            </div>
           </div>
-          <div className="text-xs">
-            Committed Total Landed Value: <span className="font-bold">{awardSuccess.total_inr}</span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => handleDownloadPoPdf(awardSuccess.po_id, awardSuccess.po_number)}
+              className="px-4 py-2 bg-black text-white font-bold text-xs rounded-lg hover:bg-slate-800"
+            >
+              📄 Download PO PDF
+            </button>
+            <Link
+              href="/purchase-management"
+              className="px-4 py-2 bg-white border border-emerald-600 text-emerald-900 font-bold text-xs rounded-lg hover:bg-emerald-100"
+            >
+              Purchase Management &rarr;
+            </Link>
           </div>
         </div>
       )}
@@ -208,10 +267,11 @@ export default function CompareQuotesPage() {
               {data?.comparison_matrix?.map((q: any) => (
                 <td key={q.quote_id} className="px-6 py-4">
                   <button
+                    disabled={awardingId === q.quote_id}
                     onClick={() => handleAward(q.quote_id)}
-                    className="w-full py-2 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800 transition"
+                    className="w-full py-2 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800 transition disabled:opacity-50"
                   >
-                    Award Quote
+                    {awardingId === q.quote_id ? "Issuing PO..." : "Award Quote & Issue PO"}
                   </button>
                 </td>
               ))}

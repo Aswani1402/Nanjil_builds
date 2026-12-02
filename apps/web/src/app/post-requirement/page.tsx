@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
-import RequirementFormView from "@/components/procurement/RequirementFormView";
+import RequirementFormView, { type RequirementLineInput } from "@/components/procurement/RequirementFormView";
+import VendorInviteLinksPanel from "@/components/procurement/VendorInviteLinksPanel";
 
 export default function PostRequirementPage() {
   const [loading, setLoading] = useState(true);
@@ -12,6 +13,9 @@ export default function PostRequirementPage() {
   const [projects, setProjects] = useState<any[]>([]);
   const [submittedResult, setSubmittedResult] = useState<any>(null);
   const [copied, setCopied] = useState(false);
+  const [prefillTitle, setPrefillTitle] = useState<string>("");
+  const [prefillItems, setPrefillItems] = useState<RequirementLineInput[] | undefined>(undefined);
+  const [fromCart, setFromCart] = useState<boolean>(false);
 
   useEffect(() => {
     async function init() {
@@ -37,6 +41,67 @@ export default function PostRequirementPage() {
             headers: { Authorization: `Bearer ${storedToken}` },
           }).catch(() => []);
           setProjects(Array.isArray(projData) ? projData : []);
+        }
+
+        const sp = new URLSearchParams(window.location.search);
+        const openCart = sp.get("cart") === "1";
+        const service = sp.get("rfq_service");
+        const materialId = sp.get("material_id");
+        const materialName = sp.get("material_name");
+
+        if (openCart) {
+          const rawCart = JSON.parse(localStorage.getItem("nb_requisition_cart") || "[]");
+          if (Array.isArray(rawCart) && rawCart.length > 0) {
+            setPrefillItems(
+              rawCart.map((c: any) => ({
+                material_id: c.material_id || null,
+                material_name: c.material_name || "",
+                subcategory_name: c.subcategory_name || "General",
+                quantity: Number(c.quantity) || 1,
+                unit: c.unit || "Unit",
+                spec_notes: "",
+                search_query: c.material_name || "",
+                search_results: [],
+                is_searching: false,
+              }))
+            );
+            setPrefillTitle(
+              rawCart.length > 1
+                ? "Requisition Cart Material Request"
+                : `Requirement for ${rawCart[0].material_name || "Material"}`
+            );
+            setFromCart(true);
+          }
+        } else if (service) {
+          setPrefillTitle(`Service Quote: ${service}`);
+          setPrefillItems([
+            {
+              material_id: null,
+              material_name: service,
+              subcategory_name: service,
+              quantity: 1,
+              unit: "Unit",
+              spec_notes: "Service quotation request",
+              search_query: service,
+              search_results: [],
+              is_searching: false,
+            },
+          ]);
+        } else if (materialName || materialId) {
+          setPrefillTitle(`Requirement for ${materialName || "Catalogue Material"}`);
+          setPrefillItems([
+            {
+              material_id: materialId || null,
+              material_name: materialName || "",
+              subcategory_name: "General",
+              quantity: 1,
+              unit: "Unit",
+              spec_notes: "",
+              search_query: materialName || "",
+              search_results: [],
+              is_searching: false,
+            },
+          ]);
         }
       } catch (e) {
         console.error(e);
@@ -190,6 +255,15 @@ export default function PostRequirementPage() {
             </div>
           </div>
 
+          {submittedResult.rfq_id && (
+            <VendorInviteLinksPanel
+              rfqId={submittedResult.rfq_id}
+              rfqNumber={submittedResult.rfq_number}
+              title={submittedResult.title}
+              token={token}
+            />
+          )}
+
           <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t-2 border-black">
             <button
               type="button"
@@ -215,8 +289,18 @@ export default function PostRequirementPage() {
           projects={projects}
           initialProjectId={projects[0]?.id || ""}
           initialDeliveryAddress={projects[0]?.site_address || ""}
+          initialTitle={prefillTitle}
+          initialItems={prefillItems}
           onProjectCreated={(newProj) => setProjects((prev) => [newProj, ...prev])}
-          onSubmitted={(res) => setSubmittedResult(res)}
+          onSubmitted={(res) => {
+            if (fromCart) {
+              localStorage.removeItem("nb_requisition_cart");
+              setFromCart(false);
+            }
+            setPrefillItems(undefined);
+            setPrefillTitle("");
+            setSubmittedResult(res);
+          }}
         />
       )}
     </div>
