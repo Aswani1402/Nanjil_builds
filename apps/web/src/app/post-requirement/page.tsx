@@ -15,6 +15,8 @@ export default function PostRequirementPage() {
   const [copied, setCopied] = useState(false);
   const [prefillTitle, setPrefillTitle] = useState<string>("");
   const [prefillItems, setPrefillItems] = useState<RequirementLineInput[] | undefined>(undefined);
+  const [prefillEligibilityMode, setPrefillEligibilityMode] = useState<"invite_only" | "all_eligible">("invite_only");
+  const [prefillVendors, setPrefillVendors] = useState<Array<{ id: string; name: string }>>([]);
   const [fromCart, setFromCart] = useState<boolean>(false);
 
   useEffect(() => {
@@ -45,9 +47,21 @@ export default function PostRequirementPage() {
 
         const sp = new URLSearchParams(window.location.search);
         const openCart = sp.get("cart") === "1";
-        const service = sp.get("rfq_service");
+        const modeParam = sp.get("mode");
+        if (modeParam === "all_eligible") {
+          setPrefillEligibilityMode("all_eligible");
+        }
+        const service = sp.get("rfq_service") || sp.get("service_name");
+        const serviceId = sp.get("service_id");
         const materialId = sp.get("material_id");
         const materialName = sp.get("material_name");
+        const unitParam = sp.get("unit");
+        const vendorId = sp.get("vendor_id");
+        const vendorName = sp.get("vendor_name");
+
+        if (vendorId) {
+          setPrefillVendors([{ id: vendorId, name: vendorName || vendorId }]);
+        }
 
         if (openCart) {
           const rawCart = JSON.parse(localStorage.getItem("nb_requisition_cart") || "[]");
@@ -55,6 +69,7 @@ export default function PostRequirementPage() {
             setPrefillItems(
               rawCart.map((c: any) => ({
                 material_id: c.material_id || null,
+                service_id: c.service_id || null,
                 material_name: c.material_name || "",
                 subcategory_name: c.subcategory_name || "General",
                 quantity: Number(c.quantity) || 1,
@@ -72,17 +87,19 @@ export default function PostRequirementPage() {
             );
             setFromCart(true);
           }
-        } else if (service) {
-          setPrefillTitle(`Service Quote: ${service}`);
+        } else if (service || serviceId) {
+          setPrefillTitle(`Service Quote: ${service || "Service Request"}`);
           setPrefillItems([
             {
               material_id: null,
-              material_name: service,
-              subcategory_name: service,
+              service_id: serviceId || null,
+              requirement_kind: "service",
+              material_name: service || "",
+              subcategory_name: service || "General",
               quantity: 1,
-              unit: "Unit",
+              unit: unitParam || "Job",
               spec_notes: "Service quotation request",
-              search_query: service,
+              search_query: service || "",
               search_results: [],
               is_searching: false,
             },
@@ -92,16 +109,19 @@ export default function PostRequirementPage() {
           setPrefillItems([
             {
               material_id: materialId || null,
+              service_id: null,
               material_name: materialName || "",
               subcategory_name: "General",
               quantity: 1,
-              unit: "Unit",
+              unit: unitParam || "Unit",
               spec_notes: "",
               search_query: materialName || "",
               search_results: [],
               is_searching: false,
             },
           ]);
+        } else if (vendorId) {
+          setPrefillTitle(`Direct RFQ to ${vendorName || "Selected Vendor"}`);
         }
       } catch (e) {
         console.error(e);
@@ -291,6 +311,8 @@ export default function PostRequirementPage() {
           initialDeliveryAddress={projects[0]?.site_address || ""}
           initialTitle={prefillTitle}
           initialItems={prefillItems}
+          initialEligibilityMode={prefillEligibilityMode}
+          initialVendorIds={prefillVendors}
           onProjectCreated={(newProj) => setProjects((prev) => [newProj, ...prev])}
           onSubmitted={(res) => {
             if (fromCart) {

@@ -9,9 +9,13 @@ interface LineQuoteInput {
   rfq_line_item_id: string;
   requirement_line_item_id: string;
   material_name: string;
+  brand: string;
   subcategory_name: string;
   quantity: number;
   unit: string;
+  requirement_kind?: string;
+  duration_text?: string | null;
+  capacity_or_workers?: string | null;
   spec_notes?: string | null;
   unit_price_inr: number;
   tax_rate_bps: number;
@@ -28,18 +32,13 @@ export default function PublicVendorQuoteFormPage() {
   const [formInfo, setFormInfo] = useState<any>(null);
   const [inviteToken, setInviteToken] = useState<string>("");
   const [invitedVendor, setInvitedVendor] = useState<any>(null);
-
-  // Vendor selection / details
-  const [vendorMode, setVendorMode] = useState<"directory" | "custom">("directory");
-  const [selectedVendorId, setSelectedVendorId] = useState<string>("");
-  const [vendorName, setVendorName] = useState<string>("");
-  const [vendorContact, setVendorContact] = useState<string>("");
-  const [vendorPhone, setVendorPhone] = useState<string>("");
-  const [vendorTown, setVendorTown] = useState<string>("Nagercoil");
+  const [canSubmit, setCanSubmit] = useState<boolean>(false);
+  const [submissionMode, setSubmissionMode] = useState<"signed_link" | "authenticated_vendor" | "eligible_vendor" | "read_only">("read_only");
 
   // Rate inputs
   const [lineItems, setLineItems] = useState<LineQuoteInput[]>([]);
   const [deliveryINR, setDeliveryINR] = useState<number>(0);
+  const [deliveryTimeline, setDeliveryTimeline] = useState<string>("Within 48 hours");
   const [paymentTerms, setPaymentTerms] = useState<string>("Immediate on delivery");
   const [validUntil, setValidUntil] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -58,18 +57,30 @@ export default function PublicVendorQuoteFormPage() {
         const t = searchParams?.get("t") || "";
         setInviteToken(t);
 
+        const authToken =
+          typeof window !== "undefined" ? localStorage.getItem("nb_token") || "" : "";
+        const headers: Record<string, string> = authToken
+          ? { Authorization: `Bearer ${authToken}` }
+          : {};
+
         const endpoint = t
           ? `/procurement/public-form/${encodeURIComponent(formId)}?t=${encodeURIComponent(t)}`
           : `/procurement/public-form/${encodeURIComponent(formId)}`;
-        const res: any = await fetchApi(endpoint);
+        const res: any = await fetchApi(endpoint, { headers });
         setFormInfo(res);
+        setCanSubmit(Boolean(res.can_submit));
+        setSubmissionMode(res.submission_mode || "read_only");
 
         // Pre-populate line items with vendor's saved/previous rates if invited
         const items: LineQuoteInput[] = (res.line_items || []).map((it: any) => ({
           rfq_line_item_id: it.rfq_line_item_id,
           requirement_line_item_id: it.requirement_line_item_id,
           material_name: it.material_name,
+          brand: "",
           subcategory_name: it.subcategory_name || "General",
+          requirement_kind: it.requirement_kind || "material",
+          duration_text: it.duration_text || null,
+          capacity_or_workers: it.capacity_or_workers || null,
           quantity: Number(it.quantity) || 1,
           unit: it.unit || "Unit",
           spec_notes: it.spec_notes || null,
@@ -94,26 +105,8 @@ export default function PublicVendorQuoteFormPage() {
 
         if (res.invited_vendor && res.invited_vendor.id) {
           setInvitedVendor(res.invited_vendor);
-          setSelectedVendorId(res.invited_vendor.id);
-          setVendorMode("directory");
         } else {
           setInvitedVendor(null);
-          if (typeof window !== "undefined") {
-            try {
-              const u = JSON.parse(localStorage.getItem("nb_user") || "null");
-              if (u && (u.org_type === "vendor" || u.role === "vendor_admin")) {
-                setVendorName(u.org_name || u.full_name || "");
-                setVendorContact(u.full_name || "");
-              }
-            } catch {
-              // ignore
-            }
-          }
-          if (Array.isArray(res.vendors) && res.vendors.length > 0) {
-            setSelectedVendorId(res.vendors[0].id);
-          } else {
-            setVendorMode("custom");
-          }
         }
       } catch (err: any) {
         setError(err.message || "Could not load vendor quotation form.");
@@ -142,8 +135,8 @@ export default function PublicVendorQuoteFormPage() {
     e.preventDefault();
     setSubmitError(null);
 
-    if (vendorMode === "custom" && !vendorName.trim()) {
-      setSubmitError("Please enter your Vendor / Shop Business Name.");
+    if (!canSubmit || !invitedVendor?.id) {
+      setSubmitError("A valid supplier-specific signed link or vendor sign-in is required to submit a quotation.");
       return;
     }
     if (lineItems.some((it) => !it.unit_price_inr || it.unit_price_inr <= 0)) {
@@ -163,11 +156,13 @@ export default function PublicVendorQuoteFormPage() {
         rfq_id: formInfo.rfq_id,
         valid_until: validUntil || null,
         payment_terms: paymentTerms.trim() || "30 days net",
+        delivery_timeline: deliveryTimeline.trim() || null,
         delivery_paise: deliveryPaise,
         notes: combinedNotes || null,
         items: lineItems.map((it) => ({
           requirement_line_item_id: it.requirement_line_item_id,
           material_name: it.material_name,
+          brand: it.brand.trim() || null,
           quantity: it.quantity,
           unit: it.unit,
           unit_price_paise: Math.round((Number(it.unit_price_inr) || 0) * 100),
@@ -177,21 +172,20 @@ export default function PublicVendorQuoteFormPage() {
         })),
       };
 
-      if (invitedVendor?.id && inviteToken) {
-        payload.vendor_id = invitedVendor.id;
+      if (inviteToken) {
         payload.invite_token = inviteToken;
-      } else if (vendorMode === "directory" && selectedVendorId) {
-        payload.vendor_id = selectedVendorId;
-      } else {
-        payload.vendor_id = "custom";
-        payload.vendor_name = vendorName.trim();
-        payload.vendor_contact_person = vendorContact.trim() || vendorName.trim();
-        payload.vendor_phone = vendorPhone.trim() || "0000000000";
-        payload.vendor_town = vendorTown.trim() || "Nagercoil";
+        payload.vendor_id = invitedVendor.id;
       }
+
+      const authToken =
+        typeof window !== "undefined" ? localStorage.getItem("nb_token") || "" : "";
+      const headers: Record<string, string> = authToken
+        ? { Authorization: `Bearer ${authToken}` }
+        : {};
 
       const res: any = await fetchApi("/procurement/quotes", {
         method: "POST",
+        headers,
         body: JSON.stringify(payload),
       });
       setSubmittedQuote(res);
@@ -333,34 +327,21 @@ export default function PublicVendorQuoteFormPage() {
           {/* 1. Vendor Details */}
           <div className="border-3 border-black p-4 bg-white space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
-              <span className="text-xs font-black uppercase tracking-wider">1. Supplier / Vendor Details</span>
-              {invitedVendor ? (
+              <span className="text-xs font-black uppercase tracking-wider">1. Supplier / Vendor Identity</span>
+              {canSubmit && invitedVendor ? (
                 <span className="bg-[#00E676] text-black font-black text-[10px] uppercase px-2.5 py-1 border-2 border-black">
-                  🔒 VERIFIED INVITED SUPPLIER LINK
+                  {submissionMode === "signed_link"
+                    ? "🔒 VERIFIED INVITED SUPPLIER LINK"
+                    : "✓ AUTHENTICATED VENDOR ACCOUNT"}
                 </span>
               ) : (
-                <div className="flex border-2 border-black text-[11px] font-black uppercase">
-                  <button
-                    type="button"
-                    onClick={() => setVendorMode("directory")}
-                    className={`px-3 py-1 ${vendorMode === "directory" ? "bg-black text-white" : "bg-white text-black"}`}
-                  >
-                    Select Registered Vendor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVendorMode("custom")}
-                    className={`px-3 py-1 border-l-2 border-black ${
-                      vendorMode === "custom" ? "bg-black text-white" : "bg-white text-black"
-                    }`}
-                  >
-                    Enter Business Details
-                  </button>
-                </div>
+                <span className="bg-amber-200 text-black font-black text-[10px] uppercase px-2.5 py-1 border-2 border-black">
+                  READ-ONLY PREVIEW
+                </span>
               )}
             </div>
 
-            {invitedVendor ? (
+            {canSubmit && invitedVendor ? (
               <div className="p-3 bg-[#ECFDF5] border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
                   <div className="font-black uppercase text-black text-sm">
@@ -374,66 +355,22 @@ export default function PublicVendorQuoteFormPage() {
                   ID: {invitedVendor.id}
                 </span>
               </div>
-            ) : vendorMode === "directory" ? (
-              <div>
-                <label className="block text-[10px] font-black uppercase mb-1">
-                  Select Your Supplier Account *
-                </label>
-                <select
-                  value={selectedVendorId}
-                  onChange={(e) => setSelectedVendorId(e.target.value)}
-                  className="w-full bg-white border-2 border-black p-2.5 text-xs font-bold text-black"
-                >
-                  {(formInfo.vendors || []).map((v: any) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} — {v.town} {v.is_verified ? "(Verified)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-black uppercase mb-1">
-                    Business / Store Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={vendorName}
-                    onChange={(e) => setVendorName(e.target.value)}
-                    placeholder="e.g. Kumari Steels & Hardware"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold text-black"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black uppercase mb-1">Contact Person</label>
-                  <input
-                    type="text"
-                    value={vendorContact}
-                    onChange={(e) => setVendorContact(e.target.value)}
-                    placeholder="e.g. R. Kumar"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold text-black"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black uppercase mb-1">Mobile / WhatsApp Number</label>
-                  <input
-                    type="tel"
-                    value={vendorPhone}
-                    onChange={(e) => setVendorPhone(e.target.value)}
-                    placeholder="98421XXXXX"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold text-black"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black uppercase mb-1">Town / Locality</label>
-                  <input
-                    type="text"
-                    value={vendorTown}
-                    onChange={(e) => setVendorTown(e.target.value)}
-                    placeholder="Nagercoil"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold text-black"
-                  />
+              <div className="p-4 bg-amber-50 border-2 border-black space-y-2 text-xs">
+                <p className="font-black uppercase text-black">
+                  Submission Locked — Read-Only View
+                </p>
+                <p className="font-bold text-slate-700">
+                  {formInfo.token_warning ||
+                    "Quotation submission requires an open RFQ, an active supplier invitation, and either your supplier-specific signed link or a verified vendor login."}
+                </p>
+                <div className="pt-1">
+                  <Link
+                    href="/login"
+                    className="inline-block px-4 py-1.5 bg-black text-white font-black uppercase text-[10px] border-2 border-black"
+                  >
+                    Vendor Sign In →
+                  </Link>
                 </div>
               </div>
             )}
@@ -465,7 +402,12 @@ export default function PublicVendorQuoteFormPage() {
                         </span>
                         <h3 className="text-sm font-black uppercase text-black mt-1">{item.material_name}</h3>
                         <p className="text-[11px] font-bold text-slate-600">
+                          {item.requirement_kind && item.requirement_kind !== "material"
+                            ? `Kind: ${item.requirement_kind.toUpperCase()} • `
+                            : ""}
                           Category: {item.subcategory_name}
+                          {item.capacity_or_workers ? ` • Capacity/Workers: ${item.capacity_or_workers}` : ""}
+                          {item.duration_text ? ` • Duration: ${item.duration_text}` : ""}
                           {item.spec_notes ? ` • Spec: ${item.spec_notes}` : ""}
                         </p>
                         {item.prefill_source_quote && (
@@ -520,7 +462,22 @@ export default function PublicVendorQuoteFormPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-black uppercase mb-1">Brand / Remarks</label>
+                        <label className="block text-[10px] font-black uppercase mb-1">Brand / Make</label>
+                        <input
+                          type="text"
+                          value={item.brand}
+                          onChange={(e) => {
+                            const updated = [...lineItems];
+                            updated[idx].brand = e.target.value;
+                            setLineItems(updated);
+                          }}
+                          placeholder="e.g. UltraTech / Dalmia / Tata"
+                          className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-black uppercase mb-1">Line Remarks</label>
                         <input
                           type="text"
                           value={item.remarks}
@@ -529,7 +486,7 @@ export default function PublicVendorQuoteFormPage() {
                             updated[idx].remarks = e.target.value;
                             setLineItems(updated);
                           }}
-                          placeholder="e.g. UltraTech / Dalmia"
+                          placeholder="Optional batch/spec note"
                           className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
                         />
                       </div>
@@ -582,17 +539,32 @@ export default function PublicVendorQuoteFormPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-black uppercase mb-1">
-              Delivery Lead Time &amp; Additional Commercial Notes
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Delivery within 24 hours of PO; unloading included"
-              className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-black uppercase mb-1">
+                Delivery Timeline / Lead Time *
+              </label>
+              <input
+                type="text"
+                value={deliveryTimeline}
+                onChange={(e) => setDeliveryTimeline(e.target.value)}
+                placeholder="e.g. Within 48 hours of PO"
+                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-black uppercase mb-1">
+                Additional Commercial Notes
+              </label>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Unloading included; validity conditions"
+                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
+              />
+            </div>
           </div>
 
           {/* Summary Total Box */}
@@ -605,10 +577,14 @@ export default function PublicVendorQuoteFormPage() {
             </div>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !canSubmit}
               className="px-6 py-3 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-white shadow-[3px_3px_0px_#fff] hover:translate-x-[1px] hover:translate-y-[1px] transition disabled:opacity-50"
             >
-              {submitting ? "Submitting Quote..." : "Submit Official Quotation →"}
+              {!canSubmit
+                ? "Read-Only Preview (Link Required)"
+                : submitting
+                ? "Submitting Quote..."
+                : "Submit Official Quotation →"}
             </button>
           </div>
         </form>

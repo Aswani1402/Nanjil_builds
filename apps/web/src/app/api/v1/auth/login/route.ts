@@ -4,9 +4,31 @@ import { signToken, verifyPassword } from "@/lib/server-auth";
 
 export const dynamic = "force-dynamic";
 
-const DEMO_PASSWORDS: Record<string, string[]> = {
-  "vendor@aonebricks.com": ["Vendor@A1Brick2026", "Vendor@AOne2026"],
-};
+// In-process failure throttle (per server instance). Defence-in-depth, not a replacement
+// for an edge/WAF rate limit.
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES = 8;
+const failures = new Map<string, number[]>();
+
+function clientKey(request: NextRequest, email: string): string {
+  const forwarded = request.headers.get("x-forwarded-for") || "";
+  const ip = forwarded.split(",")[0].trim() || request.headers.get("x-real-ip") || "unknown";
+  return `${ip}:${email.toLowerCase()}`;
+}
+
+function isThrottled(key: string): boolean {
+  const now = Date.now();
+  const recent = (failures.get(key) || []).filter((t) => now - t < WINDOW_MS);
+  failures.set(key, recent);
+  return recent.length >= MAX_FAILURES;
+}
+
+function recordFailure(key: string) {
+  const now = Date.now();
+  const recent = (failures.get(key) || []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  failures.set(key, recent);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,15 +46,18 @@ export async function POST(request: NextRequest) {
       password = body.password || "";
     }
 
-    const trimmedUser = username.trim();
-    const email = trimmedUser.includes("@")
-      ? trimmedUser.toLowerCase()
-      : trimmedUser.toLowerCase() === "admin"
-      ? "admin@nanjilbuilds.in"
-      : trimmedUser.toLowerCase();
+    const email = String(username).trim().toLowerCase();
 
     if (!email || !password) {
       return NextResponse.json({ detail: "Email and password are required." }, { status: 400 });
+    }
+
+    const throttleKey = clientKey(request, email);
+    if (isThrottled(throttleKey)) {
+      return NextResponse.json(
+        { detail: "Too many failed sign-in attempts. Please try again later." },
+        { status: 429 }
+      );
     }
 
     if (!dbConfigured()) {
@@ -46,31 +71,26 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await sqlOne<any>(
-      `select u.id, u.email, u.full_name, u.role, u.org_id, u.hashed_password,
+      `select u.id, u.email, u.full_name, u.role, u.org_id, u.hashed_password, u.token_version,
               o.name as org_name, o.org_type
        from users u left join organizations o on o.id = u.org_id
        where lower(u.email) = $1 and u.is_active = true`,
       [email]
     );
 
-    if (!user) {
+    if (!user || !verifyPassword(password, user.hashed_password)) {
+      recordFailure(throttleKey);
       return NextResponse.json({ detail: "Incorrect email or password." }, { status: 401 });
     }
 
-    // Admin console shortcut (admin / admin) maps to the platform administrator.
-    const isAdminShortcut = trimmedUser.toLowerCase() === "admin" && password === "admin";
-    const demoAllowed = DEMO_PASSWORDS[user.email]?.includes(password) || false;
-    const passwordOk = isAdminShortcut || demoAllowed || verifyPassword(password, user.hashed_password);
-
-    if (!passwordOk) {
-      return NextResponse.json({ detail: "Incorrect email or password." }, { status: 401 });
-    }
+    failures.delete(throttleKey);
 
     const token = signToken({
       sub: user.id,
       role: user.role,
       org_id: user.org_id,
       email: user.email,
+      tv: Number(user.token_version || 0),
     });
 
     return NextResponse.json({

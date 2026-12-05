@@ -44,7 +44,16 @@ def test_configurable_gst_rates_and_zero_tax():
     rfq = client.post("/api/v1/procurement/rfqs", json={"requirement_id": req_id}, headers=buyer_headers).json()
     rfq_id = rfq["rfq_id"]
 
-    # 5. Vendor submits quotation with explicit, varied tax rates
+    # Issue signed invite link for vendor vnd_0001
+    from urllib.parse import parse_qs, urlparse
+    invite_resp = client.post(
+        f"/api/v1/procurement/rfqs/{rfq_id}/invite-links",
+        json={"vendor_ids": ["vnd_0001"], "auto_match": False},
+        headers=buyer_headers,
+    ).json()
+    token = parse_qs(urlparse(invite_resp["invited_vendors"][0]["signed_path"]).query)["t"][0]
+
+    # 5. Vendor submits quotation with explicit, varied tax rates via signed invite token
     # Line 1: River Sand: 100 tonnes @ ₹850 = ₹85,000 (8500000 paise). 0% GST (0 bps) -> Tax = 0.
     # Line 2: Fly Ash Bricks: 1000 nos @ ₹7.50 = ₹7,500 (750000 paise). 5% GST (500 bps) -> Tax = 37500 paise.
     # Line 3: OPC Cement: 100 bags @ ₹380 = ₹38,000 (3800000 paise). 18% GST (1800 bps) -> Tax = 684000 paise.
@@ -57,7 +66,7 @@ def test_configurable_gst_rates_and_zero_tax():
     # Total Landed = 15300000 + 1351500 + 500000 = 17151500 paise (₹1,71,515.00)
     quote_resp = client.post("/api/v1/procurement/quotes", json={
         "rfq_id": rfq_id,
-        "vendor_id": "vnd_0001",
+        "invite_token": token,
         "delivery_paise": 500000,
         "payment_terms": "Immediate",
         "items": [

@@ -1,5 +1,5 @@
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -35,7 +35,7 @@ class UpdateProjectRequest(BaseModel):
 
 def generate_project_code(db: Session) -> str:
     """Generate permanent readable project reference, e.g. NB-2026-0042"""
-    current_year = datetime.utcnow().year
+    current_year = datetime.now(timezone.utc).year
     prefix = f"NB-{current_year}-"
     # Query all existing codes for this year to accurately determine true max sequence number
     existing_codes = db.query(Project.project_code).filter(Project.project_code.like(f"{prefix}%")).all()

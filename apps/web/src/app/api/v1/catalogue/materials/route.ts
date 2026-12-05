@@ -1,47 +1,94 @@
 import { NextRequest, NextResponse } from "next/server";
-import catalogueData from "@/data/catalogue.json";
+import { dbConfigured, num, sql, sqlOne } from "@/lib/neon";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    if (!dbConfigured()) {
+      return NextResponse.json({ error: "Database connection is not configured" }, { status: 503 });
+    }
     const { searchParams } = new URL(request.url);
-    const q = searchParams.get("q")?.toLowerCase().trim();
-    const qVariants = q ? Array.from(new Set([q, q.endsWith("s") ? q.slice(0, -1) : `${q}s`])) : [];
-    const category_id = searchParams.get("category_id");
-    const subcategory_id = searchParams.get("subcategory_id");
+    const q = searchParams.get("q")?.trim() || "";
+    const qVariants = q
+      ? Array.from(new Set([q, q.toLowerCase().endsWith("s") ? q.slice(0, -1) : `${q}s`]))
+      : [];
+    const category_id = searchParams.get("category_id")?.trim() || "";
+    const subcategory_id = searchParams.get("subcategory_id")?.trim() || "";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(200, Math.max(1, parseInt(searchParams.get("limit") || "30", 10)));
 
-    let filtered = catalogueData.materials;
+    const params: any[] = [];
+    const where: string[] = ["m.is_active = true"];
 
     if (category_id) {
-      filtered = filtered.filter((m) => m.category_id === category_id);
+      params.push(category_id);
+      where.push(`m.category_id = $${params.length}`);
     }
-
     if (subcategory_id) {
-      filtered = filtered.filter((m) => m.subcategory_id === subcategory_id);
+      params.push(subcategory_id);
+      where.push(`m.subcategory_id = $${params.length}`);
     }
-
     if (qVariants.length > 0) {
-      filtered = filtered.filter((m) => {
-        const name = (m.name || "").toLowerCase();
-        const spec = (m.spec || "").toLowerCase();
-        return qVariants.some((variant) => name.includes(variant) || spec.includes(variant));
-      });
+      const orClauses: string[] = [];
+      for (const variant of qVariants) {
+        params.push(`%${variant}%`);
+        const p = `$${params.length}`;
+        orClauses.push(
+          `(m.name ilike ${p} or coalesce(m.spec, '') ilike ${p} or coalesce(m.material_code, '') ilike ${p} or coalesce(m.grade_variant, '') ilike ${p} or exists (select 1 from material_aliases ma where ma.material_id = m.id and ma.alias_name ilike ${p}))`
+        );
+      }
+      where.push(`(${orClauses.join(" or ")})`);
     }
 
-    const total = filtered.length;
-    const startIndex = (page - 1) * limit;
-    const endIndex = startIndex + limit;
-    const subcategoryNames = new Map<string, string>(
-      (catalogueData.subcategories || []).map((s: any) => [s.id, s.name] as [string, string])
+    const whereSql = `where ${where.join(" and ")}`;
+    const totalRow = await sqlOne<any>(
+      `select count(*)::int as total from materials m ${whereSql}`,
+      params
     );
-    const categoryNames = new Map<string, string>(
-      (catalogueData.categories || []).map((c: any) => [c.id, c.name] as [string, string])
+    const total = num(totalRow?.total);
+
+    const listParams = [...params, limit, (page - 1) * limit];
+    const rows = await sql<any>(
+      `select m.id, m.material_code, m.name, m.category_id, m.subcategory_id, m.unit, m.spec, m.grade_variant,
+              s.name as subcategory_name, c.name as category_name
+       from materials m
+       left join material_subcategories s on s.id = m.subcategory_id
+       left join material_categories c on c.id = m.category_id
+       ${whereSql}
+       order by m.name asc
+       limit $${listParams.length - 1} offset $${listParams.length}`,
+      listParams
     );
-    const items = filtered.slice(startIndex, endIndex).map((m: any) => ({
-      ...m,
-      subcategory_name: subcategoryNames.get(m.subcategory_id) || null,
-      category_name: categoryNames.get(m.category_id) || null,
+
+    const matIds = rows.map((r) => r.id);
+    const aliasMap = new Map<string, string[]>();
+    if (matIds.length > 0) {
+      const aliasPlaceholders = matIds.map((_, idx) => `$${idx + 1}`).join(", ");
+      const aliasRows = await sql<any>(
+        `select material_id, alias_name from material_aliases where material_id in (${aliasPlaceholders}) order by alias_name asc`,
+        matIds
+      );
+      for (const a of aliasRows) {
+        const list = aliasMap.get(a.material_id) || [];
+        list.push(a.alias_name);
+        aliasMap.set(a.material_id, list);
+      }
+    }
+
+    const items = rows.map((m) => ({
+      id: m.id,
+      material_code: m.material_code,
+      name: m.name,
+      category_id: m.category_id,
+      subcategory_id: m.subcategory_id,
+      category_name: m.category_name || null,
+      subcategory_name: m.subcategory_name || null,
+      unit: m.unit,
+      spec: m.spec,
+      grade_variant: m.grade_variant,
+      aliases: aliasMap.get(m.id) || [],
     }));
 
     return NextResponse.json({
@@ -52,6 +99,6 @@ export async function GET(request: NextRequest) {
       pages: Math.ceil(total / limit),
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to load materials" }, { status: 500 });
   }
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { API_BASE_URL, fetchApi } from "@/lib/api";
 import RequirementFormView from "@/components/procurement/RequirementFormView";
+import PurchaseOrderDetailModal from "@/components/procurement/PurchaseOrderDetailModal";
 
 type FilterView = "all" | "awaiting_quotes" | "quoted" | "orders";
 
@@ -25,6 +26,7 @@ export default function PurchaseManagementPage() {
   // View Details Modal (exact Screenshot 2 format)
   const [selectedRequirement, setSelectedRequirement] = useState<any>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
 
   const loadData = async (jwt: string) => {
     setLoading(true);
@@ -497,6 +499,13 @@ export default function PurchaseManagementPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => setSelectedPoId(po.id)}
+                    className="px-3 py-1.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                  >
+                    Manage GRN / Invoices / Payments
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDownloadPoPdf(po.id, po.po_number)}
                     className="px-3 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
                   >
@@ -541,6 +550,15 @@ export default function PurchaseManagementPage() {
             />
           </div>
         </div>
+      )}
+      {selectedPoId && token && (
+        <PurchaseOrderDetailModal
+          poId={selectedPoId}
+          token={token}
+          roleMode="builder"
+          onClose={() => setSelectedPoId(null)}
+          onUpdated={() => loadData(token)}
+        />
       )}
     </div>
   );

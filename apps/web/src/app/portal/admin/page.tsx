@@ -4,23 +4,35 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
 
-type AdminTab = "overview" | "vendors" | "builders" | "materials" | "audit_logs";
+type AdminTab = "overview" | "verifications" | "listings" | "vendors" | "mappings" | "duplicates" | "builders" | "materials" | "audit_logs" | "whatsapp" | "users" | "orgs";
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [overview, setOverview] = useState<any>(null);
   const [verifications, setVerifications] = useState<any[]>([]);
+  const [productListings, setProductListings] = useState<any[]>([]);
+  const [verifFilter, setVerifFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [vendorsList, setVendorsList] = useState<any[]>([]);
+  const [mappingsList, setMappingsList] = useState<any[]>([]);
+  const [duplicatesList, setDuplicatesList] = useState<any[]>([]);
   const [buildersList, setBuildersList] = useState<any[]>([]);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [waProvider, setWaProvider] = useState<any>(null);
+  const [waTemplates, setWaTemplates] = useState<any[]>([]);
+  const [waMessages, setWaMessages] = useState<any[]>([]);
+  const [waStatusFilter, setWaStatusFilter] = useState<string>("");
+  const [usersList, setUsersList] = useState<any[]>([]);
+  const [orgsList, setOrgsList] = useState<any[]>([]);
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string>("");
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Secure login state
-  const [email, setEmail] = useState("admin");
-  const [password, setPassword] = useState("admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,21 +48,37 @@ export default function AdminConsolePage() {
   const loadAdminData = async (token: string) => {
     try {
       const authHeaders = { Authorization: `Bearer ${token}` };
-      const [ov, verifs, logs, vends, blds, cats] = await Promise.all([
+      const [ov, verifs, pListings, logs, vends, maps, dups, blds, cats, waProv, waTpl, waMsgs, usrs, orgs] = await Promise.all([
         fetchApi<any>("/admin/overview", { headers: authHeaders }).catch(() => null),
         fetchApi<any>("/admin/verifications", { headers: authHeaders }).catch(() => []),
+        fetchApi<any>("/admin/listings?status=pending_review&limit=100", { headers: authHeaders }).catch(() => ({ listings: [] })),
         fetchApi<any>("/admin/audit-logs", { headers: authHeaders }).catch(() => []),
         fetchApi<any>("/admin/vendors?limit=100", { headers: authHeaders }).catch(() => ({ vendors: [] })),
+        fetchApi<any>("/admin/mappings?mapping_status=candidate&limit=100", { headers: authHeaders }).catch(() => ({ mappings: [] })),
+        fetchApi<any>("/admin/duplicate-reviews", { headers: authHeaders }).catch(() => ({ vendors: [] })),
         fetchApi<any>("/admin/builders", { headers: authHeaders }).catch(() => []),
         fetchApi<any>("/catalogue/categories").catch(() => []),
+        fetchApi<any>("/notifications/whatsapp/provider-status", { headers: authHeaders }).catch(() => null),
+        fetchApi<any>("/notifications/whatsapp/templates", { headers: authHeaders }).catch(() => []),
+        fetchApi<any>("/notifications/whatsapp/messages?limit=100", { headers: authHeaders }).catch(() => []),
+        fetchApi<any>("/admin/users", { headers: authHeaders }).catch(() => ({ users: [] })),
+        fetchApi<any>("/admin/organizations", { headers: authHeaders }).catch(() => ({ organizations: [] })),
       ]);
 
       setOverview(ov);
       setVerifications(verifs || []);
+      setProductListings(pListings?.listings || []);
       setAuditLogs(logs || []);
       setVendorsList(vends?.vendors || []);
+      setMappingsList(maps?.mappings || []);
+      setDuplicatesList(dups?.vendors || []);
       setBuildersList(blds || []);
       setCategoriesList(cats || []);
+      setWaProvider(waProv);
+      setWaTemplates(waTpl || []);
+      setWaMessages(waMsgs || []);
+      setUsersList(usrs?.users || []);
+      setOrgsList(orgs?.organizations || []);
       if (cats && cats.length > 0 && !newMatCatId) {
         setNewMatCatId(cats[0].id);
       }
@@ -127,6 +155,82 @@ export default function AdminConsolePage() {
     }
   };
 
+  const handleSetTrustLevel = async (vendorId: string, trustLevel: string) => {
+    setAdminBusy(true);
+    setAdminError(null);
+    try {
+      const res: any = await fetchApi(`/admin/vendors/${vendorId}/trust-level`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ trust_level: trustLevel }),
+      });
+      setVendorsList((prev) =>
+        prev.map((v) =>
+          v.id === vendorId
+            ? { ...v, trust_level: res.trust_level, is_verified: res.is_verified, verification_status: res.verification_status }
+            : v
+        )
+      );
+    } catch (err: any) {
+      setAdminError(err.message || "Could not update trust level.");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleUpdateUser = async (userId: string, patch: any) => {
+    setAdminBusy(true);
+    setAdminError(null);
+    try {
+      const res: any = await fetchApi(`/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify(patch),
+      });
+      setUsersList((prev) => prev.map((u) => (u.id === userId ? { ...u, ...res } : u)));
+    } catch (err: any) {
+      setAdminError(err.message || "Could not update user.");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleToggleOrganization = async (orgId: string) => {
+    setAdminBusy(true);
+    setAdminError(null);
+    try {
+      const res: any = await fetchApi(`/admin/organizations/${orgId}/toggle-active`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      setOrgsList((prev) => prev.map((o) => (o.id === orgId ? { ...o, is_active: res.is_active } : o)));
+    } catch (err: any) {
+      setAdminError(err.message || "Could not update organisation.");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleUpdateOrganization = async (org: any, autoInr: string, secondInr: string) => {
+    setAdminBusy(true);
+    setAdminError(null);
+    try {
+      const res: any = await fetchApi(`/admin/organizations/${org.id}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          auto_approve_under_paise: Math.round(Number(autoInr) * 100),
+          second_approval_above_paise: Math.round(Number(secondInr) * 100),
+        }),
+      });
+      setOrgsList((prev) => prev.map((o) => (o.id === org.id ? { ...o, ...res } : o)));
+    } catch (err: any) {
+      setAdminError(err.message || "Could not update approval thresholds.");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
   const handleAddMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddMatSuccess(null);
@@ -168,9 +272,56 @@ export default function AdminConsolePage() {
     setOverview(null);
   };
 
+  const handleReviewMapping = async (mappingType: string, mappingId: string, decision: "verified" | "rejected") => {
+    try {
+      await fetchApi("/admin/mappings/review", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ mapping_type: mappingType, mapping_id: mappingId, decision }),
+      });
+      setMappingsList((prev) => prev.filter((m) => m.id !== mappingId));
+    } catch (err: any) {
+      alert(`Review failed: ${err.message}`);
+    }
+  };
+
+  const handleReviewVerification = async (verificationId: string, decision: "approve" | "reject") => {
+    let reason = "";
+    if (decision === "reject") {
+      const promptRes = window.prompt("Enter reason for rejecting this verification request:");
+      if (!promptRes || !promptRes.trim()) return;
+      reason = promptRes.trim();
+    } else {
+      reason = "Approved via Admin Verification Console";
+    }
+    try {
+      await fetchApi(`/admin/verifications/${verificationId}/review`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ decision, reason, notes: reason }),
+      });
+      await loadAdminData(adminToken);
+    } catch (err: any) {
+      alert(`Verification review failed: ${err.message}`);
+    }
+  };
+
+  const handleReviewProductListing = async (listingId: string, decision: "approved" | "rejected") => {
+    try {
+      await fetchApi(`/admin/listings/${listingId}/review`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ decision, notes: decision === "approved" ? "Approved by Admin" : "Rejected by Admin" }),
+      });
+      setProductListings((prev) => prev.filter((item) => item.id !== listingId));
+    } catch (err: any) {
+      alert(`Listing review failed: ${err.message}`);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center font-black uppercase text-sm">
+      <div className="portal-shell max-w-7xl mx-auto px-4 py-20 text-center font-black uppercase text-sm">
         Verifying administrative authorization...
       </div>
     );
@@ -178,7 +329,7 @@ export default function AdminConsolePage() {
 
   if (!isLoggedIn) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16">
+      <div className="portal-shell max-w-md mx-auto px-4 py-16">
         <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#000] p-6 sm:p-8">
           <div className="text-center mb-6">
             <span className="bg-black text-white px-2.5 py-1 text-xs font-black uppercase tracking-wider border border-black mb-2 inline-block">
@@ -208,7 +359,7 @@ export default function AdminConsolePage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin or admin@nanjilbuilds.in"
+                placeholder="admin@nanjilbuilds.in"
                 className="w-full p-2.5 text-xs font-bold border-2 border-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
               />
             </div>
@@ -222,7 +373,7 @@ export default function AdminConsolePage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="admin"
+                placeholder="Enter your password"
                 className="w-full p-2.5 text-xs font-bold border-2 border-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
               />
             </div>
@@ -241,7 +392,7 @@ export default function AdminConsolePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-in fade-in duration-150">
+    <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-in fade-in duration-150">
       {/* Header */}
       <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
@@ -285,10 +436,17 @@ export default function AdminConsolePage() {
       <div className="flex flex-wrap gap-2 border-b-4 border-black pb-3">
         {[
           { id: "overview", label: "📊 Overview & Metrics" },
+          { id: "verifications", label: `🛡️ Verifications (${verifications.filter((v) => v.status === "pending").length})` },
+          { id: "listings", label: `📦 Product Listings (${productListings.length})` },
           { id: "vendors", label: `🚛 Vendors Directory (${vendorsList.length})` },
+          { id: "mappings", label: `🔗 Mapping Queue (${mappingsList.length})` },
+          { id: "duplicates", label: `⚠️ Duplicate Review (${duplicatesList.length})` },
           { id: "builders", label: `🏗️ Builders (${buildersList.length})` },
+          { id: "users", label: `👥 Users (${usersList.length})` },
+          { id: "orgs", label: `🏢 Organisations (${orgsList.length})` },
           { id: "materials", label: "📦 Add / Manage Material" },
           { id: "audit_logs", label: `📋 System Logs (${auditLogs.length})` },
+          { id: "whatsapp", label: `💬 WhatsApp (${waMessages.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -309,10 +467,10 @@ export default function AdminConsolePage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="bg-white p-6 border-4 border-black shadow-[6px_6px_0px_#000] space-y-2">
-              <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Materials Catalogue</h3>
+              <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Materials &amp; Services</h3>
               <div className="text-4xl font-black text-black">{overview.catalogue.materials}</div>
               <p className="text-xs font-bold text-slate-600">
-                Across {overview.catalogue.categories} categories & {overview.catalogue.subcategories} subcategories
+                Across {overview.catalogue.categories} categories, {overview.catalogue.subcategories} subcategories &amp; {overview.catalogue.services ?? 0} services
               </p>
             </div>
 
@@ -320,7 +478,7 @@ export default function AdminConsolePage() {
               <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Local Supplier Network</h3>
               <div className="text-4xl font-black text-[#FF5500]">{overview.vendors.total_directory_records}</div>
               <p className="text-xs font-bold text-slate-600">
-                {overview.vendors.verified_records} verified suppliers in Kanyakumari
+                {overview.vendors.verified_records} verified suppliers &bull; {overview.vendors.duplicate_review_flagged ?? 0} duplicate checks
               </p>
             </div>
 
@@ -353,6 +511,166 @@ export default function AdminConsolePage() {
         </div>
       )}
 
+      {/* TAB 1B: VENDOR VERIFICATION REQUESTS QUEUE */}
+      {activeTab === "verifications" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">Vendor Verification Requests</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Review supplier onboarding &amp; profile claims with recorded reviewer identity, timestamp, and decision reason.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(["all", "pending", "approved", "rejected"] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setVerifFilter(st)}
+                  className={`px-2.5 py-1 text-[11px] font-black uppercase border-2 border-black ${
+                    verifFilter === st ? "bg-black text-white" : "bg-white text-black hover:bg-slate-100"
+                  }`}
+                >
+                  {st} ({st === "all" ? verifications.length : verifications.filter((v) => v.status === st).length})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {verifications.filter((v) => verifFilter === "all" || v.status === verifFilter).length === 0 ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+              No verification requests match this filter.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="min-w-full divide-y-2 divide-black text-left text-xs">
+                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-black">Type</th>
+                    <th className="px-4 py-2.5 border-r border-black">Status</th>
+                    <th className="px-4 py-2.5 border-r border-black">Reviewer &amp; Time</th>
+                    <th className="px-4 py-2.5 border-r border-black">Notes / Reason</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-black font-bold">
+                  {verifications
+                    .filter((v) => verifFilter === "all" || v.status === verifFilter)
+                    .map((v) => (
+                      <tr key={v.id} className="hover:bg-amber-50/40">
+                        <td className="px-4 py-2.5 border-r border-slate-200">
+                          <div className="font-black text-black">{v.vendor_name}</div>
+                          <div className="text-[10px] text-slate-600">{v.vendor_town || "—"} &bull; {v.vendor_phone || "—"}</div>
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-slate-200 font-mono text-[11px]">
+                          {v.document_type || "onboarding"}
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-slate-200 uppercase">
+                          <span
+                            className={`px-2 py-0.5 border border-black text-[10px] ${
+                              v.status === "approved"
+                                ? "bg-[#00E676] text-black"
+                                : v.status === "rejected"
+                                ? "bg-rose-200 text-rose-900"
+                                : "bg-amber-200 text-black"
+                            }`}
+                          >
+                            {v.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-slate-200 text-[11px] text-slate-600">
+                          {v.reviewer_name || v.reviewed_by || "—"}
+                          {v.reviewed_at ? ` (${String(v.reviewed_at).split("T")[0]})` : ""}
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-slate-200 text-slate-700 max-w-xs truncate">
+                          {v.rejection_reason || v.reviewer_notes || "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right space-x-2">
+                          <button
+                            onClick={() => handleReviewVerification(v.id, "approve")}
+                            className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => handleReviewVerification(v.id, "reject")}
+                            className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                          >
+                            Reject
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 1C: VENDOR PRODUCT LISTINGS REVIEW */}
+      {activeTab === "listings" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">Vendor Product Listings Review</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Approve vendor-submitted product listings, brands, pricing, and delivery locations before showing to builders.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+              {productListings.length} pending
+            </span>
+          </div>
+          {productListings.length === 0 ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+              No pending vendor product listings to review.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="min-w-full divide-y-2 divide-black text-left text-xs">
+                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-black">Product &amp; Brand</th>
+                    <th className="px-4 py-2.5 border-r border-black">Price / Unit / MOQ</th>
+                    <th className="px-4 py-2.5 text-right">Review</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-black font-bold">
+                  {productListings.map((pl) => (
+                    <tr key={pl.id} className="hover:bg-amber-50/40">
+                      <td className="px-4 py-2.5 border-r border-slate-200">{pl.vendor_name}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">
+                        <div>{pl.product_name}</div>
+                        <div className="text-[10px] text-slate-600">{pl.brand ? `Brand: ${pl.brand}` : "No brand"}</div>
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-slate-200 font-mono text-[11px]">
+                        {pl.unit_price_paise != null ? `₹${(pl.unit_price_paise / 100).toFixed(2)}` : "On RFQ"} / {pl.unit} &bull; MOQ {pl.min_order_qty ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right space-x-2">
+                        <button
+                          onClick={() => handleReviewProductListing(pl.id, "approved")}
+                          className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => handleReviewProductListing(pl.id, "rejected")}
+                          className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                        >
+                          Reject
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* TAB 2: VENDORS DIRECTORY & VERIFICATION */}
       {activeTab === "vendors" && (
         <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] overflow-hidden space-y-4 p-6">
@@ -374,6 +692,7 @@ export default function AdminConsolePage() {
                   <th className="px-4 py-2.5 border-r border-black">Town</th>
                   <th className="px-4 py-2.5 border-r border-black">Phone</th>
                   <th className="px-4 py-2.5 border-r border-black">Status</th>
+                  <th className="px-4 py-2.5 border-r border-black">Trust Level</th>
                   <th className="px-4 py-2.5 text-right">Verification Action</th>
                 </tr>
               </thead>
@@ -389,6 +708,19 @@ export default function AdminConsolePage() {
                       }`}>
                         {v.is_verified ? "✓ Verified" : "⏳ Pending"}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200">
+                      <select
+                        value={v.trust_level || "unverified"}
+                        disabled={adminBusy}
+                        onChange={(e) => handleSetTrustLevel(v.id, e.target.value)}
+                        className="p-1 border-2 border-black text-[11px] font-black bg-white uppercase"
+                      >
+                        <option value="unverified">Unverified</option>
+                        <option value="basic">Basic</option>
+                        <option value="trusted">Trusted</option>
+                        <option value="preferred">Preferred</option>
+                      </select>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
@@ -540,6 +872,115 @@ export default function AdminConsolePage() {
         </div>
       )}
 
+      {/* TAB 2B: CANDIDATE MATERIAL/SERVICE MAPPINGS QUEUE */}
+      {activeTab === "mappings" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">Candidate Vendor Mappings Queue</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Approve or reject automated directory-imported material and service mappings.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+              {mappingsList.length} pending
+            </span>
+          </div>
+
+          {mappingsList.length === 0 ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+              All candidate mappings have been reviewed.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="min-w-full divide-y-2 divide-black text-left text-xs">
+                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-black">Type</th>
+                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-black">Target Material / Service</th>
+                    <th className="px-4 py-2.5 border-r border-black">Source</th>
+                    <th className="px-4 py-2.5 text-right">Review</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-black font-bold">
+                  {mappingsList.map((m) => (
+                    <tr key={m.id} className="hover:bg-amber-50/40">
+                      <td className="px-4 py-2.5 uppercase border-r border-slate-200">{m.mapping_type}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">{m.vendor_name}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">{m.target_name}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">{m.mapping_source || "directory_import"}</td>
+                      <td className="px-4 py-2.5 text-right space-x-2">
+                        <button
+                          onClick={() => handleReviewMapping(m.mapping_type, m.id, "verified")}
+                          className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                        >
+                          Verify
+                        </button>
+                        <button
+                          onClick={() => handleReviewMapping(m.mapping_type, m.id, "rejected")}
+                          className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                        >
+                          Reject
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2C: DUPLICATE VENDORS REVIEW */}
+      {activeTab === "duplicates" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">Possible Duplicate Vendors Review Queue</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Directory records flagged during CSV &amp; Web Research Leads ingestion for manual merge review.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-[#FF5500] text-black px-2.5 py-1 border-2 border-black">
+              {duplicatesList.length} flagged
+            </span>
+          </div>
+
+          {duplicatesList.length === 0 ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+              No pending duplicate reviews.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="min-w-full divide-y-2 divide-black text-left text-xs">
+                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-black">Vendor Name</th>
+                    <th className="px-4 py-2.5 border-r border-black">Town</th>
+                    <th className="px-4 py-2.5 border-r border-black">Phone</th>
+                    <th className="px-4 py-2.5 border-r border-black">Lead Origin</th>
+                    <th className="px-4 py-2.5">Products / Specialties</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-black font-bold">
+                  {duplicatesList.map((v) => (
+                    <tr key={v.id} className="hover:bg-amber-50/40">
+                      <td className="px-4 py-2.5 border-r border-slate-200">{v.name}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">{v.town}</td>
+                      <td className="px-4 py-2.5 font-mono border-r border-slate-200">{v.phone}</td>
+                      <td className="px-4 py-2.5 border-r border-slate-200">{v.lead_origin}</td>
+                      <td className="px-4 py-2.5 text-slate-600 max-w-sm truncate">{v.products_summary || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* TAB 5: AUDIT LOGS */}
       {activeTab === "audit_logs" && (
         <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] overflow-hidden p-6 space-y-4">
@@ -579,6 +1020,274 @@ export default function AdminConsolePage() {
           </div>
         </div>
       )}
+      {/* TAB 7: USER MANAGEMENT */}
+      {activeTab === "users" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">User &amp; Role Administration</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Change roles and deactivate accounts. The last active administrator cannot be removed.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-black text-white px-2.5 py-1">{usersList.length} users</span>
+          </div>
+          {adminError && <div className="border-2 border-black bg-rose-100 p-2 text-xs font-black">{adminError}</div>}
+          <div className="overflow-x-auto max-h-[520px]">
+            <table className="w-full text-xs border-2 border-black">
+              <thead className="bg-black text-white uppercase text-[10px] sticky top-0">
+                <tr>
+                  <th className="p-2 text-left">User</th>
+                  <th className="p-2 text-left">Organisation</th>
+                  <th className="p-2 text-left">Role</th>
+                  <th className="p-2 text-left">Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usersList.map((u) => (
+                  <tr key={u.id} className="border-t border-black font-bold">
+                    <td className="p-2">
+                      <div className="font-black">{u.full_name}</div>
+                      <div className="font-mono text-[10px] text-slate-600">{u.email}</div>
+                    </td>
+                    <td className="p-2">
+                      <div>{u.org_name || "—"}</div>
+                      <div className="text-[10px] uppercase text-slate-500">{u.org_type || ""}</div>
+                    </td>
+                    <td className="p-2">
+                      <select
+                        value={u.role}
+                        disabled={adminBusy}
+                        onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
+                        className="p-1 border-2 border-black text-[11px] font-black bg-white uppercase"
+                      >
+                        {["admin", "buyer", "approver", "vendor", "vendor_admin", "viewer"].map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="p-2">
+                      <button
+                        type="button"
+                        disabled={adminBusy}
+                        onClick={() => handleUpdateUser(u.id, { is_active: !u.is_active })}
+                        className={`px-2 py-1 border-2 border-black text-[10px] font-black uppercase ${
+                          u.is_active ? "bg-emerald-100" : "bg-rose-100"
+                        }`}
+                      >
+                        {u.is_active ? "Active" : "Inactive"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {usersList.length === 0 && (
+                  <tr><td className="p-3 text-slate-500" colSpan={4}>No users found.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 8: ORGANISATION MANAGEMENT */}
+      {activeTab === "orgs" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
+          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">Organisation &amp; Approval Policy</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Set per-organisation approval tiers. Values are captured in ₹ and stored as integer paise.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-black text-white px-2.5 py-1">{orgsList.length} organisations</span>
+          </div>
+          {adminError && <div className="border-2 border-black bg-rose-100 p-2 text-xs font-black">{adminError}</div>}
+          <div className="space-y-3">
+            {orgsList.map((o) => (
+              <OrgPolicyRow
+                key={o.id}
+                org={o}
+                busy={adminBusy}
+                onToggle={() => handleToggleOrganization(o.id)}
+                onSave={(auto: string, second: string) => handleUpdateOrganization(o, auto, second)}
+              />
+            ))}
+            {orgsList.length === 0 && <p className="text-xs font-bold text-slate-500">No organisations found.</p>}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: WHATSAPP OPERATIONS */}
+      {activeTab === "whatsapp" && (
+        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-5">
+          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 className="text-base font-black uppercase text-black">WhatsApp Cloud API Operations</h3>
+              <p className="text-xs text-slate-600 font-bold">
+                Provider status, approved templates, and delivery logs. Consent is managed per vendor under DPDP Act 2023.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => adminToken && loadAdminData(adminToken)}
+              className="px-3 py-2 bg-black text-white text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#FF5500]"
+            >
+              ↻ Refresh
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3 border-2 border-black bg-slate-50">
+              <div className="text-[10px] font-black uppercase text-slate-600">Provider</div>
+              <div className="font-black uppercase">{waProvider?.provider || "—"}</div>
+            </div>
+            <div className="p-3 border-2 border-black bg-slate-50">
+              <div className="text-[10px] font-black uppercase text-slate-600">Delivery Mode</div>
+              <div className="font-black uppercase">{waProvider?.mock ? "Mock (no real sends)" : "Live Meta Cloud API"}</div>
+            </div>
+            <div className="p-3 border-2 border-black bg-slate-50">
+              <div className="text-[10px] font-black uppercase text-slate-600">Consent Text Version</div>
+              <div className="font-black uppercase">{waProvider?.consent_text_version || "—"}</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-black uppercase mb-2">Active Templates ({waTemplates.length})</h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-2 border-black">
+                <thead className="bg-black text-white uppercase text-[10px]">
+                  <tr>
+                    <th className="p-2 text-left">Name</th>
+                    <th className="p-2 text-left">Category</th>
+                    <th className="p-2 text-left">Language</th>
+                    <th className="p-2 text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {waTemplates.map((t) => (
+                    <tr key={t.id} className="border-t border-black font-bold">
+                      <td className="p-2 font-mono">{t.name}</td>
+                      <td className="p-2">{t.category || "—"}</td>
+                      <td className="p-2">{t.language || "en"}</td>
+                      <td className="p-2 uppercase">{t.status || (t.is_active ? "active" : "inactive")}</td>
+                    </tr>
+                  ))}
+                  {waTemplates.length === 0 && (
+                    <tr><td className="p-3 text-slate-500" colSpan={4}>No templates found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-black uppercase">Message Delivery Logs ({waMessages.length})</h4>
+            <select
+              value={waStatusFilter}
+              onChange={(e) => setWaStatusFilter(e.target.value)}
+              className="p-2 border-2 border-black text-xs font-bold bg-white"
+            >
+              <option value="">All statuses</option>
+              <option value="queued">Queued</option>
+              <option value="sent">Sent</option>
+              <option value="delivered">Delivered</option>
+              <option value="failed">Failed</option>
+              <option value="read">Read</option>
+            </select>
+          </div>
+          <div className="overflow-x-auto max-h-[420px]">
+            <table className="w-full text-xs border-2 border-black">
+              <thead className="bg-black text-white uppercase text-[10px] sticky top-0">
+                <tr>
+                  <th className="p-2 text-left">Recipient</th>
+                  <th className="p-2 text-left">Template / Event</th>
+                  <th className="p-2 text-left">Status</th>
+                  <th className="p-2 text-left">Provider Ref</th>
+                  <th className="p-2 text-left">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {waMessages
+                  .filter((m) => !waStatusFilter || String(m.status).toLowerCase() === waStatusFilter)
+                  .map((m) => (
+                    <tr key={m.id} className="border-t border-black font-bold">
+                      <td className="p-2 font-mono">{m.recipient_phone || m.phone || "—"}</td>
+                      <td className="p-2">{m.template_name || m.event_type || m.message_type || "—"}</td>
+                      <td className="p-2 uppercase">{m.status || "—"}</td>
+                      <td className="p-2 font-mono text-slate-600">{m.provider_message_id || "—"}</td>
+                      <td className="p-2 font-mono text-slate-600">{m.created_at || "—"}</td>
+                    </tr>
+                  ))}
+                {waMessages.filter((m) => !waStatusFilter || String(m.status).toLowerCase() === waStatusFilter).length === 0 && (
+                  <tr><td className="p-3 text-slate-500" colSpan={5}>No WhatsApp messages recorded.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OrgPolicyRow({
+  org,
+  busy,
+  onToggle,
+  onSave,
+}: {
+  org: any;
+  busy: boolean;
+  onToggle: () => void;
+  onSave: (autoInr: string, secondInr: string) => void;
+}) {
+  const [autoInr, setAutoInr] = React.useState(String(Math.trunc((org.auto_approve_under_paise || 0) / 100)));
+  const [secondInr, setSecondInr] = React.useState(String(Math.trunc((org.second_approval_above_paise || 0) / 100)));
+  return (
+    <div className="border-2 border-black p-3 grid grid-cols-1 lg:grid-cols-6 gap-2 items-end">
+      <div className="lg:col-span-2">
+        <div className="font-black text-sm">{org.name}</div>
+        <div className="text-[10px] font-bold uppercase text-slate-600">
+          {org.org_type} · {org.users_count} users · {org.vendors_count} vendors ·{" "}
+          <span className={org.is_active ? "text-emerald-700" : "text-rose-700"}>
+            {org.is_active ? "active" : "inactive"}
+          </span>
+        </div>
+      </div>
+      <label className="text-[10px] font-black uppercase">
+        Auto-approve ≤ ₹
+        <input
+          value={autoInr}
+          onChange={(e) => setAutoInr(e.target.value)}
+          className="mt-1 w-full p-1.5 border-2 border-black text-xs font-bold bg-white"
+        />
+      </label>
+      <label className="text-[10px] font-black uppercase">
+        Two approvals above ₹
+        <input
+          value={secondInr}
+          onChange={(e) => setSecondInr(e.target.value)}
+          className="mt-1 w-full p-1.5 border-2 border-black text-xs font-bold bg-white"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onSave(autoInr, secondInr)}
+        className="px-3 py-2 bg-[#FF5500] text-black text-[10px] font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+      >
+        Save tiers
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onToggle}
+        className={`px-3 py-2 text-[10px] font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50 ${
+          org.is_active ? "bg-rose-100" : "bg-[#00E676]"
+        }`}
+      >
+        {org.is_active ? "Deactivate" : "Activate"}
+      </button>
     </div>
   );
 }

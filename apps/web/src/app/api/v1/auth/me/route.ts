@@ -1,0 +1,94 @@
+import { NextRequest, NextResponse } from "next/server";
+import { dbConfigured, sqlOne } from "@/lib/neon";
+import { verifyToken } from "@/lib/server-auth";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Returns the authenticated user's profile from the JWT token.
+ * Used by frontend pages that need to refresh user data without re-logging in.
+ *
+ * POST /api/v1/auth/logout — no-op on server; token invalidation is client-side
+ *   (token_version bump on the user record makes existing JWTs invalid).
+ *   A real logout would POST here to bump token_version server-side.
+ *
+ * GET /api/v1/auth/me — returns current user from JWT, verifying:
+ *   - Token signature
+ *   - Token expiry
+ *   - User still exists and is_active
+ *   - token_version matches (supports logout invalidation)
+ */
+export async function POST(request: NextRequest) {
+  // Server-side logout: bump token_version to invalidate all existing JWTs.
+  // The frontend clears its localStorage token, making this a clean logout.
+  try {
+    if (!dbConfigured()) {
+      return NextResponse.json({ detail: "Database not configured." }, { status: 503 });
+    }
+    const header = request.headers.get("authorization") || "";
+    const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+    if (!token) {
+      return NextResponse.json({ detail: "No token provided." }, { status: 401 });
+    }
+    const payload = verifyToken(token);
+    if (!payload || !payload.sub) {
+      return NextResponse.json({ detail: "Invalid token." }, { status: 401 });
+    }
+    // Bump token_version — invalidates this token and all others for this user.
+    await sqlOne(
+      `UPDATE users SET token_version = COALESCE(token_version, 0) + 1, updated_at = now() WHERE id = $1`,
+      [payload.sub]
+    );
+    return NextResponse.json({ ok: true, message: "Logged out successfully." });
+  } catch (error: any) {
+    return NextResponse.json({ detail: error?.message || "Logout error." }, { status: 500 });
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    if (!dbConfigured()) {
+      return NextResponse.json({ detail: "Database not configured." }, { status: 503 });
+    }
+    const header = request.headers.get("authorization") || "";
+    const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+    if (!token) {
+      return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
+    }
+    const payload = verifyToken(token);
+    if (!payload || !payload.sub) {
+      return NextResponse.json({ detail: "Invalid or expired token." }, { status: 401 });
+    }
+    const user = await sqlOne<any>(
+      `select u.id, u.email, u.full_name, u.role, u.org_id, u.token_version,
+              o.name as org_name, o.org_type
+       from users u left join organizations o on o.id = u.org_id
+       where u.id = $1 and u.is_active = true`,
+      [payload.sub]
+    );
+    if (!user) {
+      return NextResponse.json({ detail: "User not found or deactivated." }, { status: 404 });
+    }
+    // Verify token_version matches (supports logout invalidation).
+    const claimVersion = Number(payload.tv || 0);
+    const currentVersion = Number(user.token_version || 0);
+    if (claimVersion !== currentVersion) {
+      return NextResponse.json({ detail: "Session has been invalidated. Please log in again." }, { status: 401 });
+    }
+    return NextResponse.json({
+      id: user.id,
+      email: user.email,
+      full_name: user.full_name,
+      role: user.role,
+      org_id: user.org_id,
+      org_name: user.org_name,
+      org_type: user.org_type,
+      token_version: currentVersion,
+    });
+  } catch (error: any) {
+    if (error?.message?.includes("signing secret")) {
+      return NextResponse.json({ detail: "Server signing configuration error." }, { status: 500 });
+    }
+    return NextResponse.json({ detail: error?.message || "Session error." }, { status: 500 });
+  }
+}

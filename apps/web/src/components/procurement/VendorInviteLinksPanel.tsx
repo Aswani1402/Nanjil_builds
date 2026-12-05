@@ -12,7 +12,22 @@ interface InvitedVendorLink {
   phone: string;
   is_verified: boolean;
   status: string; // invited, viewed, quoted
+  invited_at?: string | null;
+  first_opened_at?: string | null;
+  first_responded_at?: string | null;
   signed_path: string;
+}
+
+function formatShortTimestamp(value?: string | null): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 interface VendorInviteLinksPanelProps {
@@ -223,6 +238,21 @@ export default function VendorInviteLinksPanel({
                 </div>
                 <div className="text-[10px] font-bold text-slate-600 mt-0.5">
                   {inv.town} &bull; {inv.phone}
+                </div>
+                <div className="text-[10px] font-mono text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                  {formatShortTimestamp(inv.invited_at) && (
+                    <span>Invited: {formatShortTimestamp(inv.invited_at)}</span>
+                  )}
+                  {formatShortTimestamp(inv.first_opened_at) && (
+                    <span className="text-sky-700 font-bold">
+                      Opened: {formatShortTimestamp(inv.first_opened_at)}
+                    </span>
+                  )}
+                  {formatShortTimestamp(inv.first_responded_at) && (
+                    <span className="text-emerald-700 font-bold">
+                      Quoted: {formatShortTimestamp(inv.first_responded_at)}
+                    </span>
+                  )}
                 </div>
               </div>
 

@@ -20,21 +20,119 @@ function sqlEndpoint(): string {
   return `https://${url.host}/sql`;
 }
 
-export async function sql<T = any>(query: string, params: any[] = []): Promise<T[]> {
+export type SqlFailureKind =
+  | "constraint"
+  | "database"
+  | "transport"
+  | "timeout"
+  | "http_transient"
+  | "invalid_response";
+
+export interface SqlOptions {
+  /** Override SQL auto-detection. Explicit `false` forbids any retry. */
+  readOnly?: boolean;
+  /** Optional override for base backoff delay (ms) between retries (primarily for tests). */
+  retryDelayMs?: number;
+  /** Optional custom fetch function (primarily for tests). */
+  fetchImpl?: typeof fetch;
+}
+
+export class NeonSqlError extends Error {
+  code?: string;
+  constraint?: string;
+  detail?: string;
+  httpStatus?: number;
+  readonly isWriteOperation: boolean;
+  readonly failureKind: SqlFailureKind;
+  readonly retryable: boolean;
+  readonly definiteFailure: boolean;
+  readonly commitOutcomeUncertain: boolean;
+
+  constructor(
+    message: string,
+    opts: {
+      code?: string;
+      constraint?: string;
+      detail?: string;
+      httpStatus?: number;
+      isWriteOperation: boolean;
+      failureKind: SqlFailureKind;
+      retryable: boolean;
+      definiteFailure: boolean;
+      commitOutcomeUncertain: boolean;
+    }
+  ) {
+    super(message);
+    this.name = "NeonSqlError";
+    if (opts.code) this.code = opts.code;
+    if (opts.constraint) this.constraint = opts.constraint;
+    if (opts.detail) this.detail = opts.detail;
+    if (opts.httpStatus !== undefined) this.httpStatus = opts.httpStatus;
+    this.isWriteOperation = opts.isWriteOperation;
+    this.failureKind = opts.failureKind;
+    this.retryable = opts.retryable;
+    this.definiteFailure = opts.definiteFailure;
+    this.commitOutcomeUncertain = opts.commitOutcomeUncertain;
+  }
+}
+
+function stripSqlCommentsAndLiterals(query: string): string {
+  return String(query || "")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\r\n]*/g, " ")
+    .replace(/\$([a-zA-Z_][a-zA-Z0-9_]*)?\$[\s\S]*?\$\1\$/g, " '' ")
+    .replace(/'(?:''|[^'])*'/g, " '' ");
+}
+
+/**
+ * Determine whether a SQL statement is strictly read-only.
+ * Rejects writable CTEs (`WITH ... INSERT/UPDATE/DELETE/MERGE`), locking reads (`FOR UPDATE`),
+ * DDL, multi-statement batches, and any statement containing DML keywords outside comments/literals.
+ */
+export function isReadOnlySql(query: string): boolean {
+  const cleaned = stripSqlCommentsAndLiterals(query).trim();
+  if (!cleaned) return false;
+  const withoutTrailingSemi = cleaned.replace(/;+\s*$/, "");
+  if (withoutTrailingSemi.includes(";")) return false;
+  if (!/^(?:\(+\s*)?(?:select|with)\b/i.test(withoutTrailingSemi)) {
+    return false;
+  }
+  if (
+    /\b(?:insert|update|delete|merge|returning|create|alter|drop|truncate|copy|call|do|grant|revoke|lock)\b/i.test(
+      withoutTrailingSemi
+    ) ||
+    /\bfor\s+(?:update|no\s+key\s+update|share|key\s+share)\b/i.test(withoutTrailingSemi)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export async function sql<T = any>(
+  query: string,
+  params: any[] = [],
+  options: SqlOptions = {}
+): Promise<T[]> {
   if (!CONNECTION_STRING) {
     throw new Error(
       "Database is not configured on the server. Add DATABASE_URL (Neon Postgres) to the deployment environment."
     );
   }
 
-  // Reads are safe to retry; writes are executed once to avoid duplicate inserts.
-  const isRead = /^\s*(select|with)\b/i.test(query);
+  // Only pure, non-locking read queries are eligible for automatic retries.
+  // Any write—including writable WITH CTEs—is executed strictly once so uncertain
+  // network or HTTP 5xx failures cannot replay committed mutations.
+  const isRead = options.readOnly === false ? false : isReadOnlySql(query);
+  const isWriteOperation = !isRead;
   const maxAttempts = isRead ? 3 : 1;
+  const baseDelayMs = options.retryDelayMs ?? 250;
+  const fetchFn = options.fetchImpl ?? fetch;
   let lastError: unknown = new Error("Database request failed");
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let shouldRetry = false;
     try {
-      const res = await fetch(sqlEndpoint(), {
+      const res = await fetchFn(sqlEndpoint(), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -47,34 +145,110 @@ export async function sql<T = any>(query: string, params: any[] = []): Promise<T
 
       const text = await res.text();
       let data: any = {};
+      let jsonValid = true;
       try {
         data = text ? JSON.parse(text) : {};
       } catch {
+        jsonValid = false;
         data = { message: text };
       }
 
-      if (res.ok && !data.message) {
+      if (res.ok && jsonValid && !data.message) {
         return (data.rows || []) as T[];
       }
 
-      lastError = new Error(data.message || `Database request failed (HTTP ${res.status})`);
-      const retryable = res.status >= 500 || res.status === 429;
-      if (!retryable || attempt === maxAttempts - 1) {
-        throw lastError;
+      const pgCode = data && typeof data === "object" && data.code ? String(data.code) : undefined;
+      const pgConstraint =
+        data && typeof data === "object" && data.constraint ? String(data.constraint) : undefined;
+      const pgDetail = data && typeof data === "object" && data.detail ? String(data.detail) : undefined;
+      const errMessage =
+        (data && typeof data === "object" && data.message) ||
+        `Database request failed (HTTP ${res.status})`;
+
+      if (!jsonValid && res.ok) {
+        const invalidErr = new NeonSqlError("Invalid JSON response received from Neon SQL endpoint.", {
+          httpStatus: res.status,
+          isWriteOperation,
+          failureKind: "invalid_response",
+          retryable: isRead,
+          definiteFailure: false,
+          commitOutcomeUncertain: isWriteOperation,
+        });
+        lastError = invalidErr;
+        if (!invalidErr.retryable || attempt === maxAttempts - 1) {
+          throw invalidErr;
+        }
+        shouldRetry = true;
+      } else {
+        const isTransientHttp = res.status >= 500 || res.status === 429;
+        const isSqlOrClientFailure = !isTransientHttp || Boolean(pgCode);
+        const failureKind: SqlFailureKind = pgCode?.startsWith("23")
+          ? "constraint"
+          : isSqlOrClientFailure
+          ? "database"
+          : "http_transient";
+
+        // Definite database rejections (constraint violations, SQL errors, 4xx) are never retried,
+        // even for read queries. Write transient 5xx/429 failures are never retried because
+        // PostgreSQL may have already committed before the HTTP error occurred.
+        const retryable = isRead && !isSqlOrClientFailure && isTransientHttp;
+        const errObj = new NeonSqlError(String(errMessage), {
+          code: pgCode,
+          constraint: pgConstraint,
+          detail: pgDetail,
+          httpStatus: res.status,
+          isWriteOperation,
+          failureKind,
+          retryable,
+          definiteFailure: isSqlOrClientFailure,
+          commitOutcomeUncertain: isWriteOperation && !isSqlOrClientFailure,
+        });
+        lastError = errObj;
+        if (!retryable || attempt === maxAttempts - 1) {
+          throw errObj;
+        }
+        shouldRetry = true;
       }
     } catch (error: any) {
-      lastError = error;
-      if (attempt === maxAttempts - 1) throw error;
+      if (error instanceof NeonSqlError) {
+        lastError = error;
+        if (!error.retryable || attempt === maxAttempts - 1) {
+          throw error;
+        }
+        shouldRetry = true;
+      } else {
+        const name = String(error?.name || "");
+        const msg = String(error?.message || "Network transport failure");
+        const isTimeout = name === "AbortError" || name === "TimeoutError" || /timed?\s*out/i.test(msg);
+        const transportErr = new NeonSqlError(msg, {
+          isWriteOperation,
+          failureKind: isTimeout ? "timeout" : "transport",
+          retryable: isRead,
+          definiteFailure: false,
+          commitOutcomeUncertain: isWriteOperation,
+        });
+        lastError = transportErr;
+        if (!transportErr.retryable || attempt === maxAttempts - 1) {
+          throw transportErr;
+        }
+        shouldRetry = true;
+      }
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    if (shouldRetry && baseDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1)));
+    }
   }
 
   throw lastError;
 }
 
-export async function sqlOne<T = any>(query: string, params: any[] = []): Promise<T | null> {
-  const rows = await sql<T>(query, params);
+export async function sqlOne<T = any>(
+  query: string,
+  params: any[] = [],
+  options: SqlOptions = {}
+): Promise<T | null> {
+  const rows = await sql<T>(query, params, options);
   return rows.length > 0 ? rows[0] : null;
 }
 
@@ -133,6 +307,21 @@ export function yearPrefix(prefix: string): string {
   return `${prefix}-${new Date().getUTCFullYear()}-`;
 }
 
+export function isUniqueViolation(error: any, tokens: string[] = []): boolean {
+  const code = String(error?.code || "");
+  const constraint = String(error?.constraint || "").toLowerCase();
+  const detail = String(error?.detail || "").toLowerCase();
+  const msg = String(error?.message || "").toLowerCase();
+  const combined = `${constraint} ${detail} ${msg}`;
+  const isUnique =
+    code === "23505" ||
+    combined.includes("duplicate key value violates unique constraint") ||
+    combined.includes("unique constraint");
+  if (!isUnique) return false;
+  if (tokens.length === 0) return true;
+  return tokens.some((tok) => combined.includes(tok.toLowerCase()));
+}
+
 export async function nextSequential(prefix: string, table: string, column: string): Promise<string> {
   const rows = await sql<Record<string, any>>(
     `select ${column} as code from ${table} where ${column} like $1`,
@@ -141,8 +330,12 @@ export async function nextSequential(prefix: string, table: string, column: stri
   let max = 0;
   for (const row of rows) {
     const value = String(row.code || "");
-    const n = parseInt(value.split("-").pop() || "0", 10);
-    if (Number.isFinite(n) && n > max) max = n;
+    if (!value.startsWith(prefix)) continue;
+    const suffix = value.slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = parseInt(suffix, 10);
+      if (Number.isFinite(n) && n > max) max = n;
+    }
   }
   return `${prefix}${String(max + 1).padStart(4, "0")}`;
 }
@@ -155,8 +348,12 @@ export async function nextSequential3(prefix: string, table: string, column: str
   let max = 0;
   for (const row of rows) {
     const value = String(row.code || "");
-    const n = parseInt(value.split("-").pop() || "0", 10);
-    if (Number.isFinite(n) && n > max) max = n;
+    if (!value.startsWith(prefix)) continue;
+    const suffix = value.slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = parseInt(suffix, 10);
+      if (Number.isFinite(n) && n > max) max = n;
+    }
   }
   return `${prefix}${String(max + 1).padStart(3, "0")}`;
 }

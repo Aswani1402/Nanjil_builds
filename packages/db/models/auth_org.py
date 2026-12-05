@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Boolean, ForeignKey, Text
+from sqlalchemy import Column, String, Boolean, ForeignKey, Text, Integer, BigInteger
 from sqlalchemy.orm import relationship
 from packages.db.models.base import Base, TimestampMixin, generate_ulid
 
@@ -10,6 +10,9 @@ class Organization(Base, TimestampMixin):
     slug = Column(String(255), unique=True, nullable=False, index=True)
     org_type = Column(String(50), default="builder", nullable=False) # builder, vendor, admin
     is_active = Column(Boolean, default=True, nullable=False)
+    # Builder-configurable procurement approval policy (integer paise).
+    auto_approve_under_paise = Column(BigInteger, default=5000000, server_default="5000000", nullable=False)
+    second_approval_above_paise = Column(BigInteger, default=50000000, server_default="50000000", nullable=False)
 
     users = relationship("User", back_populates="organization", cascade="all, delete-orphan")
     projects = relationship("Project", back_populates="organization")
@@ -26,6 +29,8 @@ class User(Base, TimestampMixin):
     role = Column(String(50), default="buyer", nullable=False) # admin, buyer, approver, vendor_admin, viewer
     is_active = Column(Boolean, default=True, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
+    # Bumped on logout / password change / account disable to invalidate outstanding JWTs.
+    token_version = Column(Integer, default=0, nullable=False)
 
     organization = relationship("Organization", back_populates="users")
 

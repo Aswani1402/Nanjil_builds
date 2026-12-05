@@ -1,3 +1,4 @@
+import json
 from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
@@ -5,8 +6,17 @@ from sqlalchemy import or_
 
 from packages.db.session import get_db
 from packages.db.models import (
-    Category, Subcategory, Material,
-    Vendor, VendorCategoryMapping, VendorAlias
+    Category, Subcategory, Material, MaterialAlias,
+    Vendor, VendorCategoryMapping, VendorAlias, VendorMaterialMapping,
+    VendorProductListing, ServiceCategory, Service,
+)
+from apps.api.src.core.units import (
+    CANONICAL_UNITS,
+    convert_quantity,
+    normalize_unit,
+    round_quantity,
+    unit_dimension,
+    units_compatible,
 )
 
 router = APIRouter(prefix="/catalogue", tags=["Materials Catalogue"])
@@ -53,25 +63,34 @@ def search_materials(
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db)
 ):
-    """Search and paginate across the 6,319 canonical material items"""
-    query = db.query(Material)
+    """Search and paginate across canonical material items and aliases"""
+    query = db.query(Material).filter(Material.is_active == True)
 
     if category_id:
         query = query.filter(Material.category_id == category_id)
     if subcategory_id:
         query = query.filter(Material.subcategory_id == subcategory_id)
-    if q:
+    if q and q.strip():
         search_pattern = f"%{q.strip()}%"
-        query = query.filter(or_(
+        alias_mat_ids = [
+            r[0] for r in db.query(MaterialAlias.material_id).filter(MaterialAlias.alias_name.ilike(search_pattern)).all()
+        ]
+        conds = [
             Material.name.ilike(search_pattern),
-            Material.spec.ilike(search_pattern)
-        ))
+            Material.spec.ilike(search_pattern),
+            Material.material_code.ilike(search_pattern),
+        ]
+        if alias_mat_ids:
+            conds.append(Material.id.in_(alias_mat_ids))
+        query = query.filter(or_(*conds))
 
     total = query.count()
     items = query.order_by(Material.id).offset((page - 1) * limit).limit(limit).all()
 
     subcat_ids = list({m.subcategory_id for m in items if m.subcategory_id})
     subcats = {s.id: s.name for s in db.query(Subcategory.id, Subcategory.name).filter(Subcategory.id.in_(subcat_ids)).all()} if subcat_ids else {}
+    cat_ids = list({m.category_id for m in items if m.category_id})
+    cats = {c.id: c.name for c in db.query(Category.id, Category.name).filter(Category.id.in_(cat_ids)).all()} if cat_ids else {}
 
     return {
         "total": total,
@@ -81,11 +100,14 @@ def search_materials(
         "items": [
             {
                 "id": m.id,
+                "material_code": m.material_code,
                 "category_id": m.category_id,
+                "category_name": cats.get(m.category_id, "General"),
                 "subcategory_id": m.subcategory_id,
                 "subcategory_name": subcats.get(m.subcategory_id, "General"),
                 "name": m.name,
                 "spec": m.spec,
+                "grade_variant": m.grade_variant,
                 "unit": m.unit
             } for m in items
         ]
@@ -93,143 +115,64 @@ def search_materials(
 
 @router.get("/materials/{material_id}")
 def get_material(material_id: str, db: Session = Depends(get_db)):
-    m = db.query(Material).filter(Material.id == material_id).first()
+    m = db.query(Material).filter(or_(Material.id == material_id, Material.material_code == material_id)).first()
     if not m:
         raise HTTPException(status_code=404, detail="Material not found")
     cat = db.query(Category).filter(Category.id == m.category_id).first()
     sub = db.query(Subcategory).filter(Subcategory.id == m.subcategory_id).first()
+    aliases = db.query(MaterialAlias).filter(MaterialAlias.material_id == m.id).all()
     return {
         "id": m.id,
+        "material_code": m.material_code,
         "name": m.name,
         "spec": m.spec,
+        "grade_variant": m.grade_variant,
         "unit": m.unit,
+        "is_active": bool(m.is_active),
+        "aliases": [{"alias_name": a.alias_name, "locale": a.locale} for a in aliases],
         "category": {"id": cat.id, "name": cat.name} if cat else None,
         "subcategory": {"id": sub.id, "name": sub.name} if sub else None
     }
 
 @router.get("/materials/{material_id}/vendors")
-def get_material_vendors(material_id: str, db: Session = Depends(get_db)):
+def get_material_vendors(
+    material_id: str,
+    town: Optional[str] = Query(None),
+    verified_only: bool = Query(False),
+    db: Session = Depends(get_db),
+):
     """
     Retrieve vendors supplying or matching a specific material.
     Supports:
-    1. Subcategory match using existing vendor_categories.
-    2. Alias match using existing vendor_aliases.
-    3. Keyword candidate match using vendors.products_summary.
-
-    Distinguishes match types:
-    - subcategory_match ("Subcategory Match")
-    - alias_match ("Alias Cross-Reference")
-    - keyword_candidate ("Keyword Candidate")
-
-    Prevents duplicate vendor cards by aggregating match reasons.
-    Preserves exact verification status without promoting unverified vendors.
+    Only active, public-directory vendors with an admin-verified material mapping
+    are returned.  Candidate/category/alias/keyword matches stay in the admin
+    review queue and are not builder-facing supplier results.
     """
-    material = db.query(Material).filter(Material.id == material_id).first()
+    material = db.query(Material).filter(or_(Material.id == material_id, Material.material_code == material_id)).first()
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
 
     subcategory = db.query(Subcategory).filter(Subcategory.id == material.subcategory_id).first()
-    category = db.query(Category).filter(Category.id == material.category_id).first()
-
     subcat_name = subcategory.name if subcategory else ""
-    cat_name = category.name if category else ""
 
-    # Dictionary to collect unique vendors: vendor_id -> vendor dict with match reasons
-    matched_vendors = {}
-
-    # 1. Method 1: Subcategory match
-    if subcat_name:
-        vcm_records = db.query(VendorCategoryMapping).filter(
-            VendorCategoryMapping.subcategory_name.ilike(subcat_name)
-        ).all()
-        for vcm in vcm_records:
-            vendor = db.query(Vendor).filter(Vendor.id == vcm.vendor_id).first()
-            if vendor:
-                if vendor.id not in matched_vendors:
-                    matched_vendors[vendor.id] = {
-                        "vendor": vendor,
-                        "match_types": ["subcategory_match"],
-                        "match_explanations": [f"Matches catalogue subcategory '{subcat_name}'"]
-                    }
-                else:
-                    if "subcategory_match" not in matched_vendors[vendor.id]["match_types"]:
-                        matched_vendors[vendor.id]["match_types"].append("subcategory_match")
-                        matched_vendors[vendor.id]["match_explanations"].append(f"Matches catalogue subcategory '{subcat_name}'")
-
-    # 2. Method 2: Alias match
-    # Look for aliases pointing to this category/subcategory
-    if subcat_name or cat_name:
-        alias_query = db.query(VendorAlias)
-        conditions = []
-        if subcat_name:
-            conditions.append(VendorAlias.subcategory_name.ilike(f"%{subcat_name}%"))
-            conditions.append(VendorAlias.alias_target.ilike(f"%{subcat_name}%"))
-        if conditions:
-            alias_matches = alias_query.filter(or_(*conditions)).all()
-            for al in alias_matches:
-                vendor = db.query(Vendor).filter(Vendor.id == al.vendor_id).first()
-                if vendor:
-                    explanation = f"Cross-referenced via alias target '{al.alias_target}'"
-                    if vendor.id not in matched_vendors:
-                        matched_vendors[vendor.id] = {
-                            "vendor": vendor,
-                            "match_types": ["alias_match"],
-                            "match_explanations": [explanation]
-                        }
-                    else:
-                        if "alias_match" not in matched_vendors[vendor.id]["match_types"]:
-                            matched_vendors[vendor.id]["match_types"].append("alias_match")
-                            matched_vendors[vendor.id]["match_explanations"].append(explanation)
-
-    # 3. Method 3: Keyword candidate match using vendors.products_summary
-    # Tokenize meaningful words from material name (len >= 4, ignoring common words)
-    import re
-    keywords = [
-        w.lower() for w in re.findall(r'[a-zA-Z0-9]+', material.name)
-        if len(w) >= 4 and w.lower() not in {"unit", "standard", "grade", "with", "from", "size", "type"}
-    ]
-
-    if keywords:
-        # Search vendors where products_summary contains any of the significant keywords
-        summary_conditions = [Vendor.products_summary.ilike(f"%{kw}%") for kw in keywords[:3]]
-        keyword_vendors = db.query(Vendor).filter(or_(*summary_conditions)).all()
-
-        for vendor in keyword_vendors:
-            # Determine which keywords matched
-            matched_kws = [kw for kw in keywords if vendor.products_summary and kw in vendor.products_summary.lower()]
-            if matched_kws:
-                explanation = f"Products summary mentions keyword(s): {', '.join(matched_kws)}"
-                if vendor.id not in matched_vendors:
-                    matched_vendors[vendor.id] = {
-                        "vendor": vendor,
-                        "match_types": ["keyword_candidate"],
-                        "match_explanations": [explanation]
-                    }
-                else:
-                    if "keyword_candidate" not in matched_vendors[vendor.id]["match_types"]:
-                        matched_vendors[vendor.id]["match_types"].append("keyword_candidate")
-                        matched_vendors[vendor.id]["match_explanations"].append(explanation)
-
-    # Format result list
+    # Only explicit, admin-verified mappings are builder-visible.
+    vmm_rows = (
+        db.query(VendorMaterialMapping, Vendor)
+        .join(Vendor, Vendor.id == VendorMaterialMapping.vendor_id)
+        .filter(
+            VendorMaterialMapping.material_id == material.id,
+            VendorMaterialMapping.is_active == True,
+            VendorMaterialMapping.mapping_status == "verified",
+            Vendor.is_active == True,
+            Vendor.is_public_directory == True,
+            Vendor.is_verified == True,
+        )
+        .all()
+    )
     results = []
-    # Rank ordering: subcategory_match first, then alias, then keyword_candidate
-    def rank_vendor(item):
-        types = item["match_types"]
-        score = 0
-        if "subcategory_match" in types:
-            score += 10
-        if "alias_match" in types:
-            score += 5
-        if "keyword_candidate" in types:
-            score += 2
-        return -score
-
-    sorted_items = sorted(matched_vendors.values(), key=rank_vendor)
-
-    for item in sorted_items:
-        v = item["vendor"]
-        # Primary match type displayed prominently
-        primary_match = item["match_types"][0]
+    for mapping, v in vmm_rows:
+        if town and town.strip() and town.strip().lower() not in (v.town or "").lower():
+            continue
         results.append({
             "vendor_id": v.id,
             "name": v.name,
@@ -240,16 +183,177 @@ def get_material_vendors(material_id: str, db: Session = Depends(get_db)):
             "verification_status": v.verification_status,
             "is_verified": v.is_verified,
             "products_summary": v.products_summary,
-            "match_type": primary_match,
-            "match_types": item["match_types"],
-            "match_explanation": "; ".join(item["match_explanations"]),
-            "phone_masked": v.phone if v.is_verified else (v.phone[:4] + "******" if v.phone else "")
+            "mapping_status": "verified",
+            "match_type": "verified_mapping",
+            "match_types": ["verified_mapping"],
+            "match_explanation": f"Admin-verified supplier for '{material.name}'",
+            "phone_masked": (v.phone[:4] + "******") if v.phone else ""
         })
+
+    approved_listings = _fetch_approved_material_listings(db, material.id, town=town)
 
     return {
         "material_id": material.id,
+        "material_code": material.material_code,
         "material_name": material.name,
         "subcategory_name": subcat_name,
         "total_matched": len(results),
+        "verified_count": len(results),
+        "candidate_count": 0,
+        "approved_listings": approved_listings,
         "vendors": results
+    }
+
+
+def _fetch_approved_material_listings(db: Session, material_id: str, town: Optional[str] = None) -> list:
+    rows = (
+        db.query(VendorProductListing, Vendor)
+        .join(Vendor, Vendor.id == VendorProductListing.vendor_id)
+        .filter(
+            VendorProductListing.material_id == material_id,
+            VendorProductListing.is_active == True,
+            VendorProductListing.listing_status == "approved",
+            Vendor.is_active == True,
+            Vendor.is_verified == True,
+            Vendor.is_public_directory == True,
+        )
+        .order_by(VendorProductListing.updated_at.desc())
+        .all()
+    )
+    items = []
+    for pl, v in rows:
+        locs = []
+        if pl.delivery_locations:
+            try:
+                parsed = json.loads(pl.delivery_locations)
+                if isinstance(parsed, list):
+                    locs = [str(x).strip() for x in parsed if str(x).strip()]
+            except Exception:
+                locs = [x.strip() for x in str(pl.delivery_locations).split(",") if x.strip()]
+        if town and town.strip():
+            needle = town.strip().lower()
+            if needle not in (v.town or "").lower() and not any(needle in loc.lower() for loc in locs):
+                continue
+        paise = int(pl.unit_price_paise) if pl.unit_price_paise is not None else None
+        items.append({
+            "id": pl.id,
+            "vendor_id": v.id,
+            "vendor_name": v.name,
+            "vendor_town": v.town,
+            "vendor_is_verified": True,
+            "material_id": pl.material_id,
+            "product_name": pl.product_name,
+            "brand": pl.brand,
+            "specification": pl.specification,
+            "unit": pl.unit,
+            "unit_price_paise": paise,
+            "unit_price_inr": f"₹{paise / 100:,.2f}" if paise is not None else None,
+            "gst_rate_bps": int(pl.gst_rate_bps) if pl.gst_rate_bps is not None else None,
+            "gst_included": bool(pl.gst_included),
+            "availability_status": pl.availability_status,
+            "min_order_qty": int(pl.min_order_qty) if pl.min_order_qty is not None else None,
+            "delivery_locations": locs,
+            "updated_at": pl.updated_at.isoformat() if pl.updated_at else None,
+        })
+    return items
+
+
+@router.get("/materials/{material_id}/listings")
+def get_material_approved_listings(
+    material_id: str,
+    town: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Builder-facing approved supplier product listings for a canonical material (strictly verified suppliers)."""
+    material = db.query(Material).filter(or_(Material.id == material_id, Material.material_code == material_id)).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    listings = _fetch_approved_material_listings(db, material.id, town=town)
+    return {
+        "material_id": material.id,
+        "material_code": material.material_code,
+        "material_name": material.name,
+        "total": len(listings),
+        "listings": listings,
+    }
+
+@router.get("/units")
+def list_material_units():
+    """List canonical units and their measurement dimension."""
+    return {
+        "units": [
+            {"unit": unit, "dimension": meta[0], "base_factor": str(meta[1])}
+            for unit, meta in sorted(CANONICAL_UNITS.items())
+        ]
+    }
+
+
+@router.get("/units/convert")
+def convert_material_unit(
+    quantity: float = Query(..., ge=0),
+    from_unit: str = Query(..., min_length=1),
+    to_unit: str = Query(..., min_length=1),
+):
+    """Convert a quantity between compatible units (e.g. kg -> Tonnes)."""
+    try:
+        converted = convert_quantity(quantity, from_unit, to_unit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "quantity": float(quantity),
+        "from_unit": normalize_unit(from_unit),
+        "to_unit": normalize_unit(to_unit),
+        "converted_quantity": str(round_quantity(converted)),
+        "converted_quantity_value": float(round_quantity(converted)),
+        "dimension": unit_dimension(to_unit),
+        "compatible": units_compatible(from_unit, to_unit),
+    }
+
+@router.get("/service-categories")
+def list_service_categories(db: Session = Depends(get_db)):
+    """List service categories with their service counts."""
+    rows = db.query(ServiceCategory).order_by(ServiceCategory.sort_order, ServiceCategory.name).all()
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "slug": c.slug,
+            "description": c.description,
+            "service_count": db.query(Service).filter(Service.service_category_id == c.id).count(),
+        }
+        for c in rows
+    ]
+
+
+@router.get("/services")
+def list_services(
+    category_id: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, min_length=1),
+    db: Session = Depends(get_db),
+):
+    """List bookable services for vendor service listings and service RFQs."""
+    query = db.query(Service).filter(Service.is_active == True)
+    if category_id:
+        query = query.filter(Service.service_category_id == category_id)
+    if q:
+        like = f"%{q.strip()}%"
+        query = query.filter(or_(Service.name.ilike(like), Service.service_code.ilike(like)))
+    rows = query.order_by(Service.name).limit(500).all()
+    cats = {c.id: c.name for c in db.query(ServiceCategory).all()}
+    return {
+        "total": len(rows),
+        "services": [
+            {
+                "id": s.id,
+                "service_code": s.service_code,
+                "name": s.name,
+                "slug": s.slug,
+                "service_category_id": s.service_category_id,
+                "service_category_name": cats.get(s.service_category_id),
+                "provider_type": s.provider_type,
+                "pricing_unit": s.pricing_unit,
+                "description": s.description,
+            }
+            for s in rows
+        ],
     }

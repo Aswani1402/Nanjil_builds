@@ -24,6 +24,10 @@ function AuthContent() {
 
   // Form inputs
   const [fullName, setFullName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [town, setTown] = useState('Nagercoil');
+  const [pincode, setPincode] = useState('629001');
+  const [address, setAddress] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -69,13 +73,16 @@ function AuthContent() {
 
     if (!password) {
       errs.password = 'Password is required';
-    } else if (mode === 'register' && password.length < 4) {
-      errs.password = 'Password must be at least 4 characters';
+    } else if (mode === 'register' && password.length < 8) {
+      errs.password = 'Password must be at least 8 characters';
     }
 
     if (mode === 'register') {
       if (!fullName.trim()) {
         errs.fullName = 'Full name is required';
+      }
+      if (role === 'vendor' && !businessName.trim()) {
+        errs.businessName = 'Business / store name is required';
       }
 
       if (!confirmPassword) {
@@ -225,6 +232,12 @@ function AuthContent() {
           password: password,
           full_name: fullName.trim(),
           phone: phone ? phone.trim() : null,
+          org_name: role === 'vendor' ? businessName.trim() : undefined,
+          business_name: role === 'vendor' ? businessName.trim() : undefined,
+          town: role === 'vendor' ? town.trim() : undefined,
+          pincode: role === 'vendor' ? pincode.trim() : undefined,
+          address: role === 'vendor' ? (address.trim() || undefined) : undefined,
+          whatsapp_opt_in: role === 'vendor' ? dpdpConsent : false,
           org_type: role,
         };
 
@@ -454,7 +467,7 @@ function AuthContent() {
                 type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={mode === 'login' ? "name@domain.com or 'admin'" : "name@domain.com"}
+                placeholder="name@domain.com"
                 className="w-full bg-white text-black border-2 border-black p-3 font-bold placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FF5500] shadow-[2px_2px_0px_#000]"
               />
               {errors.email && (
@@ -462,9 +475,73 @@ function AuthContent() {
               )}
             </div>
 
-            {/* VENDOR PHONE & OTP VERIFICATION */}
+            {/* VENDOR BUSINESS PROFILE DETAILS & PHONE OTP */}
             {mode === 'register' && role === 'vendor' && (
-              <div className="p-3 bg-slate-50 border-2 border-black space-y-2">
+              <div className="p-3 bg-slate-50 border-2 border-black space-y-3">
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                    Business / Store Name <span className="text-[#FF5500]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder="e.g. Kumari Cement & Steel Traders"
+                    className="w-full bg-white text-black border-2 border-black p-2.5 font-bold shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                  />
+                  {errors.businessName && <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.businessName}</p>}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                      Town / City
+                    </label>
+                    <input
+                      type="text"
+                      value={town}
+                      onChange={(e) => setTown(e.target.value)}
+                      placeholder="Nagercoil"
+                      className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                      Pincode
+                    </label>
+                    <input
+                      type="text"
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value)}
+                      placeholder="629001"
+                      className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                    Business Address
+                  </label>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Door No, Street, Area"
+                    className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={dpdpConsent}
+                    onChange={(e) => setDpdpConsent(e.target.checked)}
+                    className="w-4 h-4 accent-[#FF5500]"
+                  />
+                  <span>Consent to WhatsApp RFQ notifications</span>
+                </label>
+
                 <label className="block text-xs font-black uppercase tracking-wider text-black">
                   Mobile Number (Vendor Verification)
                 </label>
@@ -506,7 +583,7 @@ function AuthContent() {
                         maxLength={6}
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="123456"
+                        placeholder="6-digit code"
                         className="w-32 bg-white text-black border-2 border-black p-2 font-mono font-bold text-center tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
                       />
                       <button

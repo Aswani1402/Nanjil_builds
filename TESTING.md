@@ -7,11 +7,20 @@ Execute the complete automated test suite from the project root:
 ```bash
 cd NanjilBuilds
 pytest apps/api/tests -v
+python test_migrations_isolated.py
+```
+
+Execute the Next.js API route security regression & TypeScript checks:
+
+```bash
+cd NanjilBuilds/apps/web
+npm test
+npx tsc --noEmit
 ```
 
 ---
 
-## 2. Test Suite Structure & Coverage (18 Passing Tests)
+## 2. Test Suite Structure & Coverage
 
 ### Module 1: Authentication, Password Security & Tenant Isolation (`test_auth_and_security.py`)
 - **`test_password_security_and_invalid_login`:** Asserts that incorrect passwords trigger HTTP 401 Unauthorized without leaking account existence.
@@ -45,11 +54,18 @@ pytest apps/api/tests -v
 - **`test_financial_columns_are_bigint_for_postgres`:** Asserts that all 12 commercial columns ending in `_paise` compile as signed 64-bit `BIGINT` in PostgreSQL.
 
 > [!IMPORTANT]
-> **PostgreSQL Verification Status Breakdown:**
-> - **PostgreSQL DDL compilation:** **COMPLETED** (Verified across all 20 models).
-> - **PostgreSQL live connection:** **NOT YET VERIFIED / BLOCKED** (Docker Desktop and local PG 16 service are absent on the Windows host).
-> - **PostgreSQL clean-database migrations (`alembic upgrade head`):** **NOT YET VERIFIED / BLOCKED**.
-> - **PostgreSQL test suite & application execution:** **NOT YET VERIFIED / BLOCKED** (Automated tests currently executed against SQLite `nanjilbuilds.db`).
+> **PostgreSQL Verification Status:** Use `test_postgres_migrations_safe.py` only with an explicitly verified local `127.0.0.1`/`localhost` database whose name ends in `_test`. The checked disposable instance verified the real Alembic chain through `0021_private_upload_objects`; PostgreSQL application compatibility is not inferred from SQLite.
+
+### Migration baseline policy
+
+- `0001_initial_schema` is preserved as the historical bootstrap and is intentionally not rewritten.
+- A new empty database runs `alembic -c packages/db/alembic.ini upgrade head`, which applies `0001` and then `0002` through the current head.
+- An existing Alembic-managed database runs the same forward upgrade from its recorded revision. If its revision is missing or unknown, stop for schema/version reconciliation; do not stamp blindly.
+- Downgrade testing is supported from the current head to `0005_add_active_rfq_claims` and re-upgrade. Downgrade below `0002` is not a rollback mechanism because the historical baseline has no downgrade operation.
+
+### Private upload storage
+
+Tests force `UPLOAD_STORAGE_BACKEND=local` and a temporary `UPLOAD_STORAGE_ROOT`. Staging/production must configure an S3-compatible private bucket; the local adapter is rejected in those environments. Upload tests verify extension/size validation, tenant/vendor ownership, persisted object metadata, and short-lived signed access capabilities.
 
 ### Module 5: End-to-End Procurement Workflow (`test_procurement_workflow.py`)
 - **`test_full_procurement_workflow_end_to_end`:**

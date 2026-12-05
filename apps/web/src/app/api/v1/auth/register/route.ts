@@ -16,11 +16,24 @@ function slugify(value: string): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({} as any));
+    if (body.role === "admin" || body.org_type === "admin") {
+      return NextResponse.json(
+        { detail: "Public admin registration is not permitted. Admin accounts must be securely provisioned." },
+        { status: 403 }
+      );
+    }
+
     const email = String(body.email || "").trim().toLowerCase();
     const fullName = String(body.full_name || "").trim();
     const password = String(body.password || "");
     const phone = body.phone ? String(body.phone).trim() : null;
     const orgType = body.org_type === "vendor" ? "vendor" : "builder";
+    const requestedOrgName = String(body.business_name || body.org_name || "").trim();
+    const address = body.address ? String(body.address).trim() : null;
+    const town = String(body.town || "").trim() || "Nagercoil";
+    const pincode = String(body.pincode || "").trim() || "629001";
+    const productsSummary = body.products_summary ? String(body.products_summary).trim() : null;
+    const whatsappOptIn = Boolean(body.whatsapp_opt_in);
 
     if (!email || !fullName) {
       return NextResponse.json({ detail: "Email and full name are required." }, { status: 400 });
@@ -28,8 +41,8 @@ export async function POST(request: NextRequest) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ detail: "Please enter a valid email address." }, { status: 400 });
     }
-    if (password.length < 4) {
-      return NextResponse.json({ detail: "Password must be at least 4 characters." }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ detail: "Password must be at least 8 characters." }, { status: 400 });
     }
     if (!dbConfigured()) {
       return NextResponse.json(
@@ -52,8 +65,22 @@ export async function POST(request: NextRequest) {
     const orgId = newId("org");
     const userId = newId("usr");
     const role = orgType === "vendor" ? "vendor_admin" : "buyer";
-    const orgName = `${fullName} ${orgType === "vendor" ? "Vendor Group" : "Builder Group"}`;
-    const slug = `${slugify(fullName)}-${orgId.slice(-6).toLowerCase()}`;
+    const orgName =
+      requestedOrgName || `${fullName}'s ${orgType === "vendor" ? "Vendor Group" : "Builder Group"}`;
+    const slug = `${slugify(orgName)}-${orgId.slice(-8).toLowerCase()}`;
+
+    if (orgType === "vendor" && phone) {
+      const dupVendor = await sqlOne<any>(
+        `select id from vendors where lower(name) = lower($1) and phone = $2 and org_id is not null`,
+        [orgName, phone]
+      );
+      if (dupVendor) {
+        return NextResponse.json(
+          { detail: "A supplier account with this business name and phone already exists." },
+          { status: 409 }
+        );
+      }
+    }
 
     await sql(
       `insert into organizations (id, name, slug, org_type, is_active, created_at, updated_at)
@@ -63,11 +90,54 @@ export async function POST(request: NextRequest) {
 
     await sql(
       `insert into users (id, org_id, email, phone, hashed_password, full_name, role, is_active, is_verified, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, true, false, now(), now())`,
-      [userId, orgId, email, phone, hashPassword(password), fullName, role]
+       values ($1, $2, $3, $4, $5, $6, $7, true, $8, now(), now())`,
+      [userId, orgId, email, phone, hashPassword(password), fullName, role, orgType !== "vendor"]
     );
 
-    const token = signToken({ sub: userId, role, org_id: orgId, email });
+    let vendorId: string | null = null;
+    if (orgType === "vendor") {
+      vendorId = newId("vnd");
+      await sql(
+        `insert into vendors (
+           id, org_id, name, phone, contact_person, address, town, pincode,
+           district, state, products_summary, is_verified, verification_status,
+           whatsapp_opt_in, is_active, is_public_directory, lead_origin,
+           claimed_by_user_id, claimed_at, created_at, updated_at
+         ) values (
+           $1, $2, $3, $4, $5, $6, $7, $8,
+           'Kanyakumari', 'Tamil Nadu', $9, false, 'pending',
+           $10, true, false, 'self_registered',
+           $11, now(), now(), now()
+         )`,
+        [
+          vendorId,
+          orgId,
+          orgName,
+          phone || "Pending update",
+          fullName,
+          address,
+          town,
+          pincode,
+          productsSummary,
+          whatsappOptIn,
+          userId,
+        ]
+      );
+
+      await sql(
+        `insert into vendor_verifications (
+           id, vendor_id, status, document_type, requested_by, reviewer_notes, created_at, updated_at
+         ) values ($1, $2, 'pending', 'registration_onboarding', $3, $4, now(), now())`,
+        [
+          newId("vvr"),
+          vendorId,
+          userId,
+          "Submitted during vendor registration; awaiting admin approval.",
+        ]
+      );
+    }
+
+    const token = signToken({ sub: userId, role, org_id: orgId, email, tv: 0 });
 
     return NextResponse.json({
       access_token: token,
@@ -79,6 +149,7 @@ export async function POST(request: NextRequest) {
       org_id: orgId,
       org_name: orgName,
       org_type: orgType,
+      vendor_id: vendorId,
     });
   } catch (error: any) {
     return NextResponse.json(

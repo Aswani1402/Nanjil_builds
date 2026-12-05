@@ -1,10 +1,33 @@
 from packages.db.models.base import Base, TimestampMixin, generate_ulid
 from packages.db.models.auth_org import Organization, User, AuditLog
-from packages.db.models.catalogue import Category, Subcategory, Material
-from packages.db.models.vendor import Vendor, VendorAlias, VendorCategoryMapping, VendorVerification
+from packages.db.models.security import PasswordResetToken, AdminTwoFactorChallenge, VendorContactEnquiry
+from packages.db.models.catalogue import Category, Subcategory, Material, MaterialAlias, ServiceCategory, Service
+from packages.db.models.vendor import (
+    Vendor, VendorAlias, VendorCategoryMapping, VendorVerification,
+    VendorMaterialMapping, VendorServiceMapping, VendorProductListing,
+    VendorImportBatch, VendorImportRow,
+)
 from packages.db.models.procurement import Project, Requirement, RequirementLineItem, RFQ, RFQLineItem, RFQVendorInvitation, ActiveRFQLineItemClaim
-from packages.db.models.commercial import Quote, QuoteLineItem, PurchaseOrder, PurchaseOrderItem
-from packages.db.models.integrations import IntegrationCredential, AmalSyncLog, NotificationLog
+from packages.db.models.commercial import (
+    DocumentCounter, Quote, QuoteLineItem, PurchaseOrder, PurchaseOrderItem,
+    PurchaseOrderApproval, PurchaseOrderRevision,
+    GoodsReceiptNote, GoodsReceiptItem, POInvoice, POPayment,
+)
+from packages.db.models.integrations import (
+    Integration,
+    IntegrationCredential,
+    WebhookEndpoint,
+    WebhookDelivery,
+    WebhookScheduledJob,
+    InboundIdempotencyRecord,
+    ExternalVendorReference,
+    AmalSyncLog,
+    NotificationLog,
+    WhatsAppConsent,
+    WhatsAppOTP,
+    WhatsAppTemplate,
+    WhatsAppMessage,
+)
 
 __all__ = [
     "Base",
@@ -13,13 +36,24 @@ __all__ = [
     "Organization",
     "User",
     "AuditLog",
+    "PasswordResetToken",
+    "AdminTwoFactorChallenge",
+    "VendorContactEnquiry",
     "Category",
     "Subcategory",
     "Material",
+    "MaterialAlias",
+    "ServiceCategory",
+    "Service",
     "Vendor",
     "VendorAlias",
     "VendorCategoryMapping",
     "VendorVerification",
+    "VendorMaterialMapping",
+    "VendorServiceMapping",
+    "VendorProductListing",
+    "VendorImportBatch",
+    "VendorImportRow",
     "Project",
     "Requirement",
     "RequirementLineItem",
@@ -27,11 +61,28 @@ __all__ = [
     "RFQLineItem",
     "RFQVendorInvitation",
     "ActiveRFQLineItemClaim",
+    "DocumentCounter",
     "Quote",
     "QuoteLineItem",
     "PurchaseOrder",
     "PurchaseOrderItem",
+    "PurchaseOrderApproval",
+    "PurchaseOrderRevision",
+    "GoodsReceiptNote",
+    "GoodsReceiptItem",
+    "POInvoice",
+    "POPayment",
+    "Integration",
     "IntegrationCredential",
+    "WebhookEndpoint",
+    "WebhookDelivery",
+    "WebhookScheduledJob",
+    "InboundIdempotencyRecord",
+    "ExternalVendorReference",
     "AmalSyncLog",
-    "NotificationLog"
+    "NotificationLog",
+    "WhatsAppConsent",
+    "WhatsAppOTP",
+    "WhatsAppTemplate",
+    "WhatsAppMessage",
 ]

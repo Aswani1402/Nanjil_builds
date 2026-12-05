@@ -1,0 +1,58 @@
+[
+  {
+    "id": "scat_001",
+    "name": "Skilled labour",
+    "slug": "skilled-labour",
+    "description": "Masons, helpers, carpenters, bar benders, tile layers, painters, electricians, and plumbers.",
+    "sort_order": 1
+  },
+  {
+    "id": "scat_002",
+    "name": "Site engineering & surveying",
+    "slug": "site-engineering-surveying",
+    "description": "Land survey, boundary survey, Total Station, eGPS, setting out, and site supervision.",
+    "sort_order": 2
+  },
+  {
+    "id": "scat_003",
+    "name": "Civil construction & renovation",
+    "slug": "civil-construction-renovation",
+    "description": "New building, extension, renovation, structural repair, compound wall, and demolition.",
+    "sort_order": 3
+  },
+  {
+    "id": "scat_004",
+    "name": "Specialist contracting",
+    "slug": "specialist-contracting",
+    "description": "Waterproofing, roofing, painting, flooring, tiling, interiors, fabrication, and MEP.",
+    "sort_order": 4
+  },
+  {
+    "id": "scat_005",
+    "name": "Testing & inspection",
+    "slug": "testing-inspection",
+    "description": "Soil testing, concrete cube testing, material testing, NDT, and water testing.",
+    "sort_order": 5
+  },
+  {
+    "id": "scat_006",
+    "name": "Equipment & machinery rental",
+    "slug": "equipment-machinery-rental",
+    "description": "JCB, excavator, loader, crane, compactor, generator, scaffolding, centering/shuttering, and props.",
+    "sort_order": 6
+  },
+  {
+    "id": "scat_007",
+    "name": "Transport & logistics",
+    "slug": "transport-logistics",
+    "description": "Tipper, lorry, tractor, mini truck, material transport, and loading/unloading.",
+    "sort_order": 7
+  },
+  {
+    "id": "scat_008",
+    "name": "Waste & site support",
+    "slug": "waste-site-support",
+    "description": "Debris removal, construction waste, site cleaning, septic/drainage cleaning, and temporary site facilities.",
+    "sort_order": 8
+  }
+]

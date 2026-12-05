@@ -6,14 +6,27 @@ import { fetchApi } from "@/lib/api";
 interface Category {
   id: string;
   name: string;
-  subcategories_count: number;
-  materials_count: number;
+  subcategory_count?: number;
+  subcategories_count?: number;
+  material_count?: number;
+  materials_count?: number;
+}
+
+interface Subcategory {
+  id: string;
+  name: string;
+  material_count: number;
 }
 
 interface Material {
   id: string;
+  material_code?: string | null;
   category_id: string;
   subcategory_id: string;
+  subcategory_name?: string | null;
+  category_name?: string | null;
+  grade_variant?: string | null;
+  aliases?: string[];
   name: string;
   spec: string | null;
   unit: string;
@@ -21,7 +34,9 @@ interface Material {
 
 export default function CataloguePage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [selectedCat, setSelectedCat] = useState<string>("");
+  const [selectedSubcat, setSelectedSubcat] = useState<string>("");
   const [search, setSearch] = useState<string>("");
   const [materials, setMaterials] = useState<Material[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -87,12 +102,24 @@ export default function CataloguePage() {
   };
 
   useEffect(() => {
+    if (!selectedCat) {
+      setSubcategories([]);
+      setSelectedSubcat("");
+      return;
+    }
+    fetchApi<{ subcategories: Subcategory[] }>(`/catalogue/categories/${selectedCat}/subcategories`)
+      .then((res) => setSubcategories(res.subcategories || []))
+      .catch(() => setSubcategories([]));
+  }, [selectedCat]);
+
+  useEffect(() => {
     setLoading(true);
     const params = new URLSearchParams({
       page: page.toString(),
       limit: "30",
     });
     if (selectedCat) params.append("category_id", selectedCat);
+    if (selectedSubcat) params.append("subcategory_id", selectedSubcat);
     if (search) params.append("q", search);
 
     fetchApi<{ items: Material[]; total: number }>(`/catalogue/materials?${params.toString()}`)
@@ -105,7 +132,7 @@ export default function CataloguePage() {
         console.error("Error loading materials:", err);
         setLoading(false);
       });
-  }, [selectedCat, search, page]);
+  }, [selectedCat, selectedSubcat, search, page]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -135,18 +162,38 @@ export default function CataloguePage() {
             value={selectedCat}
             onChange={(e) => {
               setSelectedCat(e.target.value);
+              setSelectedSubcat("");
               setPage(1);
             }}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
           >
-            <option value="">All 10 Categories</option>
+            <option value="">All Categories</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.materials_count})
+                {c.name} ({c.material_count ?? c.materials_count ?? 0})
               </option>
             ))}
           </select>
         </div>
+        {subcategories.length > 0 && (
+          <div className="w-full sm:w-64">
+            <select
+              value={selectedSubcat}
+              onChange={(e) => {
+                setSelectedSubcat(e.target.value);
+                setPage(1);
+              }}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+            >
+              <option value="">All Subcategories</option>
+              {subcategories.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.material_count})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Materials Table */}
@@ -175,15 +222,28 @@ export default function CataloguePage() {
               <tbody className="divide-y divide-slate-200">
                 {materials.map((m: any) => (
                   <tr key={m.id} className="hover:bg-amber-50/50 transition">
-                    <td className="px-6 py-4 font-mono text-xs text-slate-500">{m.id}</td>
-                    <td className="px-6 py-4 font-semibold text-slate-900">{m.name}</td>
+                    <td className="px-6 py-4 font-mono text-xs text-slate-500">{m.material_code || m.id}</td>
+                    <td className="px-6 py-4 font-semibold text-slate-900">
+                      <a href={`/catalogue/${m.id}`} className="hover:text-amber-700 hover:underline">
+                        {m.name}
+                      </a>
+                      {m.grade_variant && (
+                        <span className="ml-2 text-[11px] font-mono text-slate-500">({m.grade_variant})</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-slate-700 font-medium max-w-md truncate">{m.subcategory_name || m.spec || "Commercial Grade"}</td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-1 bg-slate-100 rounded text-xs text-slate-700 font-medium">
                         {m.unit}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 text-right space-x-3 whitespace-nowrap">
+                      <a
+                        href={`/catalogue/${m.id}`}
+                        className="text-xs font-semibold text-slate-700 hover:text-black underline"
+                      >
+                        Vendors →
+                      </a>
                       <button
                         onClick={() => addToCart(m)}
                         className="text-xs font-semibold text-amber-600 hover:text-amber-800"

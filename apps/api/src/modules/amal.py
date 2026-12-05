@@ -15,8 +15,8 @@ from packages.db.models import (
     Requirement, RequirementLineItem, AmalSyncLog, Project, Organization, User,
     IntegrationCredential
 )
-from apps.api.src.core.security import log_audit_event
-from apps.api.src.modules.procurement import generate_requirement_code
+from apps.api.src.core.security import get_optional_current_user, log_audit_event
+from apps.api.src.modules.procurement import _is_unique_violation, generate_requirement_code
 from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(prefix="/amal", tags=["Amal ERP Integration (Boundary & Mock Adapter)"])
@@ -254,13 +254,17 @@ async def ingest_amal_indent(
             delivery_date=payload.delivery_date,
             created_by=user_id
         )
-        db.add(new_req)
         try:
-            db.flush()
+            with db.begin_nested():
+                db.add(new_req)
+                db.flush()
             break
-        except IntegrityError:
-            db.rollback()
+        except IntegrityError as exc:
+            if not _is_unique_violation(exc, ("requirement_code", "ix_requirements_requirement_code")):
+                db.rollback()
+                raise
             if attempt == max_attempts - 1:
+                db.rollback()
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="Failed to allocate unique requirement code after retries"
@@ -318,9 +322,31 @@ async def ingest_amal_indent(
     }
 
 @router.get("/status/{external_indent_id}")
-def get_amal_indent_status(external_indent_id: str, db: Session = Depends(get_db)):
-    """Allow Amal to poll procurement status of an external indent"""
-    sync = db.query(AmalSyncLog).filter(AmalSyncLog.external_indent_id == external_indent_id).first()
+def get_amal_indent_status(
+    external_indent_id: str,
+    x_amal_key_id: Optional[str] = Header(None),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Amal (key-authenticated) or the owning builder org to poll external indent status."""
+    authorized_org_id = None
+    if x_amal_key_id:
+        creds = resolve_integration_secret(x_amal_key_id, db)
+        if not creds:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Amal integration key ID")
+        _, authorized_org_id = creds
+    elif current_user and current_user.role in {"buyer", "builder", "approver", "admin", "platform_admin"}:
+        authorized_org_id = current_user.org_id
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to query external indent status",
+        )
+
+    query = db.query(AmalSyncLog).filter(AmalSyncLog.external_indent_id == external_indent_id)
+    if not (current_user and current_user.role == "platform_admin" and not x_amal_key_id):
+        query = query.filter(AmalSyncLog.org_id == authorized_org_id)
+    sync = query.first()
     if not sync:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="External indent not found")
 

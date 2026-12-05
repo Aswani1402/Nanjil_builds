@@ -78,9 +78,9 @@ export async function handleGoogleCallback(request: NextRequest) {
 
     if (dbConfigured()) {
       user = await sqlOne<any>(
-        `select u.id, u.email, u.full_name, u.role, u.org_id, o.name as org_name, o.org_type
+        `select u.id, u.email, u.full_name, u.role, u.org_id, u.token_version, o.name as org_name, o.org_type
          from users u left join organizations o on o.id = u.org_id
-         where lower(u.email) = $1`,
+         where lower(u.email) = $1 and u.is_active = true`,
         [email]
       );
 
@@ -115,9 +115,10 @@ export async function handleGoogleCallback(request: NextRequest) {
       }
     } else {
       const fullName = String(profile.name || email.split("@")[0]);
-      const isAdmin = email === "admin@nanjilbuilds.in";
-      const userRole = isAdmin ? "admin" : role === "vendor" ? "vendor_admin" : "buyer";
-      const orgType = isAdmin ? "admin" : role;
+      // Never elevate to platform admin from an external identity provider assertion.
+      // Admin accounts must be provisioned and authenticated through the admin flow.
+      const userRole = role === "vendor" ? "vendor_admin" : "buyer";
+      const orgType = role;
 
       user = {
         id: "usr_g_" + Math.random().toString(36).substring(2, 9),
@@ -130,7 +131,7 @@ export async function handleGoogleCallback(request: NextRequest) {
       };
     }
 
-    const token = signToken({ sub: user.id, role: user.role, org_id: user.org_id, email: user.email });
+    const token = signToken({ sub: user.id, role: user.role, org_id: user.org_id, email: user.email, tv: Number(user.token_version || 0) });
     const payload = Buffer.from(
       JSON.stringify({
         access_token: token,

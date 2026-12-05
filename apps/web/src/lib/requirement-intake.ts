@@ -6,12 +6,20 @@
 export const ALLOWED_UNITS = [
   "Bags",
   "Tonnes",
+  "Kg",
   "Nos",
   "Sq.Ft",
   "Cu.Ft",
   "Cum",
   "Meters",
   "Litres",
+  "Hour",
+  "Day",
+  "Shift",
+  "Trip",
+  "Sample",
+  "Job",
+  "Contract",
   "Unit",
 ] as const;
 
@@ -28,13 +36,20 @@ export function normalizeUnit(raw: string | undefined | null): string {
   if (!s) return "Unit";
   if (["bag", "bags", "sack", "sacks"].includes(s)) return "Bags";
   if (["t", "mt", "ton", "tons", "tonne", "tonnes", "metric ton"].includes(s)) return "Tonnes";
+  if (["kg", "kgs", "kilogram", "kilograms"].includes(s)) return "Kg";
   if (["no", "nos", "pc", "pcs", "piece", "pieces", "each", "ea"].includes(s)) return "Nos";
   if (["sqft", "sq.ft", "sq ft", "sft"].includes(s)) return "Sq.Ft";
   if (["cuft", "cu.ft", "cu ft", "cft"].includes(s)) return "Cu.Ft";
   if (["cum", "cu.m", "m3", "cbm", "cubic metre", "cubic meter"].includes(s)) return "Cum";
   if (["m", "mtr", "mtrs", "meter", "meters", "metre", "metres", "rmt"].includes(s)) return "Meters";
   if (["l", "ltr", "ltrs", "litre", "litres", "liter", "liters"].includes(s)) return "Litres";
-  if (["kg", "kgs", "kilogram", "kilograms"].includes(s)) return "Tonnes"; // fallback note if needed
+  if (["hr", "hrs", "hour", "hours"].includes(s)) return "Hour";
+  if (["day", "days"].includes(s)) return "Day";
+  if (["shift", "shifts"].includes(s)) return "Shift";
+  if (["trip", "trips", "load", "loads"].includes(s)) return "Trip";
+  if (["sample", "samples", "test", "tests"].includes(s)) return "Sample";
+  if (["job", "jobs", "work"].includes(s)) return "Job";
+  if (["contract", "contracts", "lumpsum", "lump sum"].includes(s)) return "Contract";
   const direct = ALLOWED_UNITS.find((u) => u.toLowerCase() === s);
   return direct || "Unit";
 }

@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from packages.db.models.base import Base
 
@@ -23,6 +23,8 @@ if raw_db_url:
     else:
         DATABASE_URL = raw_db_url
 else:
+    if os.getenv("ENVIRONMENT", "development").strip().lower() in {"production", "staging"}:
+        raise RuntimeError("DATABASE_URL is required in production and staging; refusing local database fallback")
     DATABASE_URL = f"sqlite:///{os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'nanjilbuilds.db'))}"
 
 raw_direct_url = os.getenv("DIRECT_URL") or os.getenv("DATABASE_URL_UNPOOLED")
@@ -42,22 +44,28 @@ is_sqlite = DATABASE_URL.startswith("sqlite")
 if is_sqlite:
     engine = create_engine(
         DATABASE_URL,
-        connect_args={"check_same_thread": False},
+        connect_args={"check_same_thread": False, "timeout": 15},
         echo=False
     )
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_busy_timeout(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA busy_timeout = 15000")
+        finally:
+            cursor.close()
 else:
     # Conservative pooling for Neon: pre-ping, moderate pool size, recycle connections
     import socket
     connect_args = {}
+    host = DATABASE_URL.split("@")[-1].split("/")[0].split(":")[0]
     try:
-        host = DATABASE_URL.split("@")[-1].split("/")[0].split(":")[0]
         addr_info = socket.getaddrinfo(host, 5432, socket.AF_INET, socket.SOCK_STREAM)
-        if addr_info:
-            connect_args["hostaddr"] = addr_info[0][4][0]
-        else:
-            connect_args["hostaddr"] = "3.147.219.177"
-    except Exception:
-        connect_args["hostaddr"] = "3.147.219.177"
+    except OSError:
+        addr_info = []
+    if addr_info:
+        connect_args["hostaddr"] = addr_info[0][4][0]
 
     engine = create_engine(
         DATABASE_URL,

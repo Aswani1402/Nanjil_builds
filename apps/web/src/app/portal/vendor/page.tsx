@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
+import VendorCatalogManager from "@/components/vendor/VendorCatalogManager";
+import VendorServiceListings from "@/components/vendor/VendorServiceListings";
+import PurchaseOrderDetailModal from "@/components/procurement/PurchaseOrderDetailModal";
 
 interface RFQItem {
   id: string;
@@ -12,6 +15,9 @@ interface RFQItem {
   requirement_code?: string;
   project_name?: string;
   status: string;
+  eligibility_mode?: string;
+  eligibility_location?: string | null;
+  access_type?: string;
   line_items_count: number;
   delivery_address: string;
   created_at: string;
@@ -36,7 +42,7 @@ interface QuoteLineInput {
 }
 
 export default function VendorPortalPage() {
-  const [activeTab, setActiveTab] = useState<"rfqs" | "store" | "quotes">("rfqs");
+  const [activeTab, setActiveTab] = useState<"rfqs" | "products" | "services" | "store" | "quotes" | "orders" | "whatsapp">("rfqs");
   const [token, setToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<any>(null);
   const [authRequired, setAuthRequired] = useState<boolean>(false);
@@ -46,6 +52,8 @@ export default function VendorPortalPage() {
   // RFQ listing & active selection
   const [rfqList, setRfqList] = useState<RFQItem[]>([]);
   const [myQuotes, setMyQuotes] = useState<any[]>([]);
+  const [myOrders, setMyOrders] = useState<any[]>([]);
+  const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
   const [selectedRfq, setSelectedRfq] = useState<any>(null);
   const [quoteItems, setQuoteItems] = useState<QuoteLineInput[]>([]);
   const [deliveryINR, setDeliveryINR] = useState<number>(1500);
@@ -70,6 +78,17 @@ export default function VendorPortalPage() {
   });
   const [isSavingStore, setIsSavingStore] = useState<boolean>(false);
   const [storeSaveMessage, setStoreSaveMessage] = useState<string | null>(null);
+
+  // WhatsApp notification consent & OTP lifecycle
+  const [waProvider, setWaProvider] = useState<any>(null);
+  const [waConsent, setWaConsent] = useState<any>(null);
+  const [waPhone, setWaPhone] = useState<string>("");
+  const [waOtpSent, setWaOtpSent] = useState<any>(null);
+  const [waCode, setWaCode] = useState<string>("");
+  const [waVerified, setWaVerified] = useState<boolean>(false);
+  const [waBusy, setWaBusy] = useState<boolean>(false);
+  const [waMessage, setWaMessage] = useState<string | null>(null);
+  const [waError, setWaError] = useState<string | null>(null);
 
   // Authentication & Initial Loading (no hardcoded demo credentials)
   useEffect(() => {
@@ -105,6 +124,8 @@ export default function VendorPortalPage() {
           loadVendorProfile(storedToken),
           loadRfqs(storedToken),
           loadMyQuotes(storedToken),
+          loadMyOrders(storedToken),
+          loadWhatsAppState(storedToken),
         ]);
       } catch (err) {
         console.error("Initialization error:", err);
@@ -125,6 +146,123 @@ export default function VendorPortalPage() {
       if (Array.isArray(res)) setMyQuotes(res);
     } catch (e) {
       console.error("Failed to load submitted quotes:", e);
+    }
+  };
+
+  const loadMyOrders = async (authToken?: string | null) => {
+    const t = authToken || token;
+    if (!t) return;
+    try {
+      const res: any = await fetchApi("/procurement/purchase-orders", {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      if (Array.isArray(res)) setMyOrders(res);
+    } catch (e) {
+      console.error("Failed to load purchase orders:", e);
+    }
+  };
+
+  // WhatsApp notification consent & OTP lifecycle
+  const loadWhatsAppState = async (authToken?: string | null) => {
+    const t = authToken || token;
+    if (!t) return;
+    const authHeaders = { Authorization: `Bearer ${t}` };
+    try {
+      const [prov, consent] = await Promise.all([
+        fetchApi<any>("/notifications/whatsapp/provider-status", { headers: authHeaders }),
+        fetchApi<any>("/notifications/whatsapp/consent", { headers: authHeaders }),
+      ]);
+      setWaProvider(prov);
+      setWaConsent(consent);
+      if (consent && consent.phone) setWaPhone(consent.phone);
+      setWaVerified(Boolean(consent && consent.granted));
+    } catch (e) {
+      console.warn("Could not load WhatsApp state:", e);
+    }
+  };
+
+  const sendWaOtp = async () => {
+    setWaBusy(true);
+    setWaError(null);
+    setWaMessage(null);
+    try {
+      const res: any = await fetchApi("/notifications/whatsapp/otp/send", {
+        method: "POST",
+        body: JSON.stringify({ phone: waPhone }),
+      });
+      setWaOtpSent(res);
+      setWaMessage(
+        res.debug_code
+          ? `Verification code sent (mock provider): ${res.debug_code}`
+          : "Verification code sent to your WhatsApp number."
+      );
+    } catch (e: any) {
+      setWaError(e?.message || "Failed to send verification code.");
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const verifyWaOtp = async () => {
+    setWaBusy(true);
+    setWaError(null);
+    try {
+      const res: any = await fetchApi("/notifications/whatsapp/otp/verify", {
+        method: "POST",
+        body: JSON.stringify({ phone: waPhone, code: waCode }),
+      });
+      setWaVerified(Boolean(res && res.verified));
+      setWaMessage("Phone number verified.");
+      setWaCode("");
+      setWaOtpSent(null);
+    } catch (e: any) {
+      setWaVerified(false);
+      setWaError(e?.message || "Verification failed.");
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const grantWaConsent = async () => {
+    setWaBusy(true);
+    setWaError(null);
+    setWaMessage(null);
+    try {
+      const t = token;
+      const res: any = await fetchApi("/notifications/whatsapp/consent", {
+        method: "POST",
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+        body: JSON.stringify({ phone: waPhone, vendor_id: vendorId || undefined }),
+      });
+      setWaConsent(res.consent || res);
+      setWaVerified(true);
+      setWaMessage("WhatsApp notifications enabled.");
+      await loadWhatsAppState(t);
+    } catch (e: any) {
+      setWaError(e?.message || "Could not enable WhatsApp notifications.");
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const revokeWaConsent = async () => {
+    setWaBusy(true);
+    setWaError(null);
+    setWaMessage(null);
+    try {
+      const t = token;
+      await fetchApi("/notifications/whatsapp/consent/revoke", {
+        method: "POST",
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+        body: JSON.stringify({ phone: waPhone, vendor_id: vendorId || undefined }),
+      });
+      setWaVerified(false);
+      setWaMessage("WhatsApp notifications disabled.");
+      await loadWhatsAppState(t);
+    } catch (e: any) {
+      setWaError(e?.message || "Could not disable WhatsApp notifications.");
+    } finally {
+      setWaBusy(false);
     }
   };
 
@@ -297,7 +435,7 @@ export default function VendorPortalPage() {
 
   if (authRequired) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+      <div className="portal-shell min-h-[70vh] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-5">
           <div className="w-14 h-14 bg-[#00E5FF] text-black border-2 border-black flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#000]">
             🚛
@@ -330,7 +468,7 @@ export default function VendorPortalPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#00E5FF] selection:text-black">
+    <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#FDE7D2] selection:text-[#292522]">
       {/* Top Header Banner */}
       <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
@@ -377,6 +515,28 @@ export default function VendorPortalPage() {
         </button>
 
         <button
+          onClick={() => setActiveTab("products")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "products"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          📦 My Product Listings
+        </button>
+
+        <button
+          onClick={() => setActiveTab("services")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "services"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          🛠️ My Service Listings
+        </button>
+
+        <button
           onClick={() => setActiveTab("store")}
           className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
             activeTab === "store"
@@ -396,6 +556,28 @@ export default function VendorPortalPage() {
           }`}
         >
           📄 My Submitted Quotes ({myQuotes.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab("orders")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "orders"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          🚚 Purchase Orders ({myOrders.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab("whatsapp")}
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+            activeTab === "whatsapp"
+              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-black hover:bg-slate-100"
+          }`}
+        >
+          💬 WhatsApp Notifications
         </button>
 
         <Link
@@ -452,9 +634,20 @@ export default function VendorPortalPage() {
                               {rfq.title || "Material Procurement"}
                             </div>
                           </div>
-                          <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-emerald-300 border border-black text-black">
-                            {rfq.status}
-                          </span>
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-emerald-300 border border-black text-black">
+                              {rfq.status}
+                            </span>
+                            {rfq.eligibility_mode === "all_eligible" ? (
+                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-[#00E5FF] border border-black text-black">
+                                {rfq.eligibility_location ? `ELIGIBLE (${rfq.eligibility_location})` : "ALL ELIGIBLE"}
+                              </span>
+                            ) : (
+                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-white border border-black text-black">
+                                INVITED
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="text-[11px] font-bold text-slate-600 mt-2 space-y-0.5">
@@ -722,6 +915,16 @@ export default function VendorPortalPage() {
         </div>
       )}
 
+      {/* TAB 1B: VENDOR PRODUCT LISTINGS */}
+      {activeTab === "products" && token && (
+        <VendorCatalogManager token={token} />
+      )}
+
+      {/* TAB 1C: VENDOR SERVICE LISTINGS */}
+      {activeTab === "services" && token && (
+        <VendorServiceListings token={token} />
+      )}
+
       {/* TAB 2: STORE LISTING & PROFILE MANAGEMENT */}
       {activeTab === "store" && (
         <div className="max-w-3xl mx-auto">
@@ -926,6 +1129,152 @@ export default function VendorPortalPage() {
             </div>
           )}
         </div>
+      )}
+      {/* TAB 5: VENDOR PURCHASE ORDERS & DELIVERY SCHEDULING */}
+      {activeTab === "orders" && (
+        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-4">
+          <div className="border-b-2 border-black pb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-black uppercase text-black">Awarded Purchase Orders</h2>
+              <p className="text-xs font-bold text-slate-600 mt-1">
+                Acknowledge orders, schedule dispatch dates, and track invoices &amp; payments.
+              </p>
+            </div>
+            <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+              {myOrders.length} Orders
+            </span>
+          </div>
+          {myOrders.length === 0 ? (
+            <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+              No Purchase Orders issued to your store yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {myOrders.map((po) => (
+                <div key={po.id} className="p-4 border-2 border-black bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">{po.po_number}</span>
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-black bg-[#FDE7D2]">{po.status}</span>
+                      {po.expected_delivery_date && (
+                        <span className="text-[10px] font-bold uppercase text-slate-700">
+                          ETA: {String(po.expected_delivery_date).split("T")[0]}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm font-black uppercase">{po.project_name || "Construction Order"}</div>
+                    <div className="text-xs font-bold text-slate-600">📍 {po.delivery_address} • Value: {po.total_inr}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPoId(po.id)}
+                    className="px-4 py-2 bg-[#B94E24] text-white text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000]"
+                  >
+                    Acknowledge / Invoices &rarr;
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 6: WHATSAPP NOTIFICATIONS & CONSENT */}
+      {activeTab === "whatsapp" && (
+        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-5">
+          <div className="border-b-2 border-black pb-3">
+            <h2 className="text-xl font-black uppercase text-black">WhatsApp Notifications</h2>
+            <p className="text-xs font-bold text-slate-600 mt-1">
+              Verify your number and control consent for instant RFQ &amp; purchase-order alerts.
+            </p>
+          </div>
+
+          <div className="p-3 bg-slate-50 border-2 border-black text-xs font-bold text-slate-700">
+            Provider: <span className="font-black uppercase">{waProvider?.provider || "—"}</span>
+            {waProvider?.mock ? " (mock delivery)" : ""} • Consent version:{" "}
+            {waProvider?.consent_text_version || "—"}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="block text-xs font-black uppercase">Registered WhatsApp Number</label>
+              <input
+                type="tel"
+                value={waPhone}
+                onChange={(e) => setWaPhone(e.target.value)}
+                placeholder="+91 98421 00000"
+                className="w-full bg-white border-2 border-black p-2.5 font-bold text-sm text-black focus:outline-none focus:border-[#00E5FF]"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={sendWaOtp}
+                  disabled={waBusy || !waPhone}
+                  className="px-4 py-2 bg-[#00E5FF] text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                >
+                  {waBusy ? "Working..." : "Send Code"}
+                </button>
+                <input
+                  type="text"
+                  value={waCode}
+                  onChange={(e) => setWaCode(e.target.value)}
+                  placeholder="6-digit code"
+                  className="w-32 bg-white border-2 border-black p-2 font-mono font-bold text-sm text-black"
+                />
+                <button
+                  type="button"
+                  onClick={verifyWaOtp}
+                  disabled={waBusy || !waCode}
+                  className="px-4 py-2 bg-white text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                >
+                  Verify
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-black uppercase">Consent Status</label>
+              <div className="p-3 border-2 border-black bg-slate-50 text-xs font-bold uppercase">
+                {waVerified ? "✅ Granted & phone verified" : "⏳ Not granted / not verified"}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={grantWaConsent}
+                  disabled={waBusy}
+                  className="px-4 py-2 bg-[#00E676] text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                >
+                  Enable Notifications
+                </button>
+                <button
+                  type="button"
+                  onClick={revokeWaConsent}
+                  disabled={waBusy}
+                  className="px-4 py-2 bg-white text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                >
+                  Disable
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {waMessage && (
+            <div className="p-3 bg-[#FDE7D2] border-2 border-black text-xs font-bold text-black">{waMessage}</div>
+          )}
+          {waError && (
+            <div className="p-3 bg-rose-50 border-2 border-black text-xs font-bold text-rose-700">{waError}</div>
+          )}
+        </div>
+      )}
+
+      {selectedPoId && token && (
+        <PurchaseOrderDetailModal
+          poId={selectedPoId}
+          token={token}
+          roleMode="vendor"
+          onClose={() => setSelectedPoId(null)}
+          onUpdated={() => loadMyOrders(token)}
+        />
       )}
     </div>
   );

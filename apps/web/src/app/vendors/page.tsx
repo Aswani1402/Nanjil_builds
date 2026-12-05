@@ -47,6 +47,9 @@ export default function VendorsDirectoryPage() {
   const [total, setTotal] = useState<number>(0);
   const [search, setSearch] = useState<string>("");
   const [town, setTown] = useState<string>("");
+  const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
+  const [materialFilter, setMaterialFilter] = useState<string>("");
+  const [serviceFilter, setServiceFilter] = useState<string>("");
   const [claimVendorId, setClaimVendorId] = useState<string | null>(null);
   const [claimName, setClaimName] = useState<string>("");
   const [claimPhone, setClaimPhone] = useState<string>("");
@@ -54,6 +57,14 @@ export default function VendorsDirectoryPage() {
   const [claimSuccess, setClaimSuccess] = useState<boolean>(false);
 
   useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("material_id")) setMaterialFilter(sp.get("material_id") || "");
+      if (sp.get("service_id")) setServiceFilter(sp.get("service_id") || "");
+      if (sp.get("verified_only") === "true") setVerifiedOnly(true);
+    } catch {
+      // ignore
+    }
     const applyStoredLocation = () => {
       try {
         const stored = localStorage.getItem("nb_location");
@@ -76,6 +87,9 @@ export default function VendorsDirectoryPage() {
     const params = new URLSearchParams({ limit: "50" });
     if (search) params.append("q", search);
     if (town) params.append("town", town);
+    if (verifiedOnly) params.append("verified_only", "true");
+    if (materialFilter) params.append("material_id", materialFilter);
+    if (serviceFilter) params.append("service_id", serviceFilter);
 
     fetchApi<{ items: Vendor[]; total: number }>(`/vendors?${params.toString()}`)
       .then((res) => {
@@ -83,7 +97,7 @@ export default function VendorsDirectoryPage() {
         setTotal(res.total);
       })
       .catch((err) => console.error("Error loading vendors:", err));
-  }, [search, town]);
+  }, [search, town, verifiedOnly, materialFilter, serviceFilter]);
 
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,23 +142,23 @@ export default function VendorsDirectoryPage() {
       <div>
         <h1 className="text-3xl font-extrabold text-slate-900">Kanyakumari Vendor Directory</h1>
         <p className="text-sm text-slate-500 mt-1">
-          272 local building material suppliers, ready-mix yards, quarry operators, and fabricators.
+          {total > 0 ? `${total} listed local` : "Local"} building material suppliers, ready-mix yards, quarry operators, and fabricators.
         </p>
       </div>
 
       {/* Search & Town Filters */}
-      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row gap-4 items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <input
           type="text"
           placeholder="Search by vendor name, materials (e.g. Hollow bricks, M-sand)..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          className="flex-1 w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
         />
         <select
           value={town}
           onChange={(e) => setTown(e.target.value)}
-          className="w-full sm:w-56 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          className="w-full sm:w-52 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
         >
           <option value="">All Localities</option>
           {towns.map((t) => (
@@ -153,6 +167,15 @@ export default function VendorsDirectoryPage() {
             </option>
           ))}
         </select>
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => setVerifiedOnly(e.target.checked)}
+            className="rounded text-amber-600 focus:ring-amber-500"
+          />
+          Verified Only
+        </label>
       </div>
 
       {/* Vendors Grid */}
@@ -163,8 +186,10 @@ export default function VendorsDirectoryPage() {
             className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-amber-400 transition flex flex-col justify-between space-y-4"
           >
             <div className="space-y-2">
-              <div className="flex justify-between items-start">
-                <h3 className="font-bold text-slate-900 text-base">{v.name}</h3>
+              <div className="flex justify-between items-start gap-2">
+                <a href={`/vendors/${v.id}`} className="font-bold text-slate-900 text-base hover:text-amber-700 hover:underline">
+                  {v.name}
+                </a>
                 {v.is_verified ? (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
                     VERIFIED
@@ -198,12 +223,12 @@ export default function VendorsDirectoryPage() {
               >
                 Claim This Profile →
               </button>
-              <button
-                onClick={() => alert(`RFQ dispatch dialog for ${v.name}`)}
+              <a
+                href={`/post-requirement?vendor_id=${encodeURIComponent(v.id)}&vendor_name=${encodeURIComponent(v.name)}`}
                 className="px-3 py-1 bg-amber-50 text-amber-800 font-semibold text-xs rounded hover:bg-amber-100"
               >
                 Send Direct RFQ
-              </button>
+              </a>
             </div>
           </div>
         ))}

@@ -13,14 +13,24 @@ import {
 export interface RequirementLineInput {
   id?: string;
   material_id: string | null;
+  service_id?: string | null;
+  service_category_id?: string | null;
+  requirement_kind?: "material" | "service" | "equipment" | "labour";
   material_name: string;
   subcategory_name: string;
   quantity: number;
   unit: string;
+  duration_text?: string;
+  capacity_or_workers?: string;
   spec_notes: string;
   search_query: string;
   search_results: any[];
   is_searching: boolean;
+}
+
+interface SelectedVendorPrefill {
+  id: string;
+  name: string;
 }
 
 interface ProjectOption {
@@ -39,6 +49,8 @@ interface RequirementFormViewProps {
   initialDeliveryAddress?: string;
   initialTitle?: string;
   initialItems?: RequirementLineInput[];
+  initialEligibilityMode?: "invite_only" | "all_eligible";
+  initialVendorIds?: SelectedVendorPrefill[];
   onClose?: () => void;
   onSubmitted?: (res: any) => void;
   onProjectCreated?: (proj: any) => void;
@@ -46,10 +58,15 @@ interface RequirementFormViewProps {
 
 const DEFAULT_ROW: RequirementLineInput = {
   material_id: null,
+  service_id: null,
+  service_category_id: null,
+  requirement_kind: "material",
   material_name: "",
   subcategory_name: "General",
   quantity: 100,
   unit: "Bags",
+  duration_text: "",
+  capacity_or_workers: "",
   spec_notes: "",
   search_query: "",
   search_results: [],
@@ -65,11 +82,14 @@ export default function RequirementFormView({
   initialDeliveryAddress = "",
   initialTitle = "",
   initialItems,
+  initialEligibilityMode = "invite_only",
+  initialVendorIds = [],
   onClose,
   onSubmitted,
   onProjectCreated,
 }: RequirementFormViewProps) {
   const isView = mode === "view";
+  const [selectedVendors, setSelectedVendors] = useState<SelectedVendorPrefill[]>(initialVendorIds);
 
   // Form states (populated from requirementData when mode === 'view')
   const [reqProjectId, setReqProjectId] = useState<string>(
@@ -86,15 +106,44 @@ export default function RequirementFormView({
       ? String(requirementData.delivery_date).split("T")[0]
       : ""
   );
+  const [reqInstructions, setReqInstructions] = useState<string>(
+    isView ? requirementData?.instructions || "" : ""
+  );
+  const [eligibilityMode, setEligibilityMode] = useState<"invite_only" | "all_eligible">(
+    isView
+      ? requirementData?.eligibility_mode === "all_eligible"
+        ? "all_eligible"
+        : "invite_only"
+      : initialEligibilityMode
+  );
+  const [eligibilityLocation, setEligibilityLocation] = useState<string>(
+    isView ? requirementData?.eligibility_location || "" : ""
+  );
+  const [serviceCategories, setServiceCategories] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!isView) {
+      fetchApi<any[]>("/services/categories")
+        .then((cats) => {
+          if (Array.isArray(cats)) setServiceCategories(cats);
+        })
+        .catch(() => undefined);
+    }
+  }, [isView]);
   const [reqItems, setReqItems] = useState<RequirementLineInput[]>(() => {
     if (isView && Array.isArray(requirementData?.items) && requirementData.items.length > 0) {
       return requirementData.items.map((it: any) => ({
         id: it.id,
         material_id: it.material_id || null,
+        service_id: it.service_id || null,
+        service_category_id: it.service_category_id || null,
+        requirement_kind: it.requirement_kind || "material",
         material_name: it.material_name || "",
         subcategory_name: it.subcategory_name || "General",
         quantity: Number(it.quantity) || 1,
         unit: it.unit || "Unit",
+        duration_text: it.duration_text || "",
+        capacity_or_workers: it.capacity_or_workers || "",
         spec_notes: it.spec_notes || "",
         search_query: it.material_name || "",
         search_results: [],
@@ -118,6 +167,12 @@ export default function RequirementFormView({
       setReqItems(initialItems);
     }
   }, [isView, initialItems]);
+
+  useEffect(() => {
+    if (!isView && initialEligibilityMode) {
+      setEligibilityMode(initialEligibilityMode);
+    }
+  }, [isView, initialEligibilityMode]);
 
   useEffect(() => {
     if (!isView && initialTitle) setReqTitle(initialTitle);
@@ -225,12 +280,14 @@ export default function RequirementFormView({
   const handleMaterialSearch = async (index: number, query: string) => {
     if (isView) return;
     const updated = [...reqItems];
+    const kind = updated[index].requirement_kind || "material";
     updated[index].search_query = query;
     updated[index].material_name = query;
-    updated[index].material_id = null;
+    if (kind === "material") updated[index].material_id = null;
+    else updated[index].service_id = null;
     setReqItems(updated);
 
-    if (query.trim().length < 2) {
+    if (query.trim().length < 2 && kind === "material") {
       updated[index].search_results = [];
       setReqItems([...updated]);
       return;
@@ -238,8 +295,17 @@ export default function RequirementFormView({
 
     updated[index].is_searching = true;
     try {
-      const res: any = await fetchApi(`/catalogue/materials?q=${encodeURIComponent(query)}&limit=8`);
-      updated[index].search_results = res.items || [];
+      if (kind === "material") {
+        const res: any = await fetchApi(`/catalogue/materials?q=${encodeURIComponent(query)}&limit=8`);
+        updated[index].search_results = res.items || [];
+      } else {
+        const qs = new URLSearchParams();
+        if (query.trim()) qs.set("q", query.trim());
+        if (updated[index].service_category_id) qs.set("category_id", updated[index].service_category_id!);
+        qs.set("limit", "12");
+        const res: any = await fetchApi(`/services?${qs.toString()}`);
+        updated[index].search_results = res.items || [];
+      }
     } catch {
       updated[index].search_results = [];
     } finally {
@@ -248,24 +314,43 @@ export default function RequirementFormView({
     }
   };
 
-  const handleSelectMaterial = (index: number, mat: any) => {
+  const handleSelectMaterial = (index: number, itemObj: any) => {
     const updated = [...reqItems];
-    updated[index].material_id = mat.id;
-    updated[index].material_name = mat.name;
-    updated[index].subcategory_name = mat.subcategory_name || "General";
-    updated[index].unit = mat.unit || updated[index].unit || "Unit";
-    updated[index].search_query = mat.name;
-    updated[index].search_results = [];
-    if (mat.spec && !updated[index].spec_notes) {
-      updated[index].spec_notes = mat.spec;
+    if ((updated[index].requirement_kind || "material") === "material") {
+      updated[index].material_id = itemObj.id;
+      updated[index].service_id = null;
+      updated[index].material_name = itemObj.name;
+      updated[index].subcategory_name = itemObj.subcategory_name || "General";
+      updated[index].unit = itemObj.unit || updated[index].unit || "Unit";
+      if (itemObj.spec && !updated[index].spec_notes) {
+        updated[index].spec_notes = itemObj.spec;
+      }
+    } else {
+      updated[index].service_id = itemObj.id;
+      updated[index].material_id = null;
+      updated[index].service_category_id = itemObj.category?.id || updated[index].service_category_id || null;
+      updated[index].material_name = itemObj.name;
+      updated[index].subcategory_name = itemObj.category?.name || "Services";
+      updated[index].unit = itemObj.pricing_unit || updated[index].unit || "Job";
+      if (itemObj.provider_type === "equipment_rental") updated[index].requirement_kind = "equipment";
+      if (itemObj.rfq_details_prompt && !updated[index].spec_notes) {
+        updated[index].spec_notes = itemObj.rfq_details_prompt;
+      }
     }
+    updated[index].search_query = itemObj.name;
+    updated[index].search_results = [];
     setReqItems(updated);
   };
 
-  const addRequirementRow = () => {
+  const addRequirementRow = (kind: "material" | "service" = "material") => {
     setReqItems([
       ...reqItems,
-      { ...DEFAULT_ROW, quantity: 50, unit: "Nos" },
+      {
+        ...DEFAULT_ROW,
+        requirement_kind: kind,
+        quantity: kind === "material" ? 50 : 1,
+        unit: kind === "material" ? "Nos" : "Day",
+      },
     ]);
   };
 
@@ -353,12 +438,20 @@ export default function RequirementFormView({
         title: reqTitle.trim(),
         delivery_address: reqDeliveryAddress.trim(),
         delivery_date: reqDeliveryDate || null,
+        instructions: reqInstructions.trim() || null,
+        eligibility_mode: eligibilityMode,
+        eligibility_location: eligibilityLocation.trim() || null,
         items: reqItems.map((it) => ({
           material_id: it.material_id || null,
+          service_id: it.service_id || null,
+          service_category_id: it.service_category_id || null,
+          requirement_kind: it.requirement_kind || (it.service_id ? "service" : "material"),
           material_name: it.material_name.trim(),
           subcategory_name: it.subcategory_name.trim() || "General",
           quantity: Number(it.quantity),
           unit: it.unit.trim(),
+          duration_text: it.duration_text?.trim() || null,
+          capacity_or_workers: it.capacity_or_workers?.trim() || null,
           spec_notes: it.spec_notes.trim() || null,
         })),
       };
@@ -368,6 +461,17 @@ export default function RequirementFormView({
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
+
+      if (res?.rfq_id && selectedVendors.length > 0) {
+        await fetchApi(`/procurement/rfqs/${encodeURIComponent(res.rfq_id)}/invite-links`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            vendor_ids: selectedVendors.map((v) => v.id),
+            auto_match: false,
+          }),
+        }).catch(() => undefined);
+      }
 
       onSubmitted?.(res);
     } catch (err: any) {
@@ -572,6 +676,26 @@ export default function RequirementFormView({
           </div>
         </div>
 
+        {!isView && selectedVendors.length > 0 && (
+          <div className="p-3 bg-amber-50 border-2 border-black flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-black uppercase text-black">
+              Pre-selected Supplier Invitations:{" "}
+              {selectedVendors.map((v) => (
+                <span key={v.id} className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-white border border-black">
+                  {v.name}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVendors((prev) => prev.filter((x) => x.id !== v.id))}
+                    className="text-rose-600 font-black ml-1"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Delivery Details (Exact Screenshot 2 3-col layout) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
@@ -624,10 +748,17 @@ export default function RequirementFormView({
                 </button>
                 <button
                   type="button"
-                  onClick={addRequirementRow}
+                  onClick={() => addRequirementRow("material")}
                   className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
                 >
                   + Add Material Row
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addRequirementRow("service")}
+                  className="px-3 py-1 bg-amber-200 text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                >
+                  + Add Service / Equipment Row
                 </button>
               </div>
             )}
@@ -711,19 +842,80 @@ export default function RequirementFormView({
                   )}
                 </div>
 
-                {/* Material Name / Search */}
+                {/* Line Item Type & Service Category */}
+                {!isView && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-2 border border-black">
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                        Requirement Kind
+                      </label>
+                      <select
+                        value={item.requirement_kind || "material"}
+                        onChange={(e) => {
+                          const updated = [...reqItems];
+                          const nextKind = e.target.value as any;
+                          updated[idx].requirement_kind = nextKind;
+                          if (nextKind === "material") {
+                            updated[idx].service_id = null;
+                          } else {
+                            updated[idx].material_id = null;
+                            if (updated[idx].unit === "Bags") updated[idx].unit = "Day";
+                          }
+                          setReqItems(updated);
+                        }}
+                        className="w-full bg-white border border-black p-1.5 font-bold text-xs text-black"
+                      >
+                        <option value="material">Construction Material</option>
+                        <option value="equipment">Machinery / Equipment Rental</option>
+                        <option value="labour">Labour / Trade Crew</option>
+                        <option value="service">Engineering / Site Service</option>
+                      </select>
+                    </div>
+                    {(item.requirement_kind || "material") !== "material" && (
+                      <div>
+                        <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                          Service Category
+                        </label>
+                        <select
+                          value={item.service_category_id || ""}
+                          onChange={(e) => {
+                            const updated = [...reqItems];
+                            updated[idx].service_category_id = e.target.value || null;
+                            setReqItems(updated);
+                          }}
+                          className="w-full bg-white border border-black p-1.5 font-bold text-xs text-black"
+                        >
+                          <option value="">All Service Categories</option>
+                          {serviceCategories.map((c: any) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Material or Service Name / Search */}
                 <div className="relative">
                   <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
                     {isView
-                      ? "Material Name *"
-                      : "Search 6,319 Catalogue Materials or Custom Name *"}
+                      ? "Material / Service Name *"
+                      : (item.requirement_kind || "material") === "material"
+                      ? "Search 6,319 Catalogue Materials or Custom Name *"
+                      : "Search Services / Equipment / Labour or Custom Name *"}
                   </label>
                   <input
                     type="text"
                     readOnly={isView}
                     value={isView ? item.material_name : item.search_query}
                     onChange={(e) => handleMaterialSearch(idx, e.target.value)}
-                    placeholder="Type 'cement', 'steel', 'brick', 'sand', 'paint'..."
+                    placeholder={
+                      (item.requirement_kind || "material") === "material"
+                        ? "Type 'cement', 'steel', 'brick', 'sand', 'paint'..."
+                        : "Type 'JCB', 'excavator', 'mason', 'scaffolding', 'electrical'..."
+                    }
                     className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
                   />
 
@@ -737,8 +929,8 @@ export default function RequirementFormView({
                         >
                           <div className="font-black uppercase text-black">{mat.name}</div>
                           <div className="text-[10px] text-black/70 font-bold uppercase">
-                            {mat.subcategory_name} &bull; Unit: {mat.unit || "Unit"} &bull;{" "}
-                            {mat.spec || "Standard Spec"}
+                            {mat.subcategory_name || mat.category?.name || "Catalogue"} &bull; Unit: {mat.unit || mat.pricing_unit || "Unit"} &bull;{" "}
+                            {mat.spec || mat.provider_type || "Standard Spec"}
                           </div>
                         </div>
                       ))}
@@ -793,6 +985,12 @@ export default function RequirementFormView({
                         <option value="Cum">Cum (Cubic Metre)</option>
                         <option value="Meters">Meters</option>
                         <option value="Litres">Litres</option>
+                        <option value="Hour">Hour</option>
+                        <option value="Day">Day</option>
+                        <option value="Shift">Shift</option>
+                        <option value="Trip">Trip</option>
+                        <option value="Job">Job</option>
+                        <option value="Contract">Contract</option>
                         <option value="Unit">Unit</option>
                       </select>
                     )}
@@ -816,6 +1014,48 @@ export default function RequirementFormView({
                     />
                   </div>
                 </div>
+
+                {/* Service / Equipment / Labour extra details */}
+                {((item.requirement_kind || "material") !== "material" || item.duration_text || item.capacity_or_workers) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                        Capacity / Equipment Model / Worker Count
+                      </label>
+                      <input
+                        type="text"
+                        readOnly={isView}
+                        value={item.capacity_or_workers || ""}
+                        onChange={(e) => {
+                          if (isView) return;
+                          const updated = [...reqItems];
+                          updated[idx].capacity_or_workers = e.target.value;
+                          setReqItems(updated);
+                        }}
+                        placeholder="e.g. 20 Ton Crane / 1.2 Cu.M / 8 Masons + 4 Helpers"
+                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                        Required Duration / Schedule
+                      </label>
+                      <input
+                        type="text"
+                        readOnly={isView}
+                        value={item.duration_text || ""}
+                        onChange={(e) => {
+                          if (isView) return;
+                          const updated = [...reqItems];
+                          updated[idx].duration_text = e.target.value;
+                          setReqItems(updated);
+                        }}
+                        placeholder="e.g. 5 Days / 8 Hours per shift"
+                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Technical Specs & Notes */}
                 <div>
@@ -844,6 +1084,46 @@ export default function RequirementFormView({
             ))}
           </div>
         </div>
+
+        {/* Distribution Mode & Builder Instructions */}
+        {!isView && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50/50 border-3 border-black">
+            <div>
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                RFQ Distribution Mode
+              </label>
+              <select
+                value={eligibilityMode}
+                onChange={(e) => setEligibilityMode(e.target.value as any)}
+                className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+              >
+                <option value="invite_only">Targeted Individual Vendor Selection (Invite Links)</option>
+                <option value="all_eligible">All Eligible Verified Vendors (Auto-Match &amp; Location Filter)</option>
+              </select>
+              {eligibilityMode === "all_eligible" && (
+                <input
+                  type="text"
+                  value={eligibilityLocation}
+                  onChange={(e) => setEligibilityLocation(e.target.value)}
+                  placeholder="Optional town filter (e.g. Nagercoil, Marthandam)"
+                  className="mt-2 w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                />
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                General Instructions for Suppliers / Contractors
+              </label>
+              <textarea
+                rows={2}
+                value={reqInstructions}
+                onChange={(e) => setReqInstructions(e.target.value)}
+                placeholder="Site access hours, unloading notes, operator fuel inclusion, GST invoice terms..."
+                className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Shareable Vendor Form Link Box (Mode === View) */}
         {isView && vendorFormPath && (

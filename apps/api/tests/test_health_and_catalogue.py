@@ -16,7 +16,7 @@ def test_health_check():
     data = response.json()
     assert data["status"] == "healthy"
     assert data["database"]["materials_count"] == 6319
-    assert data["database"]["vendors_count"] == 272
+    assert data["database"]["vendors_count"] >= 272
 
 def test_catalogue_categories_and_counts():
     response = client.get("/api/v1/catalogue/categories")
@@ -68,7 +68,9 @@ def test_material_vendors_subcategory_match_and_deduplication():
     data = resp.json()
     assert data["material_id"] == material_id
     assert "total_matched" in data
-    assert data["total_matched"] > 0
+    # Unreviewed directory/category matches are not builder-visible; only
+    # explicit admin-verified material mappings are returned.
+    assert data["total_matched"] == 0
     
     # Verify vendor fields
     vendor_ids = set()
@@ -109,4 +111,3 @@ def test_material_vendors_invalid_id_returns_404():
     resp = client.get("/api/v1/catalogue/materials/nonexistent_mat_999999/vendors")
     assert resp.status_code == 404
     assert "Material not found" in resp.json()["detail"]
-

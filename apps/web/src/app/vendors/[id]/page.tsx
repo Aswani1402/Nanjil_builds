@@ -16,6 +16,23 @@ export default function VendorDetailPage() {
   const [claimPhone, setClaimPhone] = useState<string>("");
   const [claimConsent, setClaimConsent] = useState<boolean>(true);
   const [claimedSuccess, setClaimedSuccess] = useState<boolean>(false);
+  const [authToken, setAuthToken] = useState<string>("");
+  const [canClaimAuth, setCanClaimAuth] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const tok = localStorage.getItem("nb_token") || "";
+      const usrStr = localStorage.getItem("nb_user");
+      const usr = usrStr ? JSON.parse(usrStr) : null;
+      setAuthToken(tok);
+      setCanClaimAuth(
+        Boolean(tok && usr && (usr.org_type === "vendor" || usr.role === "vendor" || usr.role === "vendor_admin" || usr.role === "admin"))
+      );
+    } catch {
+      setAuthToken("");
+      setCanClaimAuth(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchApi(`/vendors/${vendorId}`)
@@ -31,9 +48,14 @@ export default function VendorDetailPage() {
 
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!authToken || !canClaimAuth) {
+      alert("Please sign in with a supplier account first to claim this listing.");
+      return;
+    }
     try {
       await fetchApi(`/vendors/${vendorId}/claim`, {
         method: "POST",
+        headers: { Authorization: `Bearer ${authToken}` },
         body: JSON.stringify({
           contact_person: claimName,
           phone: claimPhone,
@@ -103,6 +125,40 @@ export default function VendorDetailPage() {
               ))}
             </div>
           </div>
+
+          {Array.isArray(vendor.material_mappings) && vendor.material_mappings.length > 0 && (
+            <div>
+              <span className="font-semibold text-slate-800">Mapped Materials ({vendor.material_mappings.length}):</span>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {vendor.material_mappings.slice(0, 12).map((m: any) => (
+                  <Link
+                    key={m.material_id}
+                    href={`/catalogue/${m.material_id}`}
+                    className="text-xs bg-slate-100 text-slate-800 px-2.5 py-1 rounded-md border border-slate-300 hover:bg-amber-100"
+                  >
+                    {m.material_name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {Array.isArray(vendor.service_mappings) && vendor.service_mappings.length > 0 && (
+            <div>
+              <span className="font-semibold text-slate-800">Mapped Services &amp; Rentals ({vendor.service_mappings.length}):</span>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {vendor.service_mappings.slice(0, 12).map((s: any) => (
+                  <Link
+                    key={s.service_id}
+                    href={`/services/${s.service_id}`}
+                    className="text-xs bg-cyan-50 text-cyan-900 px-2.5 py-1 rounded-md border border-cyan-200 hover:bg-cyan-100"
+                  >
+                    {s.service_name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="pt-6 border-t border-slate-100 flex justify-between items-center">
@@ -115,7 +171,7 @@ export default function VendorDetailPage() {
             </button>
           )}
           <Link
-            href="/portal/builder"
+            href={`/post-requirement?vendor_id=${encodeURIComponent(vendor.id)}&vendor_name=${encodeURIComponent(vendor.name)}`}
             className="px-6 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800 shadow"
           >
             Invite to Commercial RFQ
@@ -130,6 +186,28 @@ export default function VendorDetailPage() {
             {claimedSuccess ? (
               <div className="p-4 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg text-center">
                 Claim submitted! Admin review in progress.
+              </div>
+            ) : !canClaimAuth ? (
+              <div className="space-y-3 text-xs text-slate-700">
+                <p>
+                  For account security, only signed-in supplier accounts can submit an ownership claim for{" "}
+                  <strong>{vendor.name}</strong>.
+                </p>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setClaimOpen(false)}
+                    className="px-3 py-1.5 border border-slate-300 rounded text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <Link
+                    href={`/auth?role=vendor&next=${encodeURIComponent(`/vendors/${vendorId}`)}`}
+                    className="px-4 py-1.5 bg-amber-600 text-white rounded text-xs font-bold"
+                  >
+                    Sign In / Register as Supplier &rarr;
+                  </Link>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleClaim} className="space-y-3">

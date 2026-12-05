@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { dbConfigured, sql } from "@/lib/neon";
+import { canSendOtp, recordOtpSent } from "@/lib/otp-store";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!canSendOtp(phone)) {
+      return NextResponse.json(
+        { detail: "Too many verification code requests. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const apiKey = process.env.FAST2SMS_API_KEY;
     const demo = !apiKey;
-    const code = demo ? "123456" : String(crypto.randomInt(100000, 999999));
+    // Random code in every mode. There is no fixed bypass code.
+    const code = String(crypto.randomInt(100000, 999999));
 
     if (dbConfigured()) {
       await sql(
@@ -35,6 +44,8 @@ export async function POST(request: NextRequest) {
          on conflict (phone) do update set code = excluded.code, expires_at = excluded.expires_at, created_at = now()`,
         [phone, code]
       ).catch(() => undefined);
+    } else {
+      recordOtpSent(phone, code);
     }
 
     let sent = false;
@@ -63,6 +74,7 @@ export async function POST(request: NextRequest) {
       success: true,
       sent,
       demo,
+      // Mock delivery only: the code is returned for local testing, never sent externally.
       demo_code: demo ? code : undefined,
       message: demo
         ? "SMS provider is not configured. Use the demo OTP shown below."

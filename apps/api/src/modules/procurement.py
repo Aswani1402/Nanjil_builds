@@ -1,89 +1,268 @@
+import json
 import threading
 from typing import Optional, List
 from datetime import date, datetime, timezone
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import func, inspect, or_, text
 
 from packages.db.session import get_db
 from packages.db.models import (
     Requirement, RequirementLineItem, RFQ, RFQLineItem, RFQVendorInvitation,
-    Quote, QuoteLineItem, PurchaseOrder, PurchaseOrderItem,
-    Vendor, VendorCategoryMapping, VendorAlias, Project, User, Material, Subcategory, Category,
+    Quote, QuoteLineItem, PurchaseOrder, PurchaseOrderItem, PurchaseOrderApproval, PurchaseOrderRevision, DocumentCounter,
+    GoodsReceiptNote, GoodsReceiptItem, POInvoice, POPayment, Organization,
+    Vendor, VendorCategoryMapping, VendorMaterialMapping, VendorServiceMapping,
+    VendorProductListing, VendorAlias, Project, User, Material, Service, Subcategory, Category,
     ActiveRFQLineItemClaim
 )
-from apps.api.src.core.security import get_current_user, require_roles, log_audit_event
+from apps.api.src.core.webhooks import (
+    build_rfq_comparison_data,
+    emit_integration_event_best_effort,
+    schedule_comparison_window_if_configured,
+)
+from apps.api.src.core.security import (
+    create_vendor_invite_token,
+    get_current_user,
+    get_optional_current_user,
+    log_audit_event,
+    require_roles,
+    verify_vendor_invite_token,
+)
+from apps.api.src.core.units import normalize_unit
 from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(prefix="/procurement", tags=["Procurement & Commercial Workflow"])
 
-# Process-level lock to serialize concurrent line-item claiming
+# Process-level locks to serialize concurrent line-item claiming & quote/RFQ status transitions
 _rfq_line_item_lock = threading.Lock()
+_quote_submit_lock = threading.Lock()
+
+_OPEN_RFQ_STATUSES = {"open", "issued", "active", "submitted"}
+
+
+def _get_rfq_submission_rejection_reason(rfq: RFQ, req_obj: Optional[Requirement] = None) -> Optional[str]:
+    rfq_status = (rfq.status or "").strip().lower()
+    if rfq_status == "awarded":
+        return "This RFQ has already been awarded and is no longer accepting quotations."
+    if rfq_status == "closed":
+        return "This RFQ is closed and no longer accepting quotations."
+    if rfq_status == "cancelled":
+        return "This RFQ has been cancelled and cannot accept quotations."
+    if rfq_status == "expired":
+        return "This RFQ has expired and cannot accept quotations."
+    if rfq_status not in _OPEN_RFQ_STATUSES:
+        return f"This RFQ ({rfq_status or 'inactive'}) is not open for quotations."
+
+    if rfq.submission_deadline is not None:
+        deadline_date = rfq.submission_deadline
+        if isinstance(deadline_date, datetime):
+            deadline_date = deadline_date.date()
+        today_utc = datetime.now(timezone.utc).date()
+        if deadline_date < today_utc:
+            return f"This RFQ submission deadline ({deadline_date.isoformat()}) has passed."
+
+    if req_obj is not None:
+        req_status = (req_obj.status or "").strip().lower()
+        if req_status == "awarded":
+            return "The linked requirement has already been awarded and cannot accept new quotations."
+        if req_status == "closed":
+            return "The linked requirement is closed and cannot accept new quotations."
+        if req_status == "cancelled":
+            return "The linked requirement has been cancelled and cannot accept new quotations."
+        if req_status == "draft":
+            return "The linked requirement is still in draft and not open for quotations."
+        if req_status and req_status not in {"submitted", "rfq_created", "quoted"}:
+            return f"The linked requirement ({req_status}) is not eligible for quotations."
+
+    return None
+
+
+def _get_rfq_award_rejection_reason(rfq: RFQ, req_obj: Optional[Requirement] = None) -> Optional[str]:
+    """Validate that an RFQ and its linked requirement are eligible for awarding a quote."""
+    rfq_status = (rfq.status or "").strip().lower()
+    if rfq_status == "awarded":
+        return "This RFQ has already been awarded."
+    if rfq_status == "closed":
+        return "Cannot award a closed RFQ."
+    if rfq_status == "cancelled":
+        return "Cannot award a cancelled RFQ."
+    if rfq_status == "expired":
+        return "Cannot award an expired RFQ."
+    if rfq_status not in _OPEN_RFQ_STATUSES:
+        return f"This RFQ ({rfq_status or 'inactive'}) is not open for award."
+
+    if req_obj is not None:
+        req_status = (req_obj.status or "").strip().lower()
+        if req_status == "awarded":
+            return "The linked requirement has already been awarded."
+        if req_status == "closed":
+            return "Cannot award an RFQ whose requirement is closed."
+        if req_status == "cancelled":
+            return "Cannot award an RFQ whose requirement is cancelled."
+        if req_status == "draft":
+            return "Cannot award a draft requirement."
+
+    return None
+
+
+def _lock_rfq(db: Session, rfq_id: str) -> Optional[RFQ]:
+    q = db.query(RFQ).filter(RFQ.id == rfq_id)
+    if db.bind and db.bind.dialect.name == "postgresql":
+        q = q.with_for_update()
+    return q.first()
+
+
+def _lock_requirement(db: Session, requirement_id: str) -> Optional[Requirement]:
+    q = db.query(Requirement).filter(Requirement.id == requirement_id)
+    if db.bind and db.bind.dialect.name == "postgresql":
+        q = q.with_for_update()
+    return q.first()
+
+
+def _lock_quote(db: Session, quote_id: str) -> Optional[Quote]:
+    q = db.query(Quote).filter(Quote.id == quote_id)
+    if db.bind and db.bind.dialect.name == "postgresql":
+        q = q.with_for_update()
+    return q.first()
+
+
+def _lock_invitation(db: Session, rfq_id: str, vendor_id: str) -> Optional[RFQVendorInvitation]:
+    q = db.query(RFQVendorInvitation).filter(
+        RFQVendorInvitation.rfq_id == rfq_id,
+        RFQVendorInvitation.vendor_id == vendor_id,
+    )
+    if db.bind and db.bind.dialect.name == "postgresql":
+        q = q.with_for_update()
+    return q.first()
+
+
+def _is_unique_violation(exc: IntegrityError, tokens: tuple[str, ...]) -> bool:
+    orig = getattr(exc, "orig", exc)
+    pgcode = getattr(orig, "pgcode", None) or getattr(orig, "sqlstate", None)
+    msg = f"{orig} {exc}".lower()
+    is_unique = (
+        pgcode == "23505"
+        or "unique constraint" in msg
+        or "duplicate key value violates unique constraint" in msg
+        or "is not unique" in msg
+    )
+    return is_unique and any(tok.lower() in msg for tok in tokens)
+
+
+def _has_document_counters_table(db: Session) -> bool:
+    if not db.bind:
+        return False
+    try:
+        return bool(inspect(db.bind).has_table("document_counters"))
+    except Exception:
+        return False
+
+
+def _max_suffix_for_prefix(db: Session, column_attr, prefix: str) -> int:
+    rows = db.query(column_attr).filter(column_attr.like(f"{prefix}%")).all()
+    max_num = 0
+    plen = len(prefix)
+    for (val,) in rows:
+        if val and str(val).startswith(prefix):
+            suffix = str(val)[plen:]
+            if suffix.isascii() and suffix.isdigit():
+                n = int(suffix)
+                if n > max_num:
+                    max_num = n
+    return max_num
+
+
+def _allocate_sequential_number(db: Session, prefix: str, column_attr, width: int = 4) -> str:
+    """
+    Allocate the next formatted document reference (e.g. QTE-NGL-2026-0033, PO-NGL-2026-0012).
+    Uses atomic row-locked upsert on document_counters when available, floored by the current
+    maximum suffix in the target table so FastAPI and Next.js cannot collide.
+    """
+    floor_val = _max_suffix_for_prefix(db, column_attr, prefix)
+    if _has_document_counters_table(db):
+        dialect_name = db.bind.dialect.name if db.bind else ""
+        now_utc = datetime.now(timezone.utc)
+        max_fn = "GREATEST" if dialect_name == "postgresql" else "MAX"
+        stmt = text(
+            f"""
+            INSERT INTO document_counters (counter_key, last_value, created_at, updated_at)
+            VALUES (:key, :init_val, :ts, :ts)
+            ON CONFLICT (counter_key) DO UPDATE
+            SET last_value = {max_fn}(document_counters.last_value, :floor_val) + 1,
+                updated_at = :ts
+            RETURNING last_value
+            """
+        )
+        next_val = db.execute(
+            stmt,
+            {"key": prefix, "init_val": floor_val + 1, "floor_val": floor_val, "ts": now_utc},
+        ).scalar_one()
+        return f"{prefix}{int(next_val):0{width}d}"
+    return f"{prefix}{floor_val + 1:0{width}d}"
+
 
 def generate_requirement_code(db: Session, creation_date: Optional[date] = None) -> str:
     """
-    Generate permanent readable requirement reference, e.g. REQ-20261127-001
-    Strictly uses the requirement's creation date (UTC).
-    Delivery date is stored separately and never influences this permanent code.
-    Safe, collision-free, and sequential per creation date prefix.
+    Generate permanent readable requirement reference, e.g. REQ-20261127-001.
+    Uses UTC creation date and shared sequential counter/floor.
     """
     d = creation_date or datetime.now(timezone.utc).date()
-    date_str = d.strftime("%Y%m%d")
-    prefix = f"REQ-{date_str}-"
-    existing_codes = db.query(Requirement.requirement_code).filter(
-        Requirement.requirement_code.like(f"{prefix}%")
-    ).all()
-    max_num = 0
-    for (code,) in existing_codes:
-        if code and code.startswith(prefix):
-            try:
-                num = int(code.split("-")[-1])
-                if num > max_num:
-                    max_num = num
-            except Exception:
-                pass
-    new_num = max_num + 1
-    return f"{prefix}{new_num:03d}"
+    prefix = f"REQ-{d.strftime('%Y%m%d')}-"
+    return _allocate_sequential_number(db, prefix, Requirement.requirement_code, width=3)
+
 
 def generate_rfq_number(db: Session, year: Optional[int] = None) -> str:
     """
     Generate collision-safe sequential RFQ reference, e.g. RFQ-NGL-2026-0010.
-    Finds the maximum existing number for the year and increments it.
     """
     y = year or datetime.now(timezone.utc).year
     prefix = f"RFQ-NGL-{y}-"
-    existing_rfqs = db.query(RFQ.rfq_number).filter(
-        RFQ.rfq_number.like(f"{prefix}%")
-    ).all()
-    max_num = 0
-    for (num_str,) in existing_rfqs:
-        if num_str and num_str.startswith(prefix):
-            try:
-                n = int(num_str.split("-")[-1])
-                if n > max_num:
-                    max_num = n
-            except Exception:
-                pass
-    new_num = max_num + 1
-    return f"{prefix}{new_num:04d}"
+    return _allocate_sequential_number(db, prefix, RFQ.rfq_number, width=4)
+
+
+def generate_quote_number(db: Session, year: Optional[int] = None) -> str:
+    """
+    Generate collision-safe sequential Quote reference, e.g. QTE-NGL-2026-0033.
+    """
+    y = year or datetime.now(timezone.utc).year
+    prefix = f"QTE-NGL-{y}-"
+    return _allocate_sequential_number(db, prefix, Quote.quote_number, width=4)
+
+
+def generate_po_number(db: Session, year: Optional[int] = None) -> str:
+    """
+    Generate collision-safe sequential Purchase Order reference, e.g. PO-NGL-2026-0012.
+    """
+    y = year or datetime.now(timezone.utc).year
+    prefix = f"PO-NGL-{y}-"
+    return _allocate_sequential_number(db, prefix, PurchaseOrder.po_number, width=4)
 
 # --- Schemas ---
 
 class RequirementLineItemSchema(BaseModel):
     material_id: Optional[str] = None
+    service_id: Optional[str] = None
+    service_category_id: Optional[str] = None
+    requirement_kind: Optional[str] = None # material | service | equipment | labour
     material_name: Optional[str] = None
     subcategory_name: Optional[str] = "General"
     quantity: int
     unit: str = "Unit"
+    duration_text: Optional[str] = None
+    capacity_or_workers: Optional[str] = None
     target_price_paise: Optional[int] = None
     spec_notes: Optional[str] = None
 
 class CreateRequirementRequest(BaseModel):
     project_id: Optional[str] = None
     title: str
+    requirement_type: Optional[str] = None # material | service | mixed
     delivery_address: str
     delivery_date: Optional[date] = None
+    instructions: Optional[str] = None
+    eligibility_mode: Optional[str] = "invite_only" # invite_only | all_eligible
+    eligibility_location: Optional[str] = None
     items: List[RequirementLineItemSchema]
 
 class MatchVendorsRequest(BaseModel):
@@ -97,10 +276,13 @@ class CreateRFQRequest(BaseModel):
     delivery_address: Optional[str] = None
     instructions: Optional[str] = None
     vendor_ids: Optional[List[str]] = None # If empty or None, no invites or caller selects
+    eligibility_mode: Optional[str] = "invite_only" # invite_only | all_eligible
+    eligibility_location: Optional[str] = None
 
 class QuoteLineItemSchema(BaseModel):
     requirement_line_item_id: Optional[str] = None
     material_name: str
+    brand: Optional[str] = None
     quantity: int
     unit: str
     unit_price_paise: int
@@ -110,12 +292,18 @@ class QuoteLineItemSchema(BaseModel):
 
 class SubmitQuoteRequest(BaseModel):
     rfq_id: str
-    vendor_id: str
+    vendor_id: Optional[str] = None
+    invite_token: Optional[str] = None
     valid_until: Optional[date] = None
     payment_terms: Optional[str] = "30 days net"
+    delivery_timeline: Optional[str] = None
     delivery_paise: int = 0
     notes: Optional[str] = None
     items: List[QuoteLineItemSchema]
+
+class InviteVendorsRequest(BaseModel):
+    vendor_ids: Optional[List[str]] = None
+    auto_match: bool = True
 
 class AwardQuoteRequest(BaseModel):
     notes: Optional[str] = None
@@ -123,6 +311,73 @@ class AwardQuoteRequest(BaseModel):
 class UpdatePOStatusRequest(BaseModel):
     status: str # acknowledged, part_delivered, delivered, cancelled
     notes: Optional[str] = None
+    expected_delivery_date: Optional[date] = None
+    delivery_schedule_notes: Optional[str] = None
+
+
+class AcknowledgePORequest(BaseModel):
+    expected_delivery_date: Optional[date] = None
+    delivery_schedule_notes: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class GRNItemInput(BaseModel):
+    purchase_order_item_id: str
+    received_qty: int
+    accepted_qty: int
+    rejected_qty: int = 0
+    damaged_qty: int = 0
+    remarks: Optional[str] = None
+
+
+class CreateGRNRequest(BaseModel):
+    grn_number: Optional[str] = None
+    delivery_challan_no: Optional[str] = None
+    notes: Optional[str] = None
+    items: List[GRNItemInput]
+
+
+class CreatePOInvoiceRequest(BaseModel):
+    invoice_number: str
+    invoice_date: Optional[date] = None
+    amount_paise: Optional[int] = None
+    amount_inr: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class ReviewPOInvoiceRequest(BaseModel):
+    decision: str # approved | rejected
+    notes: Optional[str] = None
+
+
+class CreatePOPaymentRequest(BaseModel):
+    invoice_id: Optional[str] = None
+    payment_reference: str
+    payment_mode: str = "bank_transfer"
+    amount_paise: Optional[int] = None
+    amount_inr: Optional[float] = None
+    paid_at: Optional[datetime] = None
+    notes: Optional[str] = None
+
+
+class POApprovalRequest(BaseModel):
+    reason: Optional[str] = None
+
+
+class PORevisionItemInput(BaseModel):
+    purchase_order_item_id: str
+    quantity: Optional[int] = None
+    unit_price_paise: Optional[int] = None
+
+
+class PORevisionRequest(BaseModel):
+    reason: str
+    delivery_address: Optional[str] = None
+    delivery_date: Optional[date] = None
+    expected_delivery_date: Optional[date] = None
+    payment_terms: Optional[str] = None
+    notes: Optional[str] = None
+    items: Optional[List[PORevisionItemInput]] = None
 
 # --- Requirements Endpoints ---
 
@@ -179,6 +434,7 @@ def create_requirement(
 
         mat_name = item.material_name.strip() if item.material_name else None
         subcat_name = item.subcategory_name.strip() if item.subcategory_name else "General"
+        resolved_service_id = item.service_id.strip() if item.service_id and item.service_id.strip() else None
 
         if item.material_id:
             mat = db.query(Material).filter(Material.id == item.material_id).first()
@@ -192,45 +448,82 @@ def create_requirement(
             if subcat_name == "General" and mat.subcategory:
                 subcat_name = mat.subcategory.name
 
+        if resolved_service_id:
+            svc = db.query(Service).filter(or_(Service.id == resolved_service_id, Service.service_code == resolved_service_id)).first()
+            if not svc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid service ID: '{resolved_service_id}' not found in service catalogue"
+                )
+            resolved_service_id = svc.id
+            resolved_svc_cat_id = item.service_category_id or svc.service_category_id
+            if not mat_name:
+                mat_name = svc.name
+            if subcat_name == "General" and getattr(svc, "service_category", None):
+                subcat_name = svc.service_category.name
+            default_kind = "equipment" if svc.provider_type == "equipment_rental" else "service"
+        else:
+            resolved_svc_cat_id = item.service_category_id
+            default_kind = "service" if resolved_svc_cat_id else "material"
+
+        req_kind = (item.requirement_kind or default_kind).strip().lower()
+        if req_kind not in {"material", "service", "equipment", "labour"}:
+            req_kind = default_kind
+
         if not mat_name:
             raise HTTPException(
                 status_code=400,
-                detail=f"Line item #{idx+1} material name is required"
+                detail=f"Line item #{idx+1} material or service name is required"
             )
 
         processed_items.append({
             "material_id": item.material_id,
+            "service_id": resolved_service_id,
+            "service_category_id": resolved_svc_cat_id,
+            "requirement_kind": req_kind,
             "material_name": mat_name,
             "subcategory_name": subcat_name,
             "quantity": item.quantity,
             "unit": item.unit.strip(),
+            "duration_text": item.duration_text.strip() if item.duration_text else None,
+            "capacity_or_workers": item.capacity_or_workers.strip() if item.capacity_or_workers else None,
             "target_price_paise": item.target_price_paise,
             "spec_notes": item.spec_notes.strip() if item.spec_notes else None
         })
+
+    has_service = any(p["service_id"] or p["requirement_kind"] in {"service", "equipment", "labour"} for p in processed_items)
+    has_material = any(p["requirement_kind"] == "material" for p in processed_items)
+    effective_req_type = (req.requirement_type or ("mixed" if (has_service and has_material) else ("service" if has_service else "material"))).strip().lower()
 
     # 4. Safe Sequential Requirement ID Generation under Concurrency
     max_attempts = 10
     new_req = None
     for attempt in range(max_attempts):
-        code = generate_requirement_code(db)
-        new_req = Requirement(
-            org_id=user.org_id,
-            project_id=project.id,
-            requirement_code=code,
-            title=req.title.strip(),
-            source="portal",
-            status="submitted",
-            delivery_address=req.delivery_address.strip(),
-            delivery_date=req.delivery_date,
-            created_by=user.id
-        )
-        db.add(new_req)
         try:
-            db.flush()
+            with db.begin_nested():
+                code = generate_requirement_code(db)
+                new_req = Requirement(
+                    org_id=user.org_id,
+                    project_id=project.id,
+                    requirement_code=code,
+                    title=req.title.strip(),
+                    requirement_type=effective_req_type,
+                    source="portal",
+                    status="submitted",
+                    delivery_address=req.delivery_address.strip(),
+                    delivery_date=req.delivery_date,
+                    instructions=req.instructions.strip() if req.instructions else None,
+                    created_by=user.id
+                )
+                db.add(new_req)
+                db.flush()
             break
-        except IntegrityError:
-            db.rollback()
+        except IntegrityError as exc:
+            if not _is_unique_violation(exc, ("requirement_code", "ix_requirements_requirement_code")):
+                db.rollback()
+                raise
             if attempt == max_attempts - 1:
+                db.rollback()
                 raise HTTPException(
                     status_code=500,
                     detail="Failed to allocate unique requirement code after retries"
@@ -241,10 +534,15 @@ def create_requirement(
         rli = RequirementLineItem(
             requirement_id=new_req.id,
             material_id=p_item["material_id"],
+            service_id=p_item["service_id"],
+            service_category_id=p_item["service_category_id"],
+            requirement_kind=p_item["requirement_kind"],
             material_name=p_item["material_name"],
             subcategory_name=p_item["subcategory_name"],
             quantity=p_item["quantity"],
             unit=p_item["unit"],
+            duration_text=p_item["duration_text"],
+            capacity_or_workers=p_item["capacity_or_workers"],
             target_price_paise=p_item["target_price_paise"],
             spec_notes=p_item["spec_notes"]
         )
@@ -268,8 +566,10 @@ def create_requirement(
 
     return {
         "status": "success",
+        "id": new_req.id,
         "requirement_id": new_req.id,
         "requirement_code": new_req.requirement_code,
+        "requirement_type": new_req.requirement_type,
         "title": new_req.title,
         "items_count": len(processed_items)
     }
@@ -306,6 +606,8 @@ def list_requirements(
 
 @router.get("/requirements/{requirement_id}")
 def get_requirement_detail(requirement_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if _is_vendor_user(user):
+        raise HTTPException(status_code=403, detail="Access denied")
     r = db.query(Requirement).filter(Requirement.id == requirement_id, Requirement.org_id == user.org_id).first()
     if not r:
         # Check by requirement_code as well
@@ -341,10 +643,15 @@ def get_requirement_detail(requirement_id: str, user: User = Depends(get_current
         formatted_items.append({
             "id": it.id,
             "material_id": it.material_id,
+            "service_id": it.service_id,
+            "service_category_id": getattr(it, "service_category_id", None),
+            "requirement_kind": getattr(it, "requirement_kind", "material"),
             "material_name": it.material_name,
             "subcategory_name": it.subcategory_name,
             "quantity": it.quantity,
             "unit": it.unit,
+            "duration_text": getattr(it, "duration_text", None),
+            "capacity_or_workers": getattr(it, "capacity_or_workers", None),
             "target_price_paise": it.target_price_paise,
             "spec_notes": it.spec_notes,
             "active_rfq_id": rfq_info.get("active_rfq_id"),
@@ -357,6 +664,7 @@ def get_requirement_detail(requirement_id: str, user: User = Depends(get_current
         "id": r.id,
         "requirement_code": r.requirement_code or r.id,
         "title": r.title,
+        "requirement_type": getattr(r, "requirement_type", "material"),
         "source": r.source,
         "external_id": r.external_id,
         "status": r.status,
@@ -365,6 +673,7 @@ def get_requirement_detail(requirement_id: str, user: User = Depends(get_current
         "project_code": r.project.project_code if r.project else "",
         "delivery_address": r.delivery_address,
         "delivery_date": r.delivery_date.isoformat() if r.delivery_date else None,
+        "instructions": getattr(r, "instructions", None),
         "created_at": r.created_at.isoformat(),
         "items": formatted_items
     }
@@ -416,10 +725,16 @@ def match_vendors_for_requirement(
 
     import re
 
-    # Collect subcategories and keywords from selected line items
+    # Collect subcategories, materials, services and keywords from selected line items
     subcat_names = set()
+    material_ids = set()
+    service_ids = set()
     all_keywords = set()
     for item in line_items:
+        if item.material_id:
+            material_ids.add(item.material_id)
+        if getattr(item, "service_id", None):
+            service_ids.add(item.service_id)
         if item.subcategory_name and item.subcategory_name != "General":
             subcat_names.add(item.subcategory_name.strip())
         # Material name keywords
@@ -429,7 +744,44 @@ def match_vendors_for_requirement(
         ]
         all_keywords.update(kws)
 
-    matched_vendors = {} # vendor_id -> { vendor, match_types, match_explanations, matched_items }
+    matched_vendors = {} # vendor_id -> { vendor, match_types, match_explanations }
+
+    def _add_match(vendor: Optional[Vendor], match_type: str, explanation: str):
+        if not vendor or not vendor.is_active or not vendor.is_public_directory:
+            return
+        if vendor.id not in matched_vendors:
+            matched_vendors[vendor.id] = {
+                "vendor": vendor,
+                "match_types": [match_type],
+                "match_explanations": [explanation],
+            }
+        else:
+            if match_type not in matched_vendors[vendor.id]["match_types"]:
+                matched_vendors[vendor.id]["match_types"].append(match_type)
+            if explanation not in matched_vendors[vendor.id]["match_explanations"]:
+                matched_vendors[vendor.id]["match_explanations"].append(explanation)
+
+    # Tier 0a: Direct material mapping match
+    if material_ids:
+        vmm_records = db.query(VendorMaterialMapping).filter(
+            VendorMaterialMapping.material_id.in_(material_ids),
+            VendorMaterialMapping.is_active == True,
+            VendorMaterialMapping.mapping_status == "verified",
+        ).all()
+        for vmm in vmm_records:
+            vendor = db.query(Vendor).filter(Vendor.id == vmm.vendor_id).first()
+            _add_match(vendor, "material_match", f"Direct material mapping ({vmm.mapping_status})")
+
+    # Tier 0b: Direct service mapping match
+    if service_ids:
+        vsm_records = db.query(VendorServiceMapping).filter(
+            VendorServiceMapping.service_id.in_(service_ids),
+            VendorServiceMapping.is_active == True,
+            VendorServiceMapping.mapping_status != "rejected",
+        ).all()
+        for vsm in vsm_records:
+            vendor = db.query(Vendor).filter(Vendor.id == vsm.vendor_id).first()
+            _add_match(vendor, "service_match", f"Service mapping ({vsm.mapping_status})")
 
     # Tier 1: Subcategory match
     if subcat_names:
@@ -438,19 +790,7 @@ def match_vendors_for_requirement(
         ).all()
         for vcm in vcm_records:
             vendor = db.query(Vendor).filter(Vendor.id == vcm.vendor_id).first()
-            if vendor:
-                explanation = f"Matches catalogue subcategory '{vcm.subcategory_name}'"
-                if vendor.id not in matched_vendors:
-                    matched_vendors[vendor.id] = {
-                        "vendor": vendor,
-                        "match_types": ["subcategory_match"],
-                        "match_explanations": [explanation]
-                    }
-                else:
-                    if "subcategory_match" not in matched_vendors[vendor.id]["match_types"]:
-                        matched_vendors[vendor.id]["match_types"].append("subcategory_match")
-                    if explanation not in matched_vendors[vendor.id]["match_explanations"]:
-                        matched_vendors[vendor.id]["match_explanations"].append(explanation)
+            _add_match(vendor, "subcategory_match", f"Matches catalogue subcategory '{vcm.subcategory_name}'")
 
     # Tier 2: Alias match
     if subcat_names:
@@ -462,44 +802,27 @@ def match_vendors_for_requirement(
             alias_matches = db.query(VendorAlias).filter(or_(*alias_conditions)).all()
             for al in alias_matches:
                 vendor = db.query(Vendor).filter(Vendor.id == al.vendor_id).first()
-                if vendor:
-                    explanation = f"Cross-referenced via alias '{al.alias_target}'"
-                    if vendor.id not in matched_vendors:
-                        matched_vendors[vendor.id] = {
-                            "vendor": vendor,
-                            "match_types": ["alias_match"],
-                            "match_explanations": [explanation]
-                        }
-                    else:
-                        if "alias_match" not in matched_vendors[vendor.id]["match_types"]:
-                            matched_vendors[vendor.id]["match_types"].append("alias_match")
-                        if explanation not in matched_vendors[vendor.id]["match_explanations"]:
-                            matched_vendors[vendor.id]["match_explanations"].append(explanation)
+                _add_match(vendor, "alias_match", f"Cross-referenced via alias '{al.alias_target}'")
 
     # Tier 3: Keyword candidate match
     if all_keywords:
         kw_list = list(all_keywords)[:5]
         summary_conditions = [Vendor.products_summary.ilike(f"%{kw}%") for kw in kw_list]
-        keyword_vendors = db.query(Vendor).filter(or_(*summary_conditions)).all()
+        keyword_vendors = db.query(Vendor).filter(
+            Vendor.is_active == True,
+            Vendor.is_public_directory == True,
+            or_(*summary_conditions),
+        ).all()
         for vendor in keyword_vendors:
             matched_kws = [kw for kw in kw_list if vendor.products_summary and kw in vendor.products_summary.lower()]
             if matched_kws:
-                explanation = f"Products summary mentions: {', '.join(matched_kws)}"
-                if vendor.id not in matched_vendors:
-                    matched_vendors[vendor.id] = {
-                        "vendor": vendor,
-                        "match_types": ["keyword_candidate"],
-                        "match_explanations": [explanation]
-                    }
-                else:
-                    if "keyword_candidate" not in matched_vendors[vendor.id]["match_types"]:
-                        matched_vendors[vendor.id]["match_types"].append("keyword_candidate")
-                    if explanation not in matched_vendors[vendor.id]["match_explanations"]:
-                        matched_vendors[vendor.id]["match_explanations"].append(explanation)
+                _add_match(vendor, "keyword_candidate", f"Products summary mentions: {', '.join(matched_kws)}")
 
-    # Rank vendors: subcategory_match (10) > alias_match (5) > keyword_candidate (2)
+    # Rank vendors: material/service_match (12) > subcategory_match (10) > alias_match (5) > keyword_candidate (2)
     def rank_vendor(item):
         score = 0
+        if "material_match" in item["match_types"] or "service_match" in item["match_types"]:
+            score += 12
         if "subcategory_match" in item["match_types"]:
             score += 10
         if "alias_match" in item["match_types"]:
@@ -617,24 +940,34 @@ def create_rfq(
         deliv_addr = req.delivery_address.strip() if req.delivery_address and req.delivery_address.strip() else requirement.delivery_address
 
         for attempt in range(max_attempts):
-            rfq_number = generate_rfq_number(db)
-            new_rfq = RFQ(
-                org_id=user.org_id,
-                requirement_id=requirement.id,
-                rfq_number=rfq_number,
-                title=rfq_title,
-                status="open",
-                submission_deadline=req.submission_deadline,
-                delivery_address=deliv_addr,
-                instructions=req.instructions.strip() if req.instructions else None
-            )
-            db.add(new_rfq)
             try:
-                db.flush()
+                # Savepoint isolates rfq_number collision retries so the outer transaction
+                # and its RequirementLineItem FOR UPDATE row locks stay intact.
+                with db.begin_nested():
+                    rfq_number = generate_rfq_number(db)
+                    elig_mode = "all_eligible" if (req.eligibility_mode or "").strip().lower() == "all_eligible" else "invite_only"
+                    elig_loc = req.eligibility_location.strip() if req.eligibility_location and req.eligibility_location.strip() else None
+                    new_rfq = RFQ(
+                        org_id=user.org_id,
+                        requirement_id=requirement.id,
+                        rfq_number=rfq_number,
+                        title=rfq_title,
+                        status="open",
+                        submission_deadline=req.submission_deadline,
+                        delivery_address=deliv_addr,
+                        instructions=req.instructions.strip() if req.instructions else None,
+                        eligibility_mode=elig_mode,
+                        eligibility_location=elig_loc,
+                    )
+                    db.add(new_rfq)
+                    db.flush()
                 break
-            except IntegrityError:
-                db.rollback()
+            except IntegrityError as exc:
+                if not _is_unique_violation(exc, ("rfq_number", "ix_rfqs_rfq_number")):
+                    db.rollback()
+                    raise
                 if attempt == max_attempts - 1:
+                    db.rollback()
                     raise HTTPException(
                         status_code=500,
                         detail="Failed to allocate unique RFQ number after retries"
@@ -670,12 +1003,17 @@ def create_rfq(
         try:
             db.commit()
             db.refresh(new_rfq)
-        except IntegrityError:
+        except IntegrityError as exc:
             db.rollback()
-            raise HTTPException(
-                status_code=400,
-                detail="Cannot create RFQ: One or more selected materials already have an active open RFQ"
-            )
+            if _is_unique_violation(
+                exc,
+                ("active_rfq_line_item_claims", "requirement_line_item_id"),
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cannot create RFQ: One or more selected materials already have an active open RFQ"
+                )
+            raise
 
     log_audit_event(
         db,
@@ -691,6 +1029,19 @@ def create_rfq(
         }
     )
 
+    # Portal-created RFQs must notify builder integrations exactly like inbound
+    # requirement ingestion does. Emission happens after the RFQ commit and is
+    # best-effort so a downstream webhook failure never rolls back procurement.
+    emit_integration_event_best_effort(
+        db,
+        org_id=user.org_id,
+        event_type="rfq.created",
+        entity_type="rfq",
+        entity_id=new_rfq.id,
+        rfq=new_rfq,
+        req_obj=requirement,
+    )
+
     return {
         "status": "success",
         "rfq_id": new_rfq.id,
@@ -701,29 +1052,287 @@ def create_rfq(
         "submission_deadline": new_rfq.submission_deadline.isoformat() if new_rfq.submission_deadline else None
     }
 
+def _normalize_loc_token(val: Optional[str]) -> str:
+    return (val or "").strip().lower()
+
+
+def _vendor_matches_rfq_location(
+    vendor: Vendor,
+    target_location: Optional[str],
+    extra_locations: Optional[List[str]] = None,
+) -> bool:
+    loc = _normalize_loc_token(target_location)
+    if not loc:
+        return True
+    haystacks = [
+        _normalize_loc_token(vendor.town),
+        _normalize_loc_token(vendor.district),
+        _normalize_loc_token(vendor.address),
+    ]
+    for item in extra_locations or []:
+        if isinstance(item, str) and item.strip():
+            haystacks.append(_normalize_loc_token(item))
+    return any(loc in h for h in haystacks if h)
+
+
+def _get_rfq_catalogue_targets(db: Session, rfq_id: str) -> tuple[List[str], List[str]]:
+    rows = (
+        db.query(RequirementLineItem.material_id, RequirementLineItem.service_id)
+        .join(RFQLineItem, RFQLineItem.requirement_line_item_id == RequirementLineItem.id)
+        .filter(RFQLineItem.rfq_id == rfq_id)
+        .all()
+    )
+    mat_ids = list(dict.fromkeys([m for m, _ in rows if m]))
+    svc_ids = list(dict.fromkeys([s for _, s in rows if s]))
+    return mat_ids, svc_ids
+
+
+def _parse_json_str_list(val) -> List[str]:
+    if isinstance(val, list):
+        return [str(x) for x in val if x]
+    if isinstance(val, str) and val.strip():
+        try:
+            parsed = json.loads(val)
+            if isinstance(parsed, list):
+                return [str(x) for x in parsed if x]
+        except Exception:
+            return [x.strip() for x in val.split(",") if x.strip()]
+    return []
+
+
+def _check_vendor_eligibility_for_rfq(db: Session, rfq: RFQ, vendor: Optional[Vendor]) -> tuple[bool, str]:
+    if not vendor or not vendor.is_active:
+        return False, "Vendor profile is inactive."
+    if not vendor.is_verified:
+        return False, "Your vendor account must be verified before quoting on eligible RFQs."
+
+    mat_ids, svc_ids = _get_rfq_catalogue_targets(db, rfq.id)
+    if not mat_ids and not svc_ids:
+        return False, "This RFQ contains custom items with no catalogue material/service match; explicit invitation is required."
+
+    matched_sources: List[str] = []
+    extra_locs: List[str] = []
+
+    if mat_ids:
+        vmm_rows = (
+            db.query(VendorMaterialMapping)
+            .filter(
+                VendorMaterialMapping.vendor_id == vendor.id,
+                VendorMaterialMapping.material_id.in_(mat_ids),
+                VendorMaterialMapping.is_active == True,
+                VendorMaterialMapping.mapping_status == "verified",
+            )
+            .all()
+        )
+        if vmm_rows:
+            matched_sources.append("verified_material_mapping")
+
+        vpl_rows = (
+            db.query(VendorProductListing)
+            .filter(
+                VendorProductListing.vendor_id == vendor.id,
+                VendorProductListing.material_id.in_(mat_ids),
+                VendorProductListing.is_active == True,
+                VendorProductListing.listing_status == "approved",
+            )
+            .all()
+        )
+        if vpl_rows:
+            matched_sources.append("approved_product_listing")
+            for pl in vpl_rows:
+                extra_locs.extend(_parse_json_str_list(pl.delivery_locations))
+
+    if svc_ids:
+        vsm_rows = (
+            db.query(VendorServiceMapping)
+            .filter(
+                VendorServiceMapping.vendor_id == vendor.id,
+                VendorServiceMapping.service_id.in_(svc_ids),
+                VendorServiceMapping.is_active == True,
+                VendorServiceMapping.mapping_status == "verified",
+            )
+            .all()
+        )
+        if vsm_rows:
+            matched_sources.append("verified_service_mapping")
+            for sm in vsm_rows:
+                if sm.service_area:
+                    extra_locs.append(sm.service_area)
+
+    if not matched_sources:
+        return (
+            False,
+            "Your vendor organisation has no approved product listing or verified material/service mapping matching this RFQ.",
+        )
+
+    elig_loc = getattr(rfq, "eligibility_location", None)
+    if elig_loc and not _vendor_matches_rfq_location(vendor, elig_loc, extra_locs):
+        return (
+            False,
+            f"Your location/service coverage does not match this RFQ's location requirement ({elig_loc}).",
+        )
+
+    return True, ",".join(matched_sources)
+
+
+def _find_all_eligible_vendors_for_rfq(db: Session, rfq: RFQ) -> List[dict]:
+    mat_ids, svc_ids = _get_rfq_catalogue_targets(db, rfq.id)
+    if not mat_ids and not svc_ids:
+        return []
+
+    candidate_ids = set()
+    if mat_ids:
+        for (vid,) in (
+            db.query(VendorMaterialMapping.vendor_id)
+            .filter(
+                VendorMaterialMapping.material_id.in_(mat_ids),
+                VendorMaterialMapping.is_active == True,
+                VendorMaterialMapping.mapping_status == "verified",
+            )
+            .all()
+        ):
+            candidate_ids.add(vid)
+        for (vid,) in (
+            db.query(VendorProductListing.vendor_id)
+            .filter(
+                VendorProductListing.material_id.in_(mat_ids),
+                VendorProductListing.is_active == True,
+                VendorProductListing.listing_status == "approved",
+            )
+            .all()
+        ):
+            candidate_ids.add(vid)
+    if svc_ids:
+        for (vid,) in (
+            db.query(VendorServiceMapping.vendor_id)
+            .filter(
+                VendorServiceMapping.service_id.in_(svc_ids),
+                VendorServiceMapping.is_active == True,
+                VendorServiceMapping.mapping_status == "verified",
+            )
+            .all()
+        ):
+            candidate_ids.add(vid)
+
+    if not candidate_ids:
+        return []
+
+    vendors = (
+        db.query(Vendor)
+        .filter(Vendor.id.in_(list(candidate_ids)), Vendor.is_active == True, Vendor.is_verified == True)
+        .order_by(Vendor.name.asc())
+        .all()
+    )
+    results: List[dict] = []
+    for v in vendors:
+        ok, source = _check_vendor_eligibility_for_rfq(db, rfq, v)
+        if ok:
+            results.append({
+                "vendor_id": v.id,
+                "name": v.name,
+                "town": v.town,
+                "district": v.district,
+                "is_verified": bool(v.is_verified),
+                "match_source": source,
+            })
+    return results
+
+
+def _ensure_vendor_invitation_exists(
+    db: Session,
+    rfq_id: str,
+    vendor_id: str,
+    initial_status: str = "viewed",
+) -> RFQVendorInvitation:
+    existing = (
+        db.query(RFQVendorInvitation)
+        .filter(RFQVendorInvitation.rfq_id == rfq_id, RFQVendorInvitation.vendor_id == vendor_id)
+        .first()
+    )
+    if existing:
+        return existing
+    now = datetime.now(timezone.utc)
+    try:
+        with db.begin_nested():
+            inv = RFQVendorInvitation(
+                rfq_id=rfq_id,
+                vendor_id=vendor_id,
+                status=initial_status,
+                first_opened_at=now if initial_status in {"viewed", "quoted"} else None,
+            )
+            db.add(inv)
+            db.flush()
+            return inv
+    except IntegrityError:
+        existing = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.rfq_id == rfq_id, RFQVendorInvitation.vendor_id == vendor_id)
+            .first()
+        )
+        if existing:
+            return existing
+        raise
+
+
 @router.get("/rfqs")
 def list_rfqs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role in ["vendor", "vendor_admin"] or getattr(user, "org_type", None) == "vendor":
-        vnd = db.query(Vendor).filter(Vendor.org_id == user.org_id).first()
-        inv_rfq_ids = []
-        if vnd:
-            invs = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.vendor_id == vnd.id).all()
-            inv_rfq_ids = [inv.rfq_id for inv in invs]
-        # Return all active marketplace RFQs or RFQs where vendor was invited
-        rfqs = db.query(RFQ).filter(
-            or_(
-                RFQ.status.in_(["issued", "active", "submitted", "open"]),
-                RFQ.id.in_(inv_rfq_ids)
+    vendor_caller = _is_vendor_user(user)
+    vnd = None
+    invited_id_set = set()
+    if vendor_caller:
+        vnd = _resolve_vendor_for_user(db, user)
+        if not vnd or not vnd.is_active or not vnd.is_verified:
+            return []
+        invs = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.vendor_id == vnd.id)
+            .all()
+        )
+        declined_ids = {inv.rfq_id for inv in invs if inv.status == "declined"}
+        invited_id_set = {inv.rfq_id for inv in invs if inv.status != "declined"}
+
+        invited_rfqs = (
+            db.query(RFQ)
+            .filter(
+                RFQ.id.in_(list(invited_id_set)),
+                RFQ.status.in_(list(_OPEN_RFQ_STATUSES)),
             )
-        ).order_by(RFQ.created_at.desc()).all()
+            .order_by(RFQ.created_at.desc())
+            .all()
+            if invited_id_set
+            else []
+        )
+        broadcast_candidates = (
+            db.query(RFQ)
+            .filter(
+                RFQ.eligibility_mode == "all_eligible",
+                RFQ.status.in_(list(_OPEN_RFQ_STATUSES)),
+            )
+            .order_by(RFQ.created_at.desc())
+            .all()
+        )
+        seen_ids = {r.id for r in invited_rfqs}
+        rfqs = list(invited_rfqs)
+        for cand in broadcast_candidates:
+            if cand.id in seen_ids or cand.id in declined_ids:
+                continue
+            ok, _ = _check_vendor_eligibility_for_rfq(db, cand, vnd)
+            if ok:
+                rfqs.append(cand)
+                seen_ids.add(cand.id)
+        rfqs.sort(key=lambda r: r.created_at, reverse=True)
     elif user.role in ["platform_admin", "admin"]:
         rfqs = db.query(RFQ).order_by(RFQ.created_at.desc()).all()
     else:
         rfqs = db.query(RFQ).filter(RFQ.org_id == user.org_id).order_by(RFQ.created_at.desc()).all()
     results = []
     for rfq in rfqs:
-        invites_count = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq.id).count()
-        quotes_count = db.query(Quote).filter(Quote.rfq_id == rfq.id).count()
+        if vendor_caller and vnd:
+            invites_count = 1
+            quotes_count = db.query(Quote).filter(Quote.rfq_id == rfq.id, Quote.vendor_id == vnd.id).count()
+        else:
+            invites_count = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq.id).count()
+            quotes_count = db.query(Quote).filter(Quote.rfq_id == rfq.id).count()
         line_items_count = db.query(RFQLineItem).filter(RFQLineItem.rfq_id == rfq.id).count()
         results.append({
             "id": rfq.id,
@@ -733,6 +1342,12 @@ def list_rfqs(user: User = Depends(get_current_user), db: Session = Depends(get_
             "requirement_code": rfq.requirement.requirement_code if rfq.requirement else None,
             "project_name": rfq.requirement.project.name if rfq.requirement and rfq.requirement.project else None,
             "status": rfq.status,
+            "eligibility_mode": getattr(rfq, "eligibility_mode", "invite_only") or "invite_only",
+            "eligibility_location": getattr(rfq, "eligibility_location", None),
+            "access_type": (
+                "invited" if (vendor_caller and rfq.id in invited_id_set)
+                else ("all_eligible" if vendor_caller else "owner")
+            ),
             "line_items_count": line_items_count,
             "invites_count": invites_count,
             "quotes_count": quotes_count,
@@ -742,25 +1357,45 @@ def list_rfqs(user: User = Depends(get_current_user), db: Session = Depends(get_
         })
     return results
 
+
+@router.get("/rfqs/{rfq_id}/eligible-vendors")
+def get_rfq_eligible_vendors(
+    rfq_id: str,
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    q = db.query(RFQ).filter(or_(RFQ.id == rfq_id, RFQ.rfq_number == rfq_id))
+    if user.role not in ["platform_admin", "admin"]:
+        q = q.filter(RFQ.org_id == user.org_id)
+    rfq = q.first()
+    if not rfq:
+        raise HTTPException(status_code=404, detail="RFQ not found or access denied")
+
+    eligible = _find_all_eligible_vendors_for_rfq(db, rfq)
+    return {
+        "rfq_id": rfq.id,
+        "rfq_number": rfq.rfq_number,
+        "eligibility_mode": getattr(rfq, "eligibility_mode", "invite_only") or "invite_only",
+        "eligibility_location": getattr(rfq, "eligibility_location", None),
+        "eligible_count": len(eligible),
+        "eligible_vendors": eligible,
+    }
+
 @router.get("/rfqs/{rfq_id}")
 def get_rfq_detail(
     rfq_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    vendor_caller = _is_vendor_user(user)
     query = db.query(RFQ).filter(RFQ.id == rfq_id)
-    if user.role not in ["platform_admin", "admin"]:
-        if user.role in ["vendor", "vendor_admin"] or getattr(user, "org_type", None) == "vendor":
-            # Any vendor can inspect the RFQ to prepare and submit a quotation
-            pass
-        else:
-            query = query.filter(RFQ.org_id == user.org_id)
+    if not vendor_caller and user.role not in ["platform_admin", "admin"]:
+        query = query.filter(RFQ.org_id == user.org_id)
 
     rfq = query.first()
     if not rfq:
-        # Check by rfq_number as well
         query_by_num = db.query(RFQ).filter(RFQ.rfq_number == rfq_id)
-        if user.role not in ["platform_admin", "admin"] and user.role not in ["vendor", "vendor_admin"] and getattr(user, "org_type", None) != "vendor":
+        if not vendor_caller and user.role not in ["platform_admin", "admin"]:
             query_by_num = query_by_num.filter(RFQ.org_id == user.org_id)
         rfq = query_by_num.first()
 
@@ -768,8 +1403,28 @@ def get_rfq_detail(
         raise HTTPException(status_code=404, detail="RFQ not found or access denied")
 
     rfq_items = db.query(RFQLineItem).filter(RFQLineItem.rfq_id == rfq.id).all()
-    invitations = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq.id).all()
-    quotes = db.query(Quote).filter(Quote.rfq_id == rfq.id).all()
+    if vendor_caller:
+        vnd = _resolve_vendor_for_user(db, user)
+        if not vnd or not vnd.is_active or not vnd.is_verified:
+            raise HTTPException(status_code=403, detail="A verified vendor account is required to access RFQ details.")
+        inv_check = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == vnd.id)
+            .first()
+        )
+        if inv_check and inv_check.status == "declined":
+            raise HTTPException(status_code=403, detail="Access denied: invitation was declined.")
+        if not inv_check:
+            if (getattr(rfq, "eligibility_mode", "invite_only") or "invite_only") != "all_eligible" or (rfq.status or "").strip().lower() not in _OPEN_RFQ_STATUSES:
+                raise HTTPException(status_code=403, detail="Access denied: your vendor organisation is not invited to this RFQ.")
+            ok_elig, reason_elig = _check_vendor_eligibility_for_rfq(db, rfq, vnd)
+            if not ok_elig:
+                raise HTTPException(status_code=403, detail=reason_elig)
+        invited_vendors = _serialize_rfq_invitations(db, rfq.id, vendor_id_filter=vnd.id)
+        quotes_count = db.query(Quote).filter(Quote.rfq_id == rfq.id, Quote.vendor_id == vnd.id).count()
+    else:
+        invited_vendors = _serialize_rfq_invitations(db, rfq.id)
+        quotes_count = db.query(Quote).filter(Quote.rfq_id == rfq.id).count()
 
     items_data = []
     for ri in rfq_items:
@@ -779,33 +1434,27 @@ def get_rfq_detail(
                 "rfq_line_item_id": ri.id,
                 "requirement_line_item_id": rli.id,
                 "material_id": rli.material_id,
+                "service_id": rli.service_id,
+                "service_category_id": getattr(rli, "service_category_id", None),
+                "requirement_kind": getattr(rli, "requirement_kind", "material"),
                 "material_name": rli.material_name,
                 "subcategory_name": rli.subcategory_name,
                 "quantity": rli.quantity,
                 "unit": rli.unit,
+                "duration_text": getattr(rli, "duration_text", None),
+                "capacity_or_workers": getattr(rli, "capacity_or_workers", None),
                 "target_price_paise": rli.target_price_paise,
                 "spec_notes": rli.spec_notes
-            })
-
-    invited_vendors = []
-    for inv in invitations:
-        v = inv.vendor
-        if v:
-            invited_vendors.append({
-                "invitation_id": inv.id,
-                "vendor_id": v.id,
-                "vendor_name": v.name,
-                "town": v.town,
-                "is_verified": v.is_verified,
-                "status": inv.status,
-                "invited_at": inv.created_at.isoformat() if inv.created_at else None
             })
 
     return {
         "id": rfq.id,
         "rfq_number": rfq.rfq_number,
+        "revision": getattr(rfq, "revision", 1) or 1,
         "title": rfq.title or f"RFQ {rfq.rfq_number}",
         "status": rfq.status,
+        "eligibility_mode": getattr(rfq, "eligibility_mode", "invite_only"),
+        "eligibility_location": getattr(rfq, "eligibility_location", None),
         "requirement_id": rfq.requirement_id,
         "requirement_code": rfq.requirement.requirement_code if rfq.requirement else None,
         "project_name": rfq.requirement.project.name if rfq.requirement and rfq.requirement.project else None,
@@ -817,7 +1466,7 @@ def get_rfq_detail(
         "line_items": items_data,
         "items": items_data,
         "invited_vendors": invited_vendors,
-        "quotes_count": len(quotes)
+        "quotes_count": quotes_count
     }
 
 @router.post("/rfqs/{rfq_id}/close")
@@ -827,73 +1476,659 @@ def close_rfq(
     db: Session = Depends(get_db)
 ):
     """
-    Close/cancel an RFQ and release all its active line item claims,
+    Close an RFQ and release all its active line item claims atomically,
     allowing the requirement line items to be re-quoted in a new RFQ.
+    Acquires locks in canonical order (RFQ -> Requirement) and rejects closing awarded RFQs.
     """
-    rfq = db.query(RFQ).filter(RFQ.id == rfq_id).first()
-    if not rfq:
-        rfq = db.query(RFQ).filter(RFQ.rfq_number == rfq_id).first()
-    if not rfq:
+    rfq_lookup = db.query(RFQ.id).filter(or_(RFQ.id == rfq_id, RFQ.rfq_number == rfq_id)).first()
+    if not rfq_lookup:
         raise HTTPException(status_code=404, detail="RFQ not found")
+    target_rfq_id = rfq_lookup[0]
 
-    if user.role != "platform_admin" and rfq.org_id != user.org_id:
-        raise HTTPException(status_code=403, detail="Access denied")
+    with _quote_submit_lock:
+        try:
+            rfq = _lock_rfq(db, target_rfq_id)
+            if not rfq:
+                db.rollback()
+                raise HTTPException(status_code=404, detail="RFQ not found")
+            if user.role not in {"platform_admin", "admin"} and rfq.org_id != user.org_id:
+                db.rollback()
+                raise HTTPException(status_code=403, detail="Access denied")
 
-    rfq.status = "closed"
-    released_count = db.query(ActiveRFQLineItemClaim).filter(
-        ActiveRFQLineItemClaim.rfq_id == rfq.id
-    ).delete()
-    db.commit()
+            _lock_requirement(db, rfq.requirement_id)
+
+            current_status = (rfq.status or "").strip().lower()
+            if current_status == "awarded":
+                db.rollback()
+                raise HTTPException(status_code=400, detail="Cannot close an RFQ that has already been awarded.")
+            if current_status == "cancelled":
+                db.rollback()
+                raise HTTPException(status_code=400, detail="Cannot close a cancelled RFQ.")
+
+            updated_rows = (
+                db.query(RFQ)
+                .filter(
+                    RFQ.id == rfq.id,
+                    func.lower(RFQ.status).notin_(["awarded", "cancelled"]),
+                )
+                .update(
+                    {"status": "closed", "updated_at": datetime.now(timezone.utc)},
+                    synchronize_session=False,
+                )
+            )
+            if updated_rows != 1:
+                db.rollback()
+                raise HTTPException(status_code=400, detail="RFQ state changed concurrently and could not be closed.")
+
+            released_count = db.query(ActiveRFQLineItemClaim).filter(
+                ActiveRFQLineItemClaim.rfq_id == rfq.id
+            ).delete(synchronize_session=False)
+            rfq_number = rfq.rfq_number
+            rfq_org_id = rfq.org_id
+            db.commit()
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            raise
 
     log_audit_event(
         db,
         "RFQ_CLOSED",
         "rfq",
-        rfq.id,
+        target_rfq_id,
         user=user,
-        details={"rfq_number": rfq.rfq_number, "released_claims": released_count}
+        details={"rfq_number": rfq_number, "released_claims": released_count}
     )
+
+    committed_rfq = db.query(RFQ).filter(RFQ.id == target_rfq_id).first()
+    committed_req = (
+        db.query(Requirement).filter(Requirement.id == committed_rfq.requirement_id).first()
+        if committed_rfq
+        else None
+    )
+    emit_integration_event_best_effort(
+        db,
+        org_id=rfq_org_id,
+        event_type="rfq.completed",
+        entity_type="rfq",
+        entity_id=target_rfq_id,
+        rfq=committed_rfq,
+        req_obj=committed_req,
+    )
+
+    # Comparison readiness is either delayed by the configured notification
+    # window (scheduled job) or emitted immediately when no delay is configured.
+    # This keeps the contract honest: we never label an immediate event delayed.
+    scheduled_jobs = schedule_comparison_window_if_configured(
+        db, org_id=rfq_org_id, rfq=committed_rfq
+    )
+    if not scheduled_jobs:
+        emit_integration_event_best_effort(
+            db,
+            org_id=rfq_org_id,
+            event_type="rfq.comparison_ready",
+            entity_type="rfq",
+            entity_id=target_rfq_id,
+            rfq=committed_rfq,
+            req_obj=committed_req,
+        )
 
     return {
         "status": "success",
-        "message": f"RFQ {rfq.rfq_number} closed successfully",
-        "released_claims_count": released_count
+        "message": f"RFQ {rfq_number} closed successfully",
+        "released_claims_count": released_count,
+        "comparison_notification": "scheduled" if scheduled_jobs else "immediate",
+        "scheduled_jobs": scheduled_jobs,
     }
 
 # --- Quotes & Deterministic Comparison Matrix ---
 
+def _is_vendor_user(user: Optional[User]) -> bool:
+    if not user:
+        return False
+    org_type = getattr(user.organization, "org_type", None) if getattr(user, "organization", None) else None
+    return user.role in {"vendor", "vendor_admin"} or org_type == "vendor"
+
+
+def _resolve_vendor_for_user(db: Session, user: User) -> Optional[Vendor]:
+    if not getattr(user, "org_id", None):
+        return None
+    vendor = (
+        db.query(Vendor)
+        .filter(Vendor.org_id == user.org_id)
+        .order_by(Vendor.created_at.asc())
+        .first()
+    )
+    return vendor
+
+
+def _serialize_rfq_invitations(db: Session, rfq_id: str, vendor_id_filter: Optional[str] = None) -> List[dict]:
+    from urllib.parse import quote as url_quote
+
+    query = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq_id)
+    if vendor_id_filter:
+        query = query.filter(RFQVendorInvitation.vendor_id == vendor_id_filter)
+    invitations = query.order_by(RFQVendorInvitation.updated_at.desc()).all()
+    results = []
+    for inv in invitations:
+        v = inv.vendor
+        if not v:
+            continue
+        tok = create_vendor_invite_token(rfq_id, v.id)
+        results.append({
+            "invitation_id": inv.id,
+            "vendor_id": v.id,
+            "vendor_name": v.name,
+            "town": v.town,
+            "phone": v.phone,
+            "is_verified": bool(v.is_verified),
+            "status": inv.status,
+            "invited_at": inv.created_at.isoformat() if inv.created_at else None,
+            "first_opened_at": inv.first_opened_at.isoformat() if getattr(inv, "first_opened_at", None) else None,
+            "first_responded_at": inv.first_responded_at.isoformat() if getattr(inv, "first_responded_at", None) else None,
+            "updated_at": inv.updated_at.isoformat() if inv.updated_at else None,
+            "signed_path": f"/quote/{rfq_id}?t={url_quote(tok, safe='')}",
+        })
+    return results
+
+
+def _record_invitation_opened(db: Session, rfq_id: str, vendor_id: str) -> RFQVendorInvitation:
+    now = datetime.now(timezone.utc)
+    inv = (
+        db.query(RFQVendorInvitation)
+        .filter(RFQVendorInvitation.rfq_id == rfq_id, RFQVendorInvitation.vendor_id == vendor_id)
+        .first()
+    )
+    if not inv:
+        inv = RFQVendorInvitation(
+            rfq_id=rfq_id,
+            vendor_id=vendor_id,
+            status="viewed",
+            first_opened_at=now,
+        )
+        db.add(inv)
+    else:
+        if inv.status == "invited":
+            inv.status = "viewed"
+        if inv.first_opened_at is None:
+            inv.first_opened_at = now
+        inv.updated_at = now
+    db.flush()
+    return inv
+
+
+def _record_invitation_quoted(
+    db: Session,
+    rfq_id: str,
+    vendor_id: str,
+    locked_inv: Optional[RFQVendorInvitation] = None,
+) -> RFQVendorInvitation:
+    now = datetime.now(timezone.utc)
+    inv = locked_inv or _lock_invitation(db, rfq_id, vendor_id)
+    if not inv:
+        inv = RFQVendorInvitation(
+            rfq_id=rfq_id,
+            vendor_id=vendor_id,
+            status="quoted",
+            first_opened_at=now,
+            first_responded_at=now,
+        )
+        db.add(inv)
+    else:
+        inv.status = "quoted"
+        if inv.first_opened_at is None:
+            inv.first_opened_at = now
+        if inv.first_responded_at is None:
+            inv.first_responded_at = now
+        inv.updated_at = now
+    db.flush()
+    return inv
+
+
+@router.post("/rfqs/{rfq_id}/invite-links")
+def invite_vendors_for_rfq(
+    rfq_id: str,
+    req: InviteVendorsRequest,
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    rfq = db.query(RFQ).filter(or_(RFQ.id == rfq_id, RFQ.rfq_number == rfq_id)).first()
+    if not rfq:
+        raise HTTPException(status_code=404, detail="RFQ not found")
+    if user.role not in {"platform_admin", "admin"} and rfq.org_id != user.org_id:
+        raise HTTPException(status_code=403, detail="Access denied to invite vendors for this RFQ")
+
+    vendor_ids = list(dict.fromkeys([vid.strip() for vid in (req.vendor_ids or []) if vid and vid.strip()]))
+    if not vendor_ids and req.auto_match:
+        subcats = [
+            ri.requirement_line_item.subcategory_name.lower()
+            for ri in rfq.line_items
+            if ri.requirement_line_item and ri.requirement_line_item.subcategory_name and ri.requirement_line_item.subcategory_name != "General"
+        ]
+        mat_ids = [ri.requirement_line_item.material_id for ri in rfq.line_items if ri.requirement_line_item and ri.requirement_line_item.material_id]
+        svc_ids = [ri.requirement_line_item.service_id for ri in rfq.line_items if ri.requirement_line_item and getattr(ri.requirement_line_item, "service_id", None)]
+
+        matched_ids = []
+        if mat_ids:
+            m_vendors = (
+                db.query(Vendor)
+                .join(VendorMaterialMapping, VendorMaterialMapping.vendor_id == Vendor.id)
+                .filter(
+                    Vendor.is_active == True,
+                    Vendor.is_public_directory == True,
+                    VendorMaterialMapping.material_id.in_(mat_ids),
+                    VendorMaterialMapping.is_active == True,
+                    VendorMaterialMapping.mapping_status == "verified",
+                )
+                .order_by(Vendor.is_verified.desc(), Vendor.id.asc())
+                .limit(8)
+                .all()
+            )
+            matched_ids.extend([v.id for v in m_vendors])
+        if svc_ids and len(matched_ids) < 8:
+            s_vendors = (
+                db.query(Vendor)
+                .join(VendorServiceMapping, VendorServiceMapping.vendor_id == Vendor.id)
+                .filter(
+                    Vendor.is_active == True,
+                    Vendor.is_public_directory == True,
+                    VendorServiceMapping.service_id.in_(svc_ids),
+                    VendorServiceMapping.is_active == True,
+                    VendorServiceMapping.mapping_status != "rejected",
+                )
+                .order_by(Vendor.is_verified.desc(), Vendor.id.asc())
+                .limit(8)
+                .all()
+            )
+            matched_ids.extend([v.id for v in s_vendors])
+        if subcats and len(matched_ids) < 8:
+            matched = (
+                db.query(Vendor)
+                .join(VendorCategoryMapping, VendorCategoryMapping.vendor_id == Vendor.id)
+                .filter(
+                    Vendor.is_active == True,
+                    Vendor.is_public_directory == True,
+                    VendorCategoryMapping.subcategory_name.ilike(subcats[0])
+                    if len(subcats) == 1
+                    else or_(*[VendorCategoryMapping.subcategory_name.ilike(s) for s in subcats]),
+                )
+                .order_by(Vendor.is_verified.desc(), Vendor.id.asc())
+                .limit(8)
+                .all()
+            )
+            matched_ids.extend([v.id for v in matched])
+        vendor_ids = list(dict.fromkeys(matched_ids))[:8]
+
+    for vid in vendor_ids:
+        vendor_exists = db.query(Vendor.id).filter(Vendor.id == vid).first()
+        if not vendor_exists:
+            continue
+        existing = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == vid)
+            .first()
+        )
+        if not existing:
+            db.add(RFQVendorInvitation(rfq_id=rfq.id, vendor_id=vid, status="invited"))
+
+    db.flush()
+    invited = _serialize_rfq_invitations(db, rfq.id)
+    db.commit()
+    log_audit_event(
+        db,
+        "RFQ_VENDOR_LINKS_GENERATED",
+        "rfq",
+        rfq.id,
+        user=user,
+        org_id=rfq.org_id,
+        details={"invited_count": len(invited)},
+    )
+    return {
+        "rfq_id": rfq.id,
+        "rfq_number": rfq.rfq_number,
+        "invited_vendors": invited,
+    }
+
+
+@router.get("/public-form/{rfq_ref}")
+def get_public_quote_form(
+    rfq_ref: str,
+    t: Optional[str] = Query(None),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    rfq = db.query(RFQ).filter(or_(RFQ.id == rfq_ref, RFQ.rfq_number == rfq_ref)).first()
+    if not rfq:
+        raise HTTPException(status_code=404, detail="Vendor quote form not found")
+
+    invited_vendor = None
+    token_warning = None
+    can_submit = False
+    submission_mode = "read_only"
+    eligibility_error = _get_rfq_submission_rejection_reason(rfq, rfq.requirement)
+
+    if t:
+        verified = verify_vendor_invite_token(t, expected_rfq_id=rfq.id)
+        if verified:
+            v_row = db.query(Vendor).filter(Vendor.id == verified["vendor_id"]).first()
+            inv_row = (
+                db.query(RFQVendorInvitation)
+                .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == v_row.id)
+                .first()
+                if v_row
+                else None
+            )
+            if not v_row:
+                token_warning = "Invited supplier record was not found. Submission is disabled."
+            elif not inv_row or inv_row.status == "declined":
+                token_warning = "No active invitation exists for this supplier on this RFQ. Submission is disabled."
+            elif _is_vendor_user(current_user):
+                auth_vendor = _resolve_vendor_for_user(db, current_user)
+                if not auth_vendor or auth_vendor.id != v_row.id or (v_row.org_id and v_row.org_id != current_user.org_id):
+                    token_warning = "Authenticated vendor account does not match the signed invitation link. Submission is disabled."
+
+            if not token_warning and v_row and eligibility_error:
+                token_warning = eligibility_error
+            elif not token_warning and v_row:
+                invited_vendor = {
+                    "id": v_row.id,
+                    "name": v_row.name,
+                    "town": v_row.town,
+                    "phone": v_row.phone,
+                    "contact_person": v_row.contact_person or v_row.name,
+                    "is_verified": bool(v_row.is_verified),
+                    "locked": True,
+                }
+                can_submit = True
+                submission_mode = "signed_link"
+                _record_invitation_opened(db, rfq.id, v_row.id)
+                db.commit()
+                log_audit_event(
+                    db,
+                    "RFQ_VENDOR_LINK_OPENED",
+                    "rfq",
+                    rfq.id,
+                    org_id=rfq.org_id,
+                    details={"vendor_id": v_row.id, "vendor_name": v_row.name},
+                )
+        else:
+            token_warning = "Vendor invitation link signature is invalid or expired. Read-only preview mode enabled; quotation submission is disabled."
+    elif _is_vendor_user(current_user):
+        v_row = _resolve_vendor_for_user(db, current_user)
+        if not v_row:
+            token_warning = "No authorized vendor profile is linked to this account."
+        elif not v_row.is_verified:
+            token_warning = "Your vendor account must be verified before quoting directly on RFQs."
+        else:
+            inv_row = (
+                db.query(RFQVendorInvitation)
+                .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == v_row.id)
+                .first()
+            )
+            if inv_row and inv_row.status == "declined":
+                token_warning = "Your vendor organisation declined this RFQ invitation."
+            elif not inv_row:
+                if (getattr(rfq, "eligibility_mode", "invite_only") or "invite_only") != "all_eligible":
+                    token_warning = "Your vendor organisation has not been invited to quote on this RFQ."
+                else:
+                    ok_elig, reason_elig = _check_vendor_eligibility_for_rfq(db, rfq, v_row)
+                    if not ok_elig:
+                        token_warning = reason_elig
+                    elif eligibility_error:
+                        token_warning = eligibility_error
+                    else:
+                        _ensure_vendor_invitation_exists(db, rfq.id, v_row.id, "viewed")
+                        _record_invitation_opened(db, rfq.id, v_row.id)
+                        db.commit()
+                        invited_vendor = {
+                            "id": v_row.id,
+                            "name": v_row.name,
+                            "town": v_row.town,
+                            "phone": v_row.phone,
+                            "contact_person": v_row.contact_person or v_row.name,
+                            "is_verified": bool(v_row.is_verified),
+                            "locked": True,
+                        }
+                        can_submit = True
+                        submission_mode = "eligible_vendor"
+            elif eligibility_error:
+                token_warning = eligibility_error
+            else:
+                invited_vendor = {
+                    "id": v_row.id,
+                    "name": v_row.name,
+                    "town": v_row.town,
+                    "phone": v_row.phone,
+                    "contact_person": v_row.contact_person or v_row.name,
+                    "is_verified": bool(v_row.is_verified),
+                    "locked": True,
+                }
+                can_submit = True
+                submission_mode = "authenticated_vendor"
+    elif eligibility_error:
+        token_warning = eligibility_error
+    else:
+        token_warning = "Read-only RFQ preview. A valid supplier-specific signed invitation link or verified invited vendor sign-in is required to submit a quotation."
+
+    line_items = []
+    for ri in rfq.line_items:
+        rli = ri.requirement_line_item
+        if not rli:
+            continue
+        line_items.append({
+            "rfq_line_item_id": ri.id,
+            "requirement_line_item_id": rli.id,
+            "material_id": rli.material_id,
+            "service_id": rli.service_id,
+            "service_category_id": getattr(rli, "service_category_id", None),
+            "requirement_kind": getattr(rli, "requirement_kind", None) or ("service" if rli.service_id else "material"),
+            "duration_text": getattr(rli, "duration_text", None),
+            "capacity_or_workers": getattr(rli, "capacity_or_workers", None),
+            "material_name": rli.material_name,
+            "subcategory_name": rli.subcategory_name or "General",
+            "quantity": rli.quantity,
+            "unit": rli.unit,
+            "spec_notes": rli.spec_notes,
+            "prefill_unit_price_inr": None,
+            "prefill_tax_rate_bps": None,
+            "prefill_source_quote": None,
+        })
+
+    req_obj = rfq.requirement
+    return {
+        "rfq_id": rfq.id,
+        "rfq_number": rfq.rfq_number,
+        "title": rfq.title or (req_obj.title if req_obj else f"RFQ {rfq.rfq_number}"),
+        "status": rfq.status,
+        "eligibility_mode": getattr(rfq, "eligibility_mode", None) or "invite_only",
+        "eligibility_location": getattr(rfq, "eligibility_location", None),
+        "requirement_id": req_obj.id if req_obj else rfq.requirement_id,
+        "requirement_code": req_obj.requirement_code if req_obj else rfq.requirement_id,
+        "requirement_type": getattr(req_obj, "requirement_type", None) if req_obj else None,
+        "project_name": req_obj.project.name if req_obj and req_obj.project else "Direct Requirement",
+        "project_code": req_obj.project.project_code if req_obj and req_obj.project else "",
+        "builder_org_name": rfq.requirement.project.organization.name if req_obj and req_obj.project and getattr(req_obj.project, "organization", None) else "NanjilBuilds Builder",
+        "submission_deadline": rfq.submission_deadline.isoformat() if rfq.submission_deadline else None,
+        "delivery_address": rfq.delivery_address or (req_obj.delivery_address if req_obj else ""),
+        "instructions": rfq.instructions or "Please submit unit rates, GST %, and delivery timeline.",
+        "existing_quotes_count": 0,
+        "can_submit": can_submit,
+        "submission_mode": submission_mode,
+        "invited_vendor": invited_vendor,
+        "token_warning": token_warning,
+        "last_payment_terms": None,
+        "last_delivery_inr": 0,
+        "line_items": line_items,
+        "vendors": [],
+    }
+
+
 @router.post("/quotes")
-def submit_quote(req: SubmitQuoteRequest, db: Session = Depends(get_db)):
-    """Vendor submits structured quote with deterministic integer paise calculations"""
+def submit_quote(
+    req: SubmitQuoteRequest,
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    """Vendor submits structured quote strictly via signed invitation token or authenticated vendor session."""
     rfq = db.query(RFQ).filter(RFQ.id == req.rfq_id).first()
     if not rfq:
         rfq = db.query(RFQ).filter(RFQ.rfq_number == req.rfq_id).first()
     if not rfq:
         raise HTTPException(status_code=404, detail="RFQ not found")
 
-    vendor = None
-    if req.vendor_id and req.vendor_id.strip():
-        vendor = db.query(Vendor).filter(Vendor.id == req.vendor_id.strip()).first()
-    if not vendor and req.vendor_id:
-        # Try match by vendor name or town
-        vendor = db.query(Vendor).filter(Vendor.name.ilike(f"%{req.vendor_id.strip()}%")).first()
-    if not vendor:
-        # Fallback to first vendor (e.g. A One Bricks vnd_0001)
-        vendor = db.query(Vendor).first()
-    if not vendor:
-        raise HTTPException(status_code=404, detail="Vendor not found")
+    raw_token = (req.invite_token or "").strip()
+    requested_vendor_id = (req.vendor_id or "").strip()
+    vendor: Optional[Vendor] = None
+    auth_mode = "signed_link"
 
-    # Generate Quote Number
-    q_count = db.query(Quote).count() + 1
-    quote_number = f"QTE-NGL-{datetime.now().year}-{q_count:04d}"
+    if raw_token:
+        verified = verify_vendor_invite_token(raw_token, expected_rfq_id=rfq.id)
+        if not verified:
+            raise HTTPException(status_code=403, detail="Invalid or expired vendor invitation signature.")
+        vendor = db.query(Vendor).filter(Vendor.id == verified["vendor_id"]).first()
+        if not vendor:
+            raise HTTPException(status_code=404, detail="Invited vendor record not found")
+        if requested_vendor_id and requested_vendor_id != vendor.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Signed vendor invitation token does not match the requested vendor identity.",
+            )
+        inv_row = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == vendor.id)
+            .first()
+        )
+        if not inv_row or inv_row.status == "declined":
+            raise HTTPException(status_code=403, detail="No active invitation exists for this vendor on this RFQ.")
+        if _is_vendor_user(current_user):
+            auth_vendor = _resolve_vendor_for_user(db, current_user)
+            if not auth_vendor or auth_vendor.id != vendor.id or (vendor.org_id and vendor.org_id != current_user.org_id):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Authenticated vendor account does not match the signed invitation link.",
+                )
+        auth_mode = "signed_link"
+    else:
+        if not current_user:
+            raise HTTPException(
+                status_code=401,
+                detail="Valid signed vendor invitation link or vendor sign-in is required to submit a quotation.",
+            )
+        if not _is_vendor_user(current_user):
+            raise HTTPException(
+                status_code=403,
+                detail="Only authorized vendor accounts or invited suppliers with a signed link can submit quotations.",
+            )
+        vendor = _resolve_vendor_for_user(db, current_user)
+        if not vendor:
+            raise HTTPException(status_code=403, detail="No authorized vendor profile is linked to this account.")
+        if not vendor.is_verified:
+            raise HTTPException(
+                status_code=403,
+                detail="A verified vendor account is required to submit quotations without an invitation link.",
+            )
+        if requested_vendor_id and requested_vendor_id != vendor.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Authenticated vendor account is not authorized to submit a quotation for another vendor.",
+            )
+        inv_row = (
+            db.query(RFQVendorInvitation)
+            .filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == vendor.id)
+            .first()
+        )
+        if inv_row and inv_row.status == "declined":
+            raise HTTPException(
+                status_code=403,
+                detail="Your vendor organisation has declined the invitation to quote on this RFQ.",
+            )
+        if not inv_row:
+            if (getattr(rfq, "eligibility_mode", "invite_only") or "invite_only") != "all_eligible":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Your vendor organisation has not been invited to quote on this RFQ.",
+                )
+            ok_elig, reason_elig = _check_vendor_eligibility_for_rfq(db, rfq, vendor)
+            if not ok_elig:
+                raise HTTPException(status_code=403, detail=reason_elig)
+            pre_elig_err = _get_rfq_submission_rejection_reason(rfq, rfq.requirement)
+            if pre_elig_err:
+                raise HTTPException(status_code=400, detail=pre_elig_err)
+            _ensure_vendor_invitation_exists(db, rfq.id, vendor.id, "viewed")
+            db.commit()
+            auth_mode = "eligible_vendor"
+        else:
+            auth_mode = "authenticated_vendor"
 
-    # Calculate line totals with integer basis points
+    if not req.items:
+        raise HTTPException(status_code=400, detail="At least one quote line item is required")
+    if req.delivery_paise < 0:
+        raise HTTPException(status_code=400, detail="Delivery charges cannot be negative")
+
+    # Lock material name, quantity, and unit against the RFQ's canonical requirement line items
+    rfq_rli_by_id = {}
+    rfq_rli_by_name = {}
+    for ri in rfq.line_items:
+        rli = ri.requirement_line_item
+        if rli:
+            rfq_rli_by_id[rli.id] = rli
+            key = (rli.material_name or "").strip().lower()
+            rfq_rli_by_name.setdefault(key, []).append(rli)
+
+    # Calculate line totals with integer basis points (pure validation before acquiring DB locks)
     calc_subtotal_paise = 0
     calc_tax_paise = 0
-    line_objects = []
+    prepared_lines = []
 
     for item in req.items:
-        line_subtotal = item.quantity * item.unit_price_paise
+        if item.quantity <= 0:
+            raise HTTPException(status_code=400, detail=f"Quantity for {item.material_name} must be greater than zero.")
+        if item.unit_price_paise < 0:
+            raise HTTPException(status_code=400, detail=f"Unit price for {item.material_name} cannot be negative.")
+        if item.tax_rate_bps < 0:
+            raise HTTPException(status_code=400, detail=f"Tax rate for {item.material_name} cannot be negative.")
+
+        matched_rli = None
+        if rfq_rli_by_id:
+            if item.requirement_line_item_id:
+                matched_rli = rfq_rli_by_id.get(item.requirement_line_item_id)
+                if not matched_rli:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Line item '{item.requirement_line_item_id}' does not belong to this RFQ.",
+                    )
+            else:
+                candidates = rfq_rli_by_name.get((item.material_name or "").strip().lower(), [])
+                if not candidates:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Material '{item.material_name}' is not part of this RFQ.",
+                    )
+                if len(candidates) > 1:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Specify requirement_line_item_id for line item '{item.material_name}'.",
+                    )
+                matched_rli = candidates[0]
+
+            if int(item.quantity) != int(matched_rli.quantity):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Requested quantity for '{matched_rli.material_name}' is locked at {matched_rli.quantity} {matched_rli.unit}.",
+                )
+            if normalize_unit(item.unit) != normalize_unit(matched_rli.unit):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unit for '{matched_rli.material_name}' is locked as '{matched_rli.unit}'.",
+                )
+
+        canonical_name = matched_rli.material_name if matched_rli else item.material_name
+        canonical_qty = int(matched_rli.quantity) if matched_rli else int(item.quantity)
+        canonical_unit = matched_rli.unit if matched_rli else item.unit
+        canonical_rli_id = matched_rli.id if matched_rli else item.requirement_line_item_id
+
+        line_subtotal = canonical_qty * item.unit_price_paise
         # tax_rate_bps 1800 = 18.00% -> (line_subtotal * 1800) // 10000
         line_tax = (line_subtotal * item.tax_rate_bps) // 10000
         line_total = line_subtotal + line_tax
@@ -901,64 +2136,142 @@ def submit_quote(req: SubmitQuoteRequest, db: Session = Depends(get_db)):
         calc_subtotal_paise += line_subtotal
         calc_tax_paise += line_tax
 
-        qli = QuoteLineItem(
-            material_name=item.material_name,
-            requirement_line_item_id=item.requirement_line_item_id,
-            quantity=item.quantity,
-            unit=item.unit,
-            unit_price_paise=item.unit_price_paise,
-            tax_rate_bps=item.tax_rate_bps,
-            tax_basis_paise=line_subtotal,
-            tax_source=item.tax_source or "vendor_declared",
-            tax_notes=item.tax_notes,
-            tax_paise=line_tax,
-            total_paise=line_total
-        )
-        line_objects.append(qli)
+        prepared_lines.append({
+            "material_name": canonical_name,
+            "brand": item.brand.strip() if item.brand and item.brand.strip() else None,
+            "requirement_line_item_id": canonical_rli_id,
+            "quantity": canonical_qty,
+            "unit": canonical_unit,
+            "unit_price_paise": item.unit_price_paise,
+            "tax_rate_bps": item.tax_rate_bps,
+            "tax_basis_paise": line_subtotal,
+            "tax_source": item.tax_source or "vendor_declared",
+            "tax_notes": item.tax_notes,
+            "tax_paise": line_tax,
+            "total_paise": line_total,
+        })
 
     total_paise = calc_subtotal_paise + calc_tax_paise + req.delivery_paise
+    target_rfq_id = rfq.id
+    target_rfq_org_id = rfq.org_id
+    target_vendor_id = vendor.id
 
-    new_quote = Quote(
-        rfq_id=rfq.id,
-        vendor_id=vendor.id,
-        quote_number=quote_number,
-        status="submitted",
-        subtotal_paise=calc_subtotal_paise,
-        tax_paise=calc_tax_paise,
-        delivery_paise=req.delivery_paise,
-        total_paise=total_paise,
-        valid_until=req.valid_until,
-        payment_terms=req.payment_terms,
-        notes=req.notes
+    max_attempts = 5
+    new_quote_id = None
+    new_quote_number = None
+
+    for attempt in range(max_attempts):
+        with _quote_submit_lock:
+            try:
+                # Canonical lock order: RFQ -> Requirement -> RFQVendorInvitation
+                locked_rfq = _lock_rfq(db, target_rfq_id)
+                if not locked_rfq:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="RFQ not found")
+
+                locked_req = _lock_requirement(db, locked_rfq.requirement_id)
+                locked_inv = _lock_invitation(db, locked_rfq.id, target_vendor_id)
+                if not locked_inv or (locked_inv.status or "").strip().lower() == "declined":
+                    db.rollback()
+                    raise HTTPException(
+                        status_code=403,
+                        detail="No active invitation exists for this vendor on this RFQ.",
+                    )
+
+                eligibility_error = _get_rfq_submission_rejection_reason(locked_rfq, locked_req)
+                if eligibility_error:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail=eligibility_error)
+
+                quote_number = generate_quote_number(db)
+
+                new_quote = Quote(
+                    rfq_id=locked_rfq.id,
+                    vendor_id=target_vendor_id,
+                    quote_number=quote_number,
+                    status="submitted",
+                    subtotal_paise=calc_subtotal_paise,
+                    tax_paise=calc_tax_paise,
+                    delivery_paise=req.delivery_paise,
+                    total_paise=total_paise,
+                    valid_until=req.valid_until,
+                    payment_terms=req.payment_terms,
+                    delivery_timeline=req.delivery_timeline.strip() if req.delivery_timeline and req.delivery_timeline.strip() else None,
+                    notes=req.notes
+                )
+                db.add(new_quote)
+                db.flush()
+
+                for line_data in prepared_lines:
+                    db.add(QuoteLineItem(quote_id=new_quote.id, **line_data))
+                db.flush()
+
+                _record_invitation_quoted(db, locked_rfq.id, target_vendor_id, locked_inv=locked_inv)
+
+                if locked_req and (locked_req.status or "").strip().lower() in {"submitted", "rfq_created"}:
+                    locked_req.status = "quoted"
+
+                new_quote_id = new_quote.id
+                new_quote_number = new_quote.quote_number
+                db.commit()
+                break
+            except HTTPException:
+                raise
+            except IntegrityError as exc:
+                db.rollback()
+                if _is_unique_violation(exc, ("quote_number", "ix_quotes_quote_number")):
+                    if attempt < max_attempts - 1:
+                        continue
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Could not persist quotation due to a concurrent numbering conflict. Please retry.",
+                    )
+                raise
+            except Exception:
+                db.rollback()
+                raise
+
+    log_audit_event(
+        db,
+        "QUOTE_SUBMITTED",
+        "quote",
+        new_quote_id,
+        user=current_user,
+        org_id=target_rfq_org_id,
+        details={"total_paise": total_paise, "vendor_id": target_vendor_id, "auth_mode": auth_mode},
     )
-    db.add(new_quote)
-    db.flush()
 
-    for l in line_objects:
-        l.quote_id = new_quote.id
-        db.add(l)
-
-    # Update invitation status if exists
-    inv = db.query(RFQVendorInvitation).filter(RFQVendorInvitation.rfq_id == rfq.id, RFQVendorInvitation.vendor_id == vendor.id).first()
-    if inv:
-        inv.status = "quoted"
-
-    rfq.requirement.status = "quoted"
-    db.commit()
-
-    log_audit_event(db, "QUOTE_SUBMITTED", "quote", new_quote.id, org_id=rfq.org_id, details={"total_paise": total_paise})
+    committed_rfq = db.query(RFQ).filter(RFQ.id == target_rfq_id).first()
+    committed_quote = db.query(Quote).filter(Quote.id == new_quote_id).first()
+    committed_req = (
+        db.query(Requirement).filter(Requirement.id == committed_rfq.requirement_id).first()
+        if committed_rfq
+        else None
+    )
+    emit_integration_event_best_effort(
+        db,
+        org_id=target_rfq_org_id,
+        event_type="quote.received",
+        entity_type="quote",
+        entity_id=new_quote_id,
+        rfq=committed_rfq,
+        req_obj=committed_req,
+        quote=committed_quote,
+    )
+    schedule_comparison_window_if_configured(db, org_id=target_rfq_org_id, rfq=committed_rfq)
 
     return {
         "status": "success",
-        "id": new_quote.id,
-        "quote_id": new_quote.id,
-        "quote_number": new_quote.quote_number,
+        "id": new_quote_id,
+        "quote_id": new_quote_id,
+        "quote_number": new_quote_number,
         "subtotal_paise": calc_subtotal_paise,
         "tax_paise": calc_tax_paise,
         "delivery_paise": req.delivery_paise,
         "total_paise": total_paise,
         "total_inr": f"₹{total_paise / 100:,.2f}",
-        "payment_terms": req.payment_terms
+        "payment_terms": req.payment_terms,
+        "delivery_timeline": req.delivery_timeline,
     }
 
 @router.get("/quotes/compare/{rfq_id}")
@@ -969,195 +2282,1010 @@ def compare_quotes(rfq_id: str, user: User = Depends(get_current_user), db: Sess
     if not rfq:
         raise HTTPException(status_code=404, detail="RFQ not found")
 
-    quotes = db.query(Quote).filter(Quote.rfq_id == rfq.id).all()
-    if not quotes:
-        return {"rfq_id": rfq.id, "quotes_count": 0, "comparison_matrix": [], "recommendation": None}
-
-    req_items = db.query(RequirementLineItem).filter(RequirementLineItem.requirement_id == rfq.requirement_id).all()
-
-    quote_summaries = []
-    for q in quotes:
-        v = db.query(Vendor).filter(Vendor.id == q.vendor_id).first()
-        lines = db.query(QuoteLineItem).filter(QuoteLineItem.quote_id == q.id).all()
-        quote_summaries.append({
-            "quote_id": q.id,
-            "quote_number": q.quote_number,
-            "vendor_name": v.name if v else "Unknown",
-            "vendor_town": v.town if v else "",
-            "is_verified": v.is_verified if v else False,
-            "subtotal_paise": q.subtotal_paise,
-            "tax_paise": q.tax_paise,
-            "delivery_paise": q.delivery_paise,
-            "total_paise": q.total_paise,
-            "total_inr": f"₹{q.total_paise / 100:,.2f}",
-            "payment_terms": q.payment_terms,
-            "line_items": {
-                li.material_name: {
-                    "unit_price_paise": li.unit_price_paise,
-                    "unit_price_inr": f"₹{li.unit_price_paise / 100:,.2f}",
-                    "tax_rate_percent": li.tax_rate_bps / 100.0,
-                    "total_paise": li.total_paise
-                } for li in lines
-            }
-        })
-
-    # Sort deterministically by lowest total_paise
-    quote_summaries.sort(key=lambda x: x["total_paise"])
-    best_quote = quote_summaries[0]
-
-    return {
-        "rfq_id": rfq.id,
-        "rfq_number": rfq.rfq_number,
-        "quotes_count": len(quotes),
-        "suppliers_quoted": [q["vendor_name"] for q in quote_summaries],
-        "comparison_matrix": quote_summaries,
-        "recommendation": {
-            "recommended_quote_id": best_quote["quote_id"],
-            "vendor_name": best_quote["vendor_name"],
-            "lowest_total_inr": best_quote["total_inr"],
-            "reason": "Lowest landed commercial price based on vendor-declared tax rates and local delivery."
-        }
-    }
+    return build_rfq_comparison_data(db, rfq)
 
 # --- Awards & Purchase Orders Endpoints ---
+
+def _approval_requirement_for_org(org: Optional[Organization], total_paise: int) -> tuple[int, int, int]:
+    """Return (required_approvals, auto_limit_paise, second_limit_paise).
+
+    Safe defaults per the approved policy:
+      <= ₹50,000                 -> automatic (0 approvals)
+      ₹50,001 .. ₹5,00,000       -> 1 approver
+      > ₹5,00,000                -> 2 distinct approvers
+    """
+    auto_limit = int(getattr(org, "auto_approve_under_paise", 5000000) or 5000000) if org else 5000000
+    second_limit = int(getattr(org, "second_approval_above_paise", 50000000) or 50000000) if org else 50000000
+    if second_limit < auto_limit:
+        second_limit = auto_limit
+    if total_paise <= auto_limit:
+        required = 0
+    elif total_paise <= second_limit:
+        required = 1
+    else:
+        required = 2
+    return required, auto_limit, second_limit
+
+
+def _po_snapshot(db: Session, po: PurchaseOrder) -> dict:
+    items = db.query(PurchaseOrderItem).filter(PurchaseOrderItem.purchase_order_id == po.id).order_by(PurchaseOrderItem.id.asc()).all()
+    return {
+        "po_number": po.po_number,
+        "status": po.status,
+        "revision": po.revision,
+        "subtotal_paise": int(po.subtotal_paise or 0),
+        "tax_paise": int(po.tax_paise or 0),
+        "delivery_paise": int(po.delivery_paise or 0),
+        "total_paise": int(po.total_paise or 0),
+        "delivery_address": po.delivery_address,
+        "delivery_date": po.delivery_date.isoformat() if po.delivery_date else None,
+        "expected_delivery_date": po.expected_delivery_date.isoformat() if po.expected_delivery_date else None,
+        "payment_terms": po.payment_terms,
+        "notes": po.notes,
+        "items": [
+            {
+                "id": it.id,
+                "material_name": it.material_name,
+                "quantity": int(it.quantity),
+                "unit": it.unit,
+                "unit_price_paise": int(it.unit_price_paise),
+                "tax_rate_bps": int(it.tax_rate_bps),
+                "tax_paise": int(it.tax_paise),
+                "total_paise": int(it.total_paise),
+            }
+            for it in items
+        ],
+    }
+
 
 @router.post("/quotes/{quote_id}/award")
 def award_quote_and_create_po(
     quote_id: str,
     req: AwardQuoteRequest,
-    user: User = Depends(require_roles("approver", "admin")),
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
     db: Session = Depends(get_db)
 ):
     """
-    Award a quotation and generate an immutable Purchase Order.
+    Award a quotation and generate an immutable Purchase Order atomically.
     Gated strictly to users with approver or admin roles.
+    Acquires locks in canonical order (RFQ -> Requirement -> Quote) and prevents duplicate awards/POs.
     """
-    quote = db.query(Quote).filter(Quote.id == quote_id).first()
-    if not quote:
+    quote_lookup = db.query(Quote.id, Quote.rfq_id).filter(Quote.id == quote_id).first()
+    if not quote_lookup:
         raise HTTPException(status_code=404, detail="Quote not found")
+    target_rfq_id = quote_lookup[1]
 
-    rfq = db.query(RFQ).filter(RFQ.id == quote.rfq_id, RFQ.org_id == user.org_id).first()
-    if not rfq:
-        raise HTTPException(status_code=404, detail="RFQ not found or not owned by user organization")
+    max_attempts = 5
+    po_result = None
 
-    requirement = db.query(Requirement).filter(Requirement.id == rfq.requirement_id).first()
-    project = db.query(Project).filter(Project.id == requirement.project_id).first()
+    for attempt in range(max_attempts):
+        with _quote_submit_lock:
+            try:
+                # Canonical lock order: RFQ -> Requirement -> Quote
+                rfq = _lock_rfq(db, target_rfq_id)
+                if not rfq:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="RFQ not found")
+                if user.role not in {"platform_admin", "admin"} and rfq.org_id != user.org_id:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="RFQ not found or not owned by user organization")
 
-    # Generate sequential PO Number
-    po_count = db.query(PurchaseOrder).count() + 1
-    po_number = f"PO-NGL-{datetime.now().year}-{po_count:04d}"
+                requirement = _lock_requirement(db, rfq.requirement_id)
+                if not requirement:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="Linked requirement not found")
 
-    new_po = PurchaseOrder(
-        org_id=user.org_id,
-        project_id=project.id,
-        rfq_id=rfq.id,
-        quote_id=quote.id,
-        vendor_id=quote.vendor_id,
-        po_number=po_number,
-        status="issued",
-        subtotal_paise=quote.subtotal_paise,
-        tax_paise=quote.tax_paise,
-        delivery_paise=quote.delivery_paise,
-        total_paise=quote.total_paise,
-        delivery_date=requirement.delivery_date,
-        delivery_address=requirement.delivery_address,
-        payment_terms=quote.payment_terms,
-        notes=req.notes or quote.notes,
-        created_by=user.id
+                quote = _lock_quote(db, quote_id)
+                if not quote or quote.rfq_id != rfq.id:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="Quote not found")
+
+                quote_status = (quote.status or "").strip().lower()
+                if quote_status == "awarded":
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail="This quotation has already been awarded.")
+                if quote_status in {"rejected", "cancelled", "withdrawn"}:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail=f"Quotation in status '{quote.status}' cannot be awarded.")
+
+                award_err = _get_rfq_award_rejection_reason(rfq, requirement)
+                if award_err:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail=award_err)
+
+                existing_po_for_quote = db.query(PurchaseOrder.id).filter(PurchaseOrder.quote_id == quote.id).first()
+                if existing_po_for_quote:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail="This quotation has already been awarded.")
+
+                existing_active_po_for_rfq = (
+                    db.query(PurchaseOrder.id)
+                    .filter(
+                        PurchaseOrder.rfq_id == rfq.id,
+                        func.lower(PurchaseOrder.status) != "cancelled",
+                    )
+                    .first()
+                )
+                if existing_active_po_for_rfq:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail="A Purchase Order has already been issued for this RFQ.")
+
+                project = db.query(Project).filter(Project.id == requirement.project_id).first()
+                if not project:
+                    db.rollback()
+                    raise HTTPException(status_code=404, detail="Linked project not found")
+
+                # Builder-configured approval policy (integer paise). Admin may act on behalf
+                # of the builder for operational recovery, but the approval is always recorded.
+                org = db.query(Organization).filter(Organization.id == rfq.org_id).first()
+                total_paise = int(quote.total_paise or 0)
+                required_approvals, auto_limit, second_limit = _approval_requirement_for_org(org, total_paise)
+                if required_approvals > 0 and user.role not in {"approver", "admin", "platform_admin"}:
+                    db.rollback()
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=(
+                            f"This purchase of ₹{total_paise / 100:,.2f} requires "
+                            f"{required_approvals} authorized builder approver(s)."
+                        ),
+                    )
+
+                now_utc = datetime.now(timezone.utc)
+                rfq_updated = (
+                    db.query(RFQ)
+                    .filter(
+                        RFQ.id == rfq.id,
+                        func.lower(RFQ.status).in_(list(_OPEN_RFQ_STATUSES)),
+                    )
+                    .update({"status": "awarded", "updated_at": now_utc}, synchronize_session=False)
+                )
+                quote_updated = (
+                    db.query(Quote)
+                    .filter(
+                        Quote.id == quote.id,
+                        func.lower(Quote.status) != "awarded",
+                    )
+                    .update({"status": "awarded", "updated_at": now_utc}, synchronize_session=False)
+                )
+                req_updated = (
+                    db.query(Requirement)
+                    .filter(
+                        Requirement.id == requirement.id,
+                        func.lower(Requirement.status).notin_(["awarded", "closed", "cancelled"]),
+                    )
+                    .update({"status": "awarded", "updated_at": now_utc}, synchronize_session=False)
+                )
+                if rfq_updated != 1 or quote_updated != 1 or req_updated != 1:
+                    db.rollback()
+                    raise HTTPException(
+                        status_code=400,
+                        detail="This RFQ or quotation is no longer eligible to be awarded.",
+                    )
+
+                po_number = generate_po_number(db)
+
+                new_po = PurchaseOrder(
+                    org_id=rfq.org_id,
+                    project_id=project.id,
+                    rfq_id=rfq.id,
+                    quote_id=quote.id,
+                    vendor_id=quote.vendor_id,
+                    po_number=po_number,
+                    status=("issued" if required_approvals <= 1 else "pending_approval"),
+                    approval_status=("not_required" if required_approvals == 0 else ("approved" if required_approvals == 1 else "pending")),
+                    required_approvals=required_approvals,
+                    revision=1,
+                    subtotal_paise=quote.subtotal_paise,
+                    tax_paise=quote.tax_paise,
+                    delivery_paise=quote.delivery_paise,
+                    total_paise=quote.total_paise,
+                    delivery_date=requirement.delivery_date,
+                    delivery_address=requirement.delivery_address,
+                    payment_terms=quote.payment_terms,
+                    notes=req.notes or quote.notes,
+                    created_by=user.id
+                )
+                db.add(new_po)
+                db.flush()
+                new_po.pdf_url = f"/api/v1/procurement/purchase-orders/{new_po.id}/pdf"
+
+                quote_items = db.query(QuoteLineItem).filter(QuoteLineItem.quote_id == quote.id).all()
+                for qi in quote_items:
+                    db.add(
+                        PurchaseOrderItem(
+                            purchase_order_id=new_po.id,
+                            quote_line_item_id=qi.id,
+                            material_name=qi.material_name,
+                            quantity=qi.quantity,
+                            unit=qi.unit,
+                            unit_price_paise=qi.unit_price_paise,
+                            tax_rate_bps=qi.tax_rate_bps,
+                            tax_basis_paise=qi.tax_basis_paise,
+                            tax_source=qi.tax_source,
+                            tax_notes=qi.tax_notes,
+                            tax_paise=qi.tax_paise,
+                            total_paise=qi.total_paise
+                        )
+                    )
+                db.flush()
+
+                if required_approvals >= 1:
+                    db.add(
+                        PurchaseOrderApproval(
+                            purchase_order_id=new_po.id,
+                            approver_user_id=user.id,
+                            approval_level=1,
+                            decision="approved",
+                            reason=(req.notes or "Award approval"),
+                        )
+                    )
+                db.flush()
+
+                snapshot = _po_snapshot(db, new_po)
+                db.add(
+                    PurchaseOrderRevision(
+                        purchase_order_id=new_po.id,
+                        revision_number=1,
+                        status=("approved" if new_po.status == "issued" else "pending_approval"),
+                        reason="Initial issue",
+                        snapshot_json=json.dumps(snapshot, default=str),
+                        created_by=user.id,
+                        approved_by=(user.id if new_po.status == "issued" else None),
+                        approved_at=(now_utc if new_po.status == "issued" else None),
+                    )
+                )
+                db.flush()
+
+                po_result = {
+                    "id": new_po.id,
+                    "po_number": new_po.po_number,
+                    "vendor_id": new_po.vendor_id,
+                    "pdf_url": new_po.pdf_url,
+                    "total_paise": new_po.total_paise,
+                    "status": new_po.status,
+                    "approval_status": new_po.approval_status,
+                    "required_approvals": required_approvals,
+                    "requires_second_approval": required_approvals >= 2,
+                    "revision": 1,
+                }
+                db.commit()
+                break
+            except HTTPException:
+                raise
+            except IntegrityError as exc:
+                db.rollback()
+                if _is_unique_violation(exc, ("uq_purchase_orders_quote_id", "purchase_orders.quote_id", "(quote_id)")):
+                    raise HTTPException(status_code=400, detail="This quotation has already been awarded.")
+                if _is_unique_violation(exc, ("po_number", "ix_purchase_orders_po_number")):
+                    if attempt < max_attempts - 1:
+                        continue
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Could not issue Purchase Order due to a concurrent numbering conflict. Please retry.",
+                    )
+                raise
+            except Exception:
+                db.rollback()
+                raise
+
+    log_audit_event(
+        db,
+        ("QUOTE_AWARDED_PO_ISSUED" if po_result.get("status") == "issued" else "QUOTE_AWARDED_PO_PENDING_APPROVAL"),
+        "purchase_order",
+        po_result["id"],
+        user=user,
+        details={
+            "po_number": po_result["po_number"],
+            "total_paise": po_result["total_paise"],
+            "required_approvals": po_result.get("required_approvals"),
+        },
     )
-    db.add(new_po)
-    db.flush()
 
-    # Copy line items to PO items
-    quote_items = db.query(QuoteLineItem).filter(QuoteLineItem.quote_id == quote.id).all()
-    for qi in quote_items:
-        poi = PurchaseOrderItem(
-            purchase_order_id=new_po.id,
-            quote_line_item_id=qi.id,
-            material_name=qi.material_name,
-            quantity=qi.quantity,
-            unit=qi.unit,
-            unit_price_paise=qi.unit_price_paise,
-            tax_rate_bps=qi.tax_rate_bps,
-            tax_basis_paise=qi.tax_basis_paise,
-            tax_source=qi.tax_source,
-            tax_notes=qi.tax_notes,
-            tax_paise=qi.tax_paise,
-            total_paise=qi.total_paise
+    committed_po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_result["id"]).first()
+    if committed_po and committed_po.status == "issued":
+        po_rfq = db.query(RFQ).filter(RFQ.id == committed_po.rfq_id).first()
+        po_req = db.query(Requirement).filter(Requirement.id == po_rfq.requirement_id).first() if po_rfq else None
+        emit_integration_event_best_effort(
+            db,
+            org_id=committed_po.org_id,
+            event_type="purchase_order.created",
+            entity_type="purchase_order",
+            entity_id=committed_po.id,
+            rfq=po_rfq,
+            req_obj=po_req,
+            po=committed_po,
         )
-        db.add(poi)
-
-    quote.status = "awarded"
-    rfq.status = "awarded"
-    requirement.status = "awarded"
-
-    db.commit()
-
-    log_audit_event(db, "QUOTE_AWARDED_PO_ISSUED", "purchase_order", new_po.id, user=user, details={"po_number": po_number, "total_paise": new_po.total_paise})
 
     return {
         "status": "success",
-        "po_id": new_po.id,
-        "po_number": new_po.po_number,
-        "vendor_id": new_po.vendor_id,
-        "total_paise": new_po.total_paise,
-        "total_inr": f"₹{new_po.total_paise / 100:,.2f}"
+        "po_id": po_result["id"],
+        "po_number": po_result["po_number"],
+        "vendor_id": po_result["vendor_id"],
+        "pdf_url": po_result["pdf_url"],
+        "total_paise": po_result["total_paise"],
+        "total_inr": f"₹{po_result['total_paise'] / 100:,.2f}",
+        "po_status": po_result.get("status"),
+        "approval_status": po_result.get("approval_status"),
+        "required_approvals": po_result.get("required_approvals"),
+        "requires_second_approval": po_result.get("requires_second_approval", False),
+        "revision": po_result.get("revision", 1),
     }
+
+_PO_ALLOWED_TRANSITIONS = {
+    "pending_approval": set(),
+    "issued": {"acknowledged", "part_delivered", "delivered", "cancelled"},
+    "acknowledged": {"part_delivered", "delivered", "cancelled"},
+    "part_delivered": {"delivered"},
+    "delivered": set(),
+    "cancelled": set(),
+}
+
+
+@router.post("/purchase-orders/{po_id}/approvals")
+def approve_purchase_order(
+    po_id: str,
+    req: POApprovalRequest,
+    user: User = Depends(require_roles("approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Record a distinct builder approver's decision on a pending PO.
+
+    A PO above the second threshold requires two distinct approvers. The same user
+    cannot satisfy both approval slots.
+    """
+    with _quote_submit_lock:
+        po = _resolve_accessible_po(db, po_id, user, for_update=True)
+        if (po.status or "").lower() != "pending_approval":
+            raise HTTPException(status_code=400, detail="This Purchase Order is not awaiting approval.")
+        if po.org_id != user.org_id and user.role not in {"admin", "platform_admin"}:
+            raise HTTPException(status_code=403, detail="Access denied to this Purchase Order")
+
+        existing = (
+            db.query(PurchaseOrderApproval)
+            .filter(PurchaseOrderApproval.purchase_order_id == po.id, PurchaseOrderApproval.approver_user_id == user.id)
+            .first()
+        )
+        if existing:
+            raise HTTPException(status_code=400, detail="You have already recorded an approval for this Purchase Order.")
+
+        approved_count = (
+            db.query(PurchaseOrderApproval)
+            .filter(PurchaseOrderApproval.purchase_order_id == po.id, PurchaseOrderApproval.decision == "approved")
+            .count()
+        )
+        if approved_count >= int(po.required_approvals or 0):
+            raise HTTPException(status_code=400, detail="This Purchase Order already has the required approvals.")
+
+        now_utc = datetime.now(timezone.utc)
+        db.add(
+            PurchaseOrderApproval(
+                purchase_order_id=po.id,
+                approver_user_id=user.id,
+                approval_level=approved_count + 1,
+                decision="approved",
+                reason=(req.reason or "").strip()[:2000] or None,
+            )
+        )
+        db.flush()
+        approved_count += 1
+
+        issued = approved_count >= int(po.required_approvals or 0)
+        if issued:
+            po.status = "issued"
+            po.approval_status = "approved"
+            revision = (
+                db.query(PurchaseOrderRevision)
+                .filter(PurchaseOrderRevision.purchase_order_id == po.id, PurchaseOrderRevision.revision_number == po.revision)
+                .first()
+            )
+            if revision:
+                revision.status = "approved"
+                revision.approved_by = user.id
+                revision.approved_at = now_utc
+                try:
+                    snap = json.loads(revision.snapshot_json)
+                    snap["status"] = "issued"
+                    revision.snapshot_json = json.dumps(snap, default=str)
+                except Exception:
+                    pass
+
+        db.commit()
+        db.refresh(po)
+
+    log_audit_event(
+        db,
+        ("PURCHASE_ORDER_APPROVED" if issued else "PURCHASE_ORDER_APPROVAL_RECORDED"),
+        "purchase_order",
+        po.id,
+        user=user,
+        details={"approval_level": approved_count, "required_approvals": po.required_approvals, "issued": issued},
+    )
+
+    if issued:
+        po_rfq = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
+        po_req = db.query(Requirement).filter(Requirement.id == po_rfq.requirement_id).first() if po_rfq else None
+        emit_integration_event_best_effort(
+            db,
+            org_id=po.org_id,
+            event_type="purchase_order.created",
+            entity_type="purchase_order",
+            entity_id=po.id,
+            rfq=po_rfq,
+            req_obj=po_req,
+            po=po,
+        )
+
+    return {
+        "status": "success",
+        "po_id": po.id,
+        "po_status": po.status,
+        "approval_status": po.approval_status,
+        "approvals_recorded": approved_count,
+        "required_approvals": int(po.required_approvals or 0),
+        "issued": issued,
+    }
+
+
+@router.get("/purchase-orders/{po_id}/approvals")
+def list_purchase_order_approvals(po_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    po = _resolve_accessible_po(db, po_id, user)
+    rows = (
+        db.query(PurchaseOrderApproval)
+        .filter(PurchaseOrderApproval.purchase_order_id == po.id)
+        .order_by(PurchaseOrderApproval.approval_level.asc())
+        .all()
+    )
+    return {
+        "po_id": po.id,
+        "required_approvals": int(po.required_approvals or 0),
+        "approval_status": po.approval_status,
+        "approvals": [
+            {
+                "id": r.id,
+                "approver_user_id": r.approver_user_id,
+                "approval_level": r.approval_level,
+                "decision": r.decision,
+                "reason": r.reason,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/purchase-orders/{po_id}/revisions")
+def revise_purchase_order(
+    po_id: str,
+    req: PORevisionRequest,
+    user: User = Depends(require_roles("approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Create an approved, numbered PO revision. The prior revision snapshot is preserved."""
+    reason = (req.reason or "").strip()
+    if not reason:
+        raise HTTPException(status_code=400, detail="A revision reason is required.")
+
+    with _quote_submit_lock:
+        po = _resolve_accessible_po(db, po_id, user, for_update=True)
+        if (po.status or "").lower() in {"cancelled", "delivered"}:
+            raise HTTPException(status_code=400, detail=f"Cannot revise a {po.status} Purchase Order.")
+
+        if req.delivery_address is not None:
+            po.delivery_address = req.delivery_address.strip()
+        if req.delivery_date is not None:
+            po.delivery_date = req.delivery_date
+        if req.expected_delivery_date is not None:
+            po.expected_delivery_date = req.expected_delivery_date
+        if req.payment_terms is not None:
+            po.payment_terms = req.payment_terms.strip()
+        if req.notes is not None:
+            po.notes = req.notes.strip()
+
+        if req.items:
+            for line in req.items:
+                item = (
+                    db.query(PurchaseOrderItem)
+                    .filter(PurchaseOrderItem.id == line.purchase_order_item_id, PurchaseOrderItem.purchase_order_id == po.id)
+                    .first()
+                )
+                if not item:
+                    raise HTTPException(status_code=400, detail=f"PO line item '{line.purchase_order_item_id}' not found on this PO.")
+                if line.quantity is not None:
+                    if line.quantity < 1:
+                        raise HTTPException(status_code=400, detail="Revised quantity must be at least 1.")
+                    item.quantity = line.quantity
+                if line.unit_price_paise is not None:
+                    if line.unit_price_paise < 0:
+                        raise HTTPException(status_code=400, detail="Revised unit price cannot be negative.")
+                    item.unit_price_paise = line.unit_price_paise
+                base = int(item.quantity) * int(item.unit_price_paise)
+                tax = (base * int(item.tax_rate_bps or 0)) // 10000
+                item.tax_basis_paise = base
+                item.tax_paise = tax
+                item.total_paise = base + tax
+
+            db.flush()
+            all_items = db.query(PurchaseOrderItem).filter(PurchaseOrderItem.purchase_order_id == po.id).all()
+            po.subtotal_paise = sum(int(i.quantity) * int(i.unit_price_paise) for i in all_items)
+            po.tax_paise = sum(int(i.tax_paise or 0) for i in all_items)
+            po.total_paise = int(po.subtotal_paise) + int(po.tax_paise) + int(po.delivery_paise or 0)
+
+        now_utc = datetime.now(timezone.utc)
+        po.revision = int(po.revision or 1) + 1
+        db.flush()
+        snapshot = _po_snapshot(db, po)
+        revision = PurchaseOrderRevision(
+            purchase_order_id=po.id,
+            revision_number=po.revision,
+            status="approved",
+            reason=reason[:2000],
+            snapshot_json=json.dumps(snapshot, default=str),
+            created_by=user.id,
+            approved_by=user.id,
+            approved_at=now_utc,
+        )
+        db.add(revision)
+        db.commit()
+        db.refresh(revision)
+        db.refresh(po)
+
+    log_audit_event(
+        db,
+        "PURCHASE_ORDER_REVISED",
+        "purchase_order",
+        po.id,
+        user=user,
+        details={"revision": po.revision, "reason": reason, "total_paise": int(po.total_paise or 0)},
+    )
+    return {
+        "status": "success",
+        "po_id": po.id,
+        "po_number": po.po_number,
+        "revision": po.revision,
+        "revision_id": revision.id,
+        "total_paise": int(po.total_paise or 0),
+        "total_inr": f"₹{int(po.total_paise or 0) / 100:,.2f}",
+    }
+
+
+@router.get("/purchase-orders/{po_id}/revisions")
+def list_purchase_order_revisions(po_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    po = _resolve_accessible_po(db, po_id, user)
+    rows = (
+        db.query(PurchaseOrderRevision)
+        .filter(PurchaseOrderRevision.purchase_order_id == po.id)
+        .order_by(PurchaseOrderRevision.revision_number.asc())
+        .all()
+    )
+    return {
+        "po_id": po.id,
+        "current_revision": int(po.revision or 1),
+        "revisions": [
+            {
+                "id": r.id,
+                "revision_number": r.revision_number,
+                "status": r.status,
+                "reason": r.reason,
+                "snapshot": json.loads(r.snapshot_json) if r.snapshot_json else None,
+                "created_by": r.created_by,
+                "approved_by": r.approved_by,
+                "approved_at": r.approved_at.isoformat() if r.approved_at else None,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+    }
+
+
+def _pdf_escape(value: str) -> str:
+    return str(value).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _build_po_pdf_bytes(lines: list[str]) -> bytes:
+    content = "BT\n/F1 9 Tf\n40 800 Td\n12 TL\n"
+    for line in lines:
+        content += f"({_pdf_escape(line)}) Tj\nT*\n"
+    content += "ET"
+    stream = content.encode("utf-8")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length " + str(len(stream)).encode("ascii") + b" >>\nstream\n" + stream + b"\nendstream",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for index, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{index} 0 obj\n".encode("ascii") + body + b"\nendobj\n"
+    xref_offset = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n".encode("ascii")
+    out += b"0000000000 65535 f \n"
+    for offset in offsets:
+        out += f"{offset:010d} 00000 n \n".encode("ascii")
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode("ascii")
+    return bytes(out)
+
+
+@router.get("/purchase-orders/{po_id}/pdf")
+def download_purchase_order_pdf(po_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    po = _resolve_accessible_po(db, po_id, user)
+    vendor = db.query(Vendor).filter(Vendor.id == po.vendor_id).first()
+    project = db.query(Project).filter(Project.id == po.project_id).first()
+    items = db.query(PurchaseOrderItem).filter(PurchaseOrderItem.purchase_order_id == po.id).all()
+    lines = [
+        "NANJILBUILDS — PURCHASE ORDER",
+        f"PO Number: {po.po_number}    Revision: {po.revision}    Status: {po.status}",
+        f"Project: {project.name if project else 'Direct Order'} ({project.project_code if project else ''})",
+        f"Supplier: {vendor.name if vendor else 'Supplier'}",
+        f"Delivery address: {po.delivery_address}",
+        f"Payment terms: {po.payment_terms or '-'}",
+        "",
+        "Material | Qty | Unit | Unit price (INR) | Tax | Line total (INR)",
+    ]
+    for item in items:
+        lines.append(
+            f"{item.material_name} | {item.quantity} | {item.unit} | "
+            f"{int(item.unit_price_paise) / 100:,.2f} | {int(item.tax_rate_bps) / 100:.2f}% | "
+            f"{int(item.total_paise) / 100:,.2f}"
+        )
+    lines += [
+        "",
+        f"Subtotal: INR {int(po.subtotal_paise) / 100:,.2f}",
+        f"Tax: INR {int(po.tax_paise) / 100:,.2f}",
+        f"Delivery: INR {int(po.delivery_paise) / 100:,.2f}",
+        f"Total: INR {int(po.total_paise) / 100:,.2f}",
+        "",
+        "This document is generated by NanjilBuilds. Commercial ownership is governed by the platform policy in force.",
+    ]
+    pdf = _build_po_pdf_bytes(lines)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{po.po_number}.pdf"'},
+    )
+
+
+def _resolve_accessible_po(db: Session, po_id: str, user: User, for_update: bool = False) -> PurchaseOrder:
+    q = db.query(PurchaseOrder).filter(or_(PurchaseOrder.id == po_id, PurchaseOrder.po_number == po_id))
+    if for_update and db.bind and db.bind.dialect.name == "postgresql":
+        q = q.with_for_update()
+    po = q.first()
+    if not po:
+        raise HTTPException(status_code=404, detail="Purchase order not found")
+    if user.role in ["platform_admin", "admin"]:
+        return po
+    if _is_vendor_user(user):
+        vnd = _resolve_vendor_for_user(db, user)
+        if not vnd or po.vendor_id != vnd.id:
+            raise HTTPException(status_code=403, detail="Access denied to this Purchase Order")
+        return po
+    if po.org_id != user.org_id:
+        raise HTTPException(status_code=403, detail="Access denied to this Purchase Order")
+    return po
+
+
+def _po_item_receipt_totals(db: Session, po_id: str) -> dict[str, dict[str, int]]:
+    rows = (
+        db.query(
+            GoodsReceiptItem.purchase_order_item_id,
+            func.coalesce(func.sum(GoodsReceiptItem.received_qty), 0),
+            func.coalesce(func.sum(GoodsReceiptItem.accepted_qty), 0),
+            func.coalesce(func.sum(GoodsReceiptItem.rejected_qty), 0),
+            func.coalesce(func.sum(GoodsReceiptItem.damaged_qty), 0),
+        )
+        .join(GoodsReceiptNote, GoodsReceiptNote.id == GoodsReceiptItem.grn_id)
+        .filter(GoodsReceiptNote.purchase_order_id == po_id)
+        .group_by(GoodsReceiptItem.purchase_order_item_id)
+        .all()
+    )
+    return {
+        poi_id: {
+            "received_qty": int(rec or 0),
+            "accepted_qty": int(acc or 0),
+            "rejected_qty": int(rej or 0),
+            "damaged_qty": int(dmg or 0),
+        }
+        for poi_id, rec, acc, rej, dmg in rows
+    }
+
 
 @router.get("/purchase-orders")
 def list_purchase_orders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    pos = db.query(PurchaseOrder).filter(PurchaseOrder.org_id == user.org_id).order_by(PurchaseOrder.created_at.desc()).all()
+    q = db.query(PurchaseOrder)
+    if user.role in ["platform_admin", "admin"]:
+        pass
+    elif _is_vendor_user(user):
+        vnd = _resolve_vendor_for_user(db, user)
+        if not vnd:
+            return []
+        q = q.filter(PurchaseOrder.vendor_id == vnd.id)
+    else:
+        q = q.filter(PurchaseOrder.org_id == user.org_id)
+
+    pos = q.order_by(PurchaseOrder.created_at.desc()).all()
     results = []
     for po in pos:
         v = db.query(Vendor).filter(Vendor.id == po.vendor_id).first()
+        proj = db.query(Project).filter(Project.id == po.project_id).first()
+        rfq_obj = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
+        grn_count = db.query(GoodsReceiptNote).filter(GoodsReceiptNote.purchase_order_id == po.id).count()
+        inv_count = db.query(POInvoice).filter(POInvoice.purchase_order_id == po.id).count()
+        paid_paise = int(
+            db.query(func.coalesce(func.sum(POPayment.amount_paise), 0))
+            .filter(POPayment.purchase_order_id == po.id)
+            .scalar()
+            or 0
+        )
         results.append({
             "id": po.id,
             "po_number": po.po_number,
+            "rfq_id": po.rfq_id,
+            "rfq_number": rfq_obj.rfq_number if rfq_obj else None,
+            "project_id": po.project_id,
+            "project_name": proj.name if proj else "Direct Order",
+            "project_code": proj.project_code if proj else "",
+            "vendor_id": po.vendor_id,
             "vendor_name": v.name if v else "Unknown",
+            "vendor_town": v.town if v else "",
             "status": po.status,
             "total_paise": po.total_paise,
             "total_inr": f"₹{po.total_paise / 100:,.2f}",
+            "paid_paise": paid_paise,
+            "paid_inr": f"₹{paid_paise / 100:,.2f}",
+            "grns_count": grn_count,
+            "invoices_count": inv_count,
             "delivery_address": po.delivery_address,
+            "delivery_date": po.delivery_date.isoformat() if po.delivery_date else None,
+            "expected_delivery_date": po.expected_delivery_date.isoformat() if po.expected_delivery_date else None,
+            "delivery_schedule_notes": po.delivery_schedule_notes,
+            "acknowledged_at": po.acknowledged_at.isoformat() if po.acknowledged_at else None,
+            "pdf_url": po.pdf_url or f"/api/v1/procurement/purchase-orders/{po.id}/pdf",
             "created_at": po.created_at.isoformat()
         })
     return results
 
+
 @router.get("/purchase-orders/{po_id}")
 def get_po_detail(po_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id, PurchaseOrder.org_id == user.org_id).first()
-    if not po:
-        raise HTTPException(status_code=404, detail="Purchase order not found")
+    po = _resolve_accessible_po(db, po_id, user)
     v = db.query(Vendor).filter(Vendor.id == po.vendor_id).first()
+    proj = db.query(Project).filter(Project.id == po.project_id).first()
+    rfq_obj = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
     items = db.query(PurchaseOrderItem).filter(PurchaseOrderItem.purchase_order_id == po.id).all()
+    totals_map = _po_item_receipt_totals(db, po.id)
+
+    grns = (
+        db.query(GoodsReceiptNote)
+        .filter(GoodsReceiptNote.purchase_order_id == po.id)
+        .order_by(GoodsReceiptNote.received_at.desc())
+        .all()
+    )
+    grn_list = []
+    for g in grns:
+        g_items = db.query(GoodsReceiptItem).filter(GoodsReceiptItem.grn_id == g.id).all()
+        grn_list.append({
+            "id": g.id,
+            "grn_number": g.grn_number,
+            "delivery_challan_no": g.delivery_challan_no,
+            "received_by": g.received_by,
+            "received_at": g.received_at.isoformat() if g.received_at else None,
+            "notes": g.notes,
+            "items": [
+                {
+                    "id": gi.id,
+                    "purchase_order_item_id": gi.purchase_order_item_id,
+                    "received_qty": gi.received_qty,
+                    "accepted_qty": gi.accepted_qty,
+                    "rejected_qty": gi.rejected_qty,
+                    "damaged_qty": gi.damaged_qty,
+                    "remarks": gi.remarks,
+                }
+                for gi in g_items
+            ],
+        })
+
+    invs = (
+        db.query(POInvoice)
+        .filter(POInvoice.purchase_order_id == po.id)
+        .order_by(POInvoice.created_at.desc())
+        .all()
+    )
+    pays = (
+        db.query(POPayment)
+        .filter(POPayment.purchase_order_id == po.id)
+        .order_by(POPayment.paid_at.desc())
+        .all()
+    )
+    paid_paise = sum(int(p.amount_paise or 0) for p in pays)
+    invoiced_paise = sum(int(i.amount_paise or 0) for i in invs if i.status != "rejected")
 
     return {
         "id": po.id,
         "po_number": po.po_number,
+        "rfq_id": po.rfq_id,
+        "rfq_number": rfq_obj.rfq_number if rfq_obj else None,
+        "project_id": po.project_id,
+        "project_name": proj.name if proj else "Direct Order",
+        "project_code": proj.project_code if proj else "",
         "vendor": {
             "id": v.id if v else "",
             "name": v.name if v else "Unknown",
             "phone": v.phone if v else "",
-            "address": v.address if v else ""
+            "address": v.address if v else "",
+            "town": v.town if v else "",
         },
         "status": po.status,
+        "approval_status": po.approval_status,
+        "required_approvals": int(po.required_approvals or 0),
+        "revision": int(po.revision or 1),
         "subtotal_paise": po.subtotal_paise,
         "tax_paise": po.tax_paise,
         "delivery_paise": po.delivery_paise,
         "total_paise": po.total_paise,
         "total_inr": f"₹{po.total_paise / 100:,.2f}",
         "delivery_address": po.delivery_address,
+        "delivery_date": po.delivery_date.isoformat() if po.delivery_date else None,
+        "expected_delivery_date": po.expected_delivery_date.isoformat() if po.expected_delivery_date else None,
+        "delivery_schedule_notes": po.delivery_schedule_notes,
+        "acknowledged_at": po.acknowledged_at.isoformat() if po.acknowledged_at else None,
+        "cancelled_at": po.cancelled_at.isoformat() if po.cancelled_at else None,
+        "cancellation_reason": po.cancellation_reason,
         "payment_terms": po.payment_terms,
+        "notes": po.notes,
+        "pdf_url": po.pdf_url or f"/api/v1/procurement/purchase-orders/{po.id}/pdf",
+        "created_at": po.created_at.isoformat(),
         "items": [
             {
+                "id": it.id,
                 "material_name": it.material_name,
                 "quantity": it.quantity,
                 "unit": it.unit,
+                "unit_price_paise": it.unit_price_paise,
                 "unit_price_inr": f"₹{it.unit_price_paise / 100:,.2f}",
                 "tax_rate": f"{it.tax_rate_bps / 100.0}%",
-                "total_inr": f"₹{it.total_paise / 100:,.2f}"
-            } for it in items
-        ]
+                "total_paise": it.total_paise,
+                "total_inr": f"₹{it.total_paise / 100:,.2f}",
+                "received_qty": totals_map.get(it.id, {}).get("received_qty", 0),
+                "accepted_qty": totals_map.get(it.id, {}).get("accepted_qty", 0),
+                "rejected_qty": totals_map.get(it.id, {}).get("rejected_qty", 0),
+                "damaged_qty": totals_map.get(it.id, {}).get("damaged_qty", 0),
+                "remaining_qty": max(0, int(it.quantity) - totals_map.get(it.id, {}).get("accepted_qty", 0)),
+            }
+            for it in items
+        ],
+        "grns": grn_list,
+        "approvals": [
+            {
+                "id": ap.id,
+                "approver_user_id": ap.approver_user_id,
+                "approval_level": ap.approval_level,
+                "decision": ap.decision,
+                "reason": ap.reason,
+                "created_at": ap.created_at.isoformat() if ap.created_at else None,
+            }
+            for ap in db.query(PurchaseOrderApproval)
+            .filter(PurchaseOrderApproval.purchase_order_id == po.id)
+            .order_by(PurchaseOrderApproval.approval_level.asc())
+            .all()
+        ],
+        "revisions": [
+            {
+                "id": rv.id,
+                "revision_number": rv.revision_number,
+                "status": rv.status,
+                "reason": rv.reason,
+                "created_at": rv.created_at.isoformat() if rv.created_at else None,
+            }
+            for rv in db.query(PurchaseOrderRevision)
+            .filter(PurchaseOrderRevision.purchase_order_id == po.id)
+            .order_by(PurchaseOrderRevision.revision_number.asc())
+            .all()
+        ],
+        "invoices": [
+            {
+                "id": inv.id,
+                "invoice_number": inv.invoice_number,
+                "invoice_date": inv.invoice_date.isoformat() if inv.invoice_date else None,
+                "amount_paise": inv.amount_paise,
+                "amount_inr": f"₹{inv.amount_paise / 100:,.2f}",
+                "status": inv.status,
+                "notes": inv.notes,
+                "reviewed_at": inv.reviewed_at.isoformat() if inv.reviewed_at else None,
+                "created_at": inv.created_at.isoformat(),
+            }
+            for inv in invs
+        ],
+        "payments": [
+            {
+                "id": pay.id,
+                "invoice_id": pay.invoice_id,
+                "payment_reference": pay.payment_reference,
+                "payment_mode": pay.payment_mode,
+                "amount_paise": pay.amount_paise,
+                "amount_inr": f"₹{pay.amount_paise / 100:,.2f}",
+                "paid_at": pay.paid_at.isoformat() if pay.paid_at else None,
+                "notes": pay.notes,
+            }
+            for pay in pays
+        ],
+        "financial_summary": {
+            "total_paise": po.total_paise,
+            "invoiced_paise": invoiced_paise,
+            "paid_paise": paid_paise,
+            "balance_paise": max(0, int(po.total_paise) - paid_paise),
+        },
     }
+
+
+@router.post("/purchase-orders/{po_id}/acknowledge")
+def acknowledge_po(
+    po_id: str,
+    req: AcknowledgePORequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    if not _is_vendor_user(user) and user.role not in ["platform_admin", "admin"]:
+        raise HTTPException(status_code=403, detail="Only the awarded vendor or an admin can acknowledge this PO.")
+
+    cur_status = (po.status or "").strip().lower()
+    if cur_status not in {"issued", "acknowledged"}:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot acknowledge or reschedule a PO in '{cur_status}' status.",
+        )
+
+    now = datetime.now(timezone.utc)
+    if cur_status == "issued":
+        po.status = "acknowledged"
+        po.acknowledged_at = now
+        po.acknowledged_by = user.id
+    if req.expected_delivery_date is not None:
+        po.expected_delivery_date = req.expected_delivery_date
+    if req.delivery_schedule_notes is not None:
+        po.delivery_schedule_notes = req.delivery_schedule_notes.strip() or None
+    if req.notes:
+        po.notes = req.notes.strip()
+    po.updated_at = now
+    db.commit()
+
+    log_audit_event(
+        db,
+        "PO_ACKNOWLEDGED",
+        "purchase_order",
+        po.id,
+        user=user,
+        org_id=po.org_id,
+        details={
+            "po_number": po.po_number,
+            "expected_delivery_date": po.expected_delivery_date.isoformat() if po.expected_delivery_date else None,
+        },
+    )
+    po_rfq = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
+    po_req = db.query(Requirement).filter(Requirement.id == po_rfq.requirement_id).first() if po_rfq else None
+    emit_integration_event_best_effort(
+        db,
+        org_id=po.org_id,
+        event_type="purchase_order.status_updated",
+        entity_type="purchase_order",
+        entity_id=po.id,
+        rfq=po_rfq,
+        req_obj=po_req,
+        po=po,
+        extra_data={"previous_status": cur_status, "new_status": po.status},
+    )
+    return {
+        "status": "success",
+        "id": po.id,
+        "po_number": po.po_number,
+        "po_status": po.status,
+        "acknowledged_at": po.acknowledged_at.isoformat() if po.acknowledged_at else None,
+        "expected_delivery_date": po.expected_delivery_date.isoformat() if po.expected_delivery_date else None,
+        "delivery_schedule_notes": po.delivery_schedule_notes,
+    }
+
 
 @router.patch("/purchase-orders/{po_id}/status")
 def update_po_status(
@@ -1166,20 +3294,327 @@ def update_po_status(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id, PurchaseOrder.org_id == user.org_id).first()
-    if not po:
-        raise HTTPException(status_code=404, detail="Purchase order not found")
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    next_status = (req.status or "").strip().lower()
+    cur_status = (po.status or "").strip().lower()
 
-    allowed_statuses = ["acknowledged", "part_delivered", "delivered", "cancelled"]
-    if req.status not in allowed_statuses:
-        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {allowed_statuses}")
+    allowed_next = _PO_ALLOWED_TRANSITIONS.get(cur_status, set())
+    if next_status not in allowed_next:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid monotonic transition from '{cur_status}' to '{next_status}'. Allowed next states: {sorted(list(allowed_next))}",
+        )
 
-    po.status = req.status
+    if _is_vendor_user(user):
+        if next_status != "acknowledged":
+            raise HTTPException(
+                status_code=403,
+                detail="Vendors can only acknowledge an issued Purchase Order. Delivery acceptance/cancellation must be confirmed by the builder.",
+            )
+    elif user.role not in ["buyer", "approver", "admin", "platform_admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized to update Purchase Order status.")
+
+    now = datetime.now(timezone.utc)
+    po.status = next_status
+    if next_status == "acknowledged":
+        po.acknowledged_at = po.acknowledged_at or now
+        po.acknowledged_by = po.acknowledged_by or user.id
+        if req.expected_delivery_date is not None:
+            po.expected_delivery_date = req.expected_delivery_date
+        if req.delivery_schedule_notes is not None:
+            po.delivery_schedule_notes = req.delivery_schedule_notes.strip() or None
+    elif next_status == "cancelled":
+        po.cancelled_at = now
+        if req.notes:
+            po.cancellation_reason = req.notes.strip()
+    if req.notes and next_status != "cancelled":
+        po.notes = req.notes.strip()
+    po.updated_at = now
     db.commit()
 
-    log_audit_event(db, "PO_STATUS_UPDATED", "purchase_order", po.id, user=user, details={"new_status": req.status, "notes": req.notes})
+    log_audit_event(db, "PO_STATUS_UPDATED", "purchase_order", po.id, user=user, org_id=po.org_id, details={"previous_status": cur_status, "new_status": next_status, "notes": req.notes})
+    po_rfq = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
+    po_req = db.query(Requirement).filter(Requirement.id == po_rfq.requirement_id).first() if po_rfq else None
+    emit_integration_event_best_effort(
+        db,
+        org_id=po.org_id,
+        event_type="purchase_order.status_updated",
+        entity_type="purchase_order",
+        entity_id=po.id,
+        rfq=po_rfq,
+        req_obj=po_req,
+        po=po,
+        extra_data={"previous_status": cur_status, "new_status": po.status},
+    )
 
-    return {"status": "success", "po_number": po.po_number, "new_status": po.status}
+    return {"status": "success", "id": po.id, "po_number": po.po_number, "new_status": po.status}
+
+
+@router.post("/purchase-orders/{po_id}/grn")
+def create_po_grn(
+    po_id: str,
+    req: CreateGRNRequest,
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    cur_status = (po.status or "").strip().lower()
+    if cur_status not in {"issued", "acknowledged", "part_delivered"}:
+        raise HTTPException(status_code=400, detail=f"Cannot record GRN when PO is in '{cur_status}' status.")
+    if not req.items:
+        raise HTTPException(status_code=400, detail="At least one receipt line item is required.")
+
+    po_items = db.query(PurchaseOrderItem).filter(PurchaseOrderItem.purchase_order_id == po.id).all()
+    po_item_map = {it.id: it for it in po_items}
+    existing_totals = _po_item_receipt_totals(db, po.id)
+
+    seen_item_ids = set()
+    for line in req.items:
+        if line.purchase_order_item_id in seen_item_ids:
+            raise HTTPException(status_code=400, detail="Duplicate purchase_order_item_id within the same GRN is not allowed.")
+        seen_item_ids.add(line.purchase_order_item_id)
+        poi = po_item_map.get(line.purchase_order_item_id)
+        if not poi:
+            raise HTTPException(status_code=404, detail=f"PO line item '{line.purchase_order_item_id}' not found on this PO.")
+        if line.received_qty <= 0 or line.accepted_qty < 0 or line.rejected_qty < 0 or line.damaged_qty < 0:
+            raise HTTPException(status_code=400, detail="Receipt quantities must be valid non-negative integers with received_qty > 0.")
+        if line.accepted_qty + line.rejected_qty + line.damaged_qty != line.received_qty:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Item '{poi.material_name}': accepted ({line.accepted_qty}) + rejected ({line.rejected_qty}) + damaged ({line.damaged_qty}) must equal received ({line.received_qty}).",
+            )
+        prev_accepted = existing_totals.get(poi.id, {}).get("accepted_qty", 0)
+        if prev_accepted + line.accepted_qty > int(poi.quantity):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Over-receipt rejected for '{poi.material_name}': ordered {poi.quantity}, already accepted {prev_accepted}, attempted {line.accepted_qty}.",
+            )
+
+    grn_no = (req.grn_number or "").strip()
+    if not grn_no:
+        grn_no = _allocate_sequential_number(db, f"GRN-{po.po_number}-", GoodsReceiptNote.grn_number, width=3)
+
+    now = datetime.now(timezone.utc)
+    new_grn = GoodsReceiptNote(
+        purchase_order_id=po.id,
+        org_id=po.org_id,
+        grn_number=grn_no,
+        delivery_challan_no=req.delivery_challan_no.strip() if req.delivery_challan_no else None,
+        received_by=user.id,
+        received_at=now,
+        notes=req.notes.strip() if req.notes else None,
+    )
+    try:
+        with db.begin_nested():
+            db.add(new_grn)
+            db.flush()
+            for line in req.items:
+                db.add(
+                    GoodsReceiptItem(
+                        grn_id=new_grn.id,
+                        purchase_order_item_id=line.purchase_order_item_id,
+                        received_qty=line.received_qty,
+                        accepted_qty=line.accepted_qty,
+                        rejected_qty=line.rejected_qty,
+                        damaged_qty=line.damaged_qty,
+                        remarks=line.remarks.strip() if line.remarks else None,
+                    )
+                )
+            db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"GRN number '{grn_no}' already exists for this PO.")
+
+    # Auto-compute whether all ordered items have now been accepted in full
+    updated_totals = _po_item_receipt_totals(db, po.id)
+    all_fulfilled = all(updated_totals.get(it.id, {}).get("accepted_qty", 0) >= int(it.quantity) for it in po_items)
+    po.status = "delivered" if all_fulfilled else "part_delivered"
+    po.updated_at = now
+    db.commit()
+
+    log_audit_event(
+        db,
+        "PO_GRN_RECORDED",
+        "purchase_order",
+        po.id,
+        user=user,
+        org_id=po.org_id,
+        details={"grn_id": new_grn.id, "grn_number": grn_no, "new_po_status": po.status},
+    )
+    po_rfq = db.query(RFQ).filter(RFQ.id == po.rfq_id).first()
+    po_req = db.query(Requirement).filter(Requirement.id == po_rfq.requirement_id).first() if po_rfq else None
+    emit_integration_event_best_effort(
+        db,
+        org_id=po.org_id,
+        event_type="purchase_order.status_updated",
+        entity_type="purchase_order",
+        entity_id=po.id,
+        rfq=po_rfq,
+        req_obj=po_req,
+        po=po,
+        extra_data={"previous_status": cur_status, "new_status": po.status, "grn_number": grn_no},
+    )
+    return {
+        "status": "success",
+        "grn_id": new_grn.id,
+        "grn_number": grn_no,
+        "po_status": po.status,
+        "all_fulfilled": all_fulfilled,
+    }
+
+
+@router.post("/purchase-orders/{po_id}/invoices")
+def submit_po_invoice(
+    po_id: str,
+    req: CreatePOInvoiceRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    if (po.status or "").strip().lower() == "cancelled":
+        raise HTTPException(status_code=400, detail="Cannot submit an invoice for a cancelled Purchase Order.")
+
+    inv_no = (req.invoice_number or "").strip()
+    if not inv_no:
+        raise HTTPException(status_code=400, detail="invoice_number is required.")
+    amt = req.amount_paise if req.amount_paise is not None else round((req.amount_inr or 0) * 100)
+    if amt <= 0:
+        raise HTTPException(status_code=400, detail="Invoice amount must be positive.")
+
+    inv = POInvoice(
+        purchase_order_id=po.id,
+        vendor_id=po.vendor_id,
+        invoice_number=inv_no,
+        invoice_date=req.invoice_date,
+        amount_paise=int(amt),
+        status="submitted",
+        submitted_by=user.id,
+        notes=req.notes.strip() if req.notes else None,
+    )
+    try:
+        with db.begin_nested():
+            db.add(inv)
+            db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"Invoice number '{inv_no}' already exists on this PO.")
+
+    db.commit()
+    db.refresh(inv)
+    log_audit_event(db, "PO_INVOICE_SUBMITTED", "po_invoice", inv.id, user=user, org_id=po.org_id, details={"invoice_number": inv_no, "amount_paise": amt})
+    return {
+        "id": inv.id,
+        "invoice_number": inv.invoice_number,
+        "amount_paise": inv.amount_paise,
+        "amount_inr": f"₹{inv.amount_paise / 100:,.2f}",
+        "status": inv.status,
+    }
+
+
+@router.post("/purchase-orders/{po_id}/invoices/{invoice_id}/review")
+def review_po_invoice(
+    po_id: str,
+    invoice_id: str,
+    req: ReviewPOInvoiceRequest,
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    inv = db.query(POInvoice).filter(POInvoice.id == invoice_id, POInvoice.purchase_order_id == po.id).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found on this PO.")
+    dec = (req.decision or "").strip().lower()
+    if dec not in {"approved", "rejected"}:
+        raise HTTPException(status_code=400, detail="decision must be 'approved' or 'rejected'.")
+    if inv.status == "paid":
+        raise HTTPException(status_code=400, detail="Cannot review an invoice already marked as paid.")
+
+    inv.status = dec
+    inv.reviewed_by = user.id
+    inv.reviewed_at = datetime.now(timezone.utc)
+    if req.notes:
+        inv.notes = req.notes.strip()
+    db.commit()
+    return {"id": inv.id, "status": inv.status, "reviewed_at": inv.reviewed_at.isoformat()}
+
+
+@router.post("/purchase-orders/{po_id}/payments")
+def record_po_payment(
+    po_id: str,
+    req: CreatePOPaymentRequest,
+    user: User = Depends(require_roles("buyer", "approver", "admin")),
+    db: Session = Depends(get_db),
+):
+    po = _resolve_accessible_po(db, po_id, user, for_update=True)
+    if (po.status or "").strip().lower() == "cancelled":
+        raise HTTPException(status_code=400, detail="Cannot record payment on a cancelled Purchase Order.")
+
+    pay_ref = (req.payment_reference or "").strip()
+    if not pay_ref:
+        raise HTTPException(status_code=400, detail="payment_reference is required.")
+    amt = req.amount_paise if req.amount_paise is not None else round((req.amount_inr or 0) * 100)
+    if amt <= 0:
+        raise HTTPException(status_code=400, detail="Payment amount must be positive.")
+
+    already_paid = int(
+        db.query(func.coalesce(func.sum(POPayment.amount_paise), 0))
+        .filter(POPayment.purchase_order_id == po.id)
+        .scalar()
+        or 0
+    )
+    if already_paid + int(amt) > int(po.total_paise):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Over-payment rejected: PO total {po.total_paise} paise, already paid {already_paid} paise, attempted {amt} paise.",
+        )
+
+    linked_inv = None
+    if req.invoice_id:
+        linked_inv = db.query(POInvoice).filter(POInvoice.id == req.invoice_id, POInvoice.purchase_order_id == po.id).first()
+        if not linked_inv:
+            raise HTTPException(status_code=404, detail="Referenced invoice not found on this PO.")
+        if linked_inv.status == "rejected":
+            raise HTTPException(status_code=400, detail="Cannot pay a rejected invoice.")
+
+    pay = POPayment(
+        purchase_order_id=po.id,
+        invoice_id=linked_inv.id if linked_inv else None,
+        payment_reference=pay_ref,
+        payment_mode=(req.payment_mode or "bank_transfer").strip(),
+        amount_paise=int(amt),
+        paid_at=req.paid_at or datetime.now(timezone.utc),
+        recorded_by=user.id,
+        notes=req.notes.strip() if req.notes else None,
+    )
+    try:
+        with db.begin_nested():
+            db.add(pay)
+            db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"Payment reference '{pay_ref}' already recorded on this PO.")
+
+    if linked_inv:
+        inv_paid = int(
+            db.query(func.coalesce(func.sum(POPayment.amount_paise), 0))
+            .filter(POPayment.invoice_id == linked_inv.id)
+            .scalar()
+            or 0
+        )
+        if inv_paid >= int(linked_inv.amount_paise):
+            linked_inv.status = "paid"
+
+    db.commit()
+    db.refresh(pay)
+    log_audit_event(db, "PO_PAYMENT_RECORDED", "po_payment", pay.id, user=user, org_id=po.org_id, details={"payment_reference": pay_ref, "amount_paise": amt})
+    return {
+        "id": pay.id,
+        "payment_reference": pay.payment_reference,
+        "amount_paise": pay.amount_paise,
+        "amount_inr": f"₹{pay.amount_paise / 100:,.2f}",
+        "total_paid_paise": already_paid + int(amt),
+        "balance_paise": max(0, int(po.total_paise) - (already_paid + int(amt))),
+    }
 
 @router.get("/builder/metrics")
 def get_builder_dashboard_metrics(

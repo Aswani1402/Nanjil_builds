@@ -84,8 +84,12 @@ def test_amal_indent_intake_and_idempotency():
     assert data2["status"] == "already_processed"
     assert data2["requirement_id"] == req_id
 
-    # Poll status from Amal perspective
-    status_resp = client.get(f"/api/v1/amal/status/{test_id}")
+    # Unauthenticated poll must be rejected
+    unauth_status_resp = client.get(f"/api/v1/amal/status/{test_id}")
+    assert unauth_status_resp.status_code == 401
+
+    # Poll status from Amal perspective using authorized key ID
+    status_resp = client.get(f"/api/v1/amal/status/{test_id}", headers={"X-Amal-Key-Id": amal_key})
     assert status_resp.status_code == 200
     assert status_resp.json()["sync_status"] == "processed"
 

@@ -57,3 +57,8 @@ Thumbs.db
 *.swo
 .neon
 *_results.json
+
+# Local verification artifacts
+scratch/
+*.log
+pg_integration_smoke.py

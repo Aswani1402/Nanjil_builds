@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, BigInteger, ForeignKey, Text, Date, Index, DateTime
+from sqlalchemy import Column, String, BigInteger, Integer, ForeignKey, Text, Date, Index, DateTime
 from sqlalchemy.orm import relationship
 from packages.db.models.base import Base, TimestampMixin, generate_ulid
 
@@ -27,11 +27,14 @@ class Requirement(Base, TimestampMixin):
     org_id = Column(String(32), ForeignKey("organizations.id"), nullable=False, index=True)
     project_id = Column(String(32), ForeignKey("projects.id"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
+    requirement_type = Column(String(32), default="material", server_default="material", nullable=False) # material | service | mixed
     source = Column(String(50), default="portal", nullable=False) # portal, amal
     external_id = Column(String(100), nullable=True, index=True) # e.g. Amal indent ID
+    integration_id = Column(String(32), ForeignKey("integrations.id"), nullable=True, index=True)
     status = Column(String(50), default="draft", nullable=False) # draft, submitted, rfq_created, quoted, awarded, closed
     delivery_address = Column(Text, nullable=False)
     delivery_date = Column(Date, nullable=True)
+    instructions = Column(Text, nullable=True)
     created_by = Column(String(32), ForeignKey("users.id"), nullable=False)
 
     project = relationship("Project", back_populates="requirements")
@@ -44,10 +47,15 @@ class RequirementLineItem(Base):
     id = Column(String(32), primary_key=True, default=lambda: generate_ulid("rli"))
     requirement_id = Column(String(32), ForeignKey("requirements.id"), nullable=False, index=True)
     material_id = Column(String(32), ForeignKey("materials.id"), nullable=True, index=True)
+    service_id = Column(String(32), ForeignKey("services.id"), nullable=True, index=True)
+    service_category_id = Column(String(32), nullable=True, index=True)
+    requirement_kind = Column(String(32), default="material", server_default="material", nullable=False) # material | service | equipment | labour
     material_name = Column(String(255), nullable=False)
     subcategory_name = Column(String(255), nullable=False)
     quantity = Column(BigInteger, default=1, nullable=False)
     unit = Column(String(50), default="Unit", nullable=False)
+    duration_text = Column(String(150), nullable=True)
+    capacity_or_workers = Column(String(150), nullable=True)
     target_price_paise = Column(BigInteger, nullable=True)
     spec_notes = Column(Text, nullable=True)
 
@@ -60,11 +68,15 @@ class RFQ(Base, TimestampMixin):
     org_id = Column(String(32), ForeignKey("organizations.id"), nullable=False, index=True)
     requirement_id = Column(String(32), ForeignKey("requirements.id"), nullable=False, index=True)
     rfq_number = Column(String(100), unique=True, nullable=False, index=True)
+    revision = Column(Integer, default=1, server_default="1", nullable=False)
+    parent_rfq_id = Column(String(32), nullable=True)
     title = Column(String(255), nullable=True)
     status = Column(String(50), default="open", nullable=False) # open, closed, awarded, cancelled
     submission_deadline = Column(Date, nullable=True)
     delivery_address = Column(Text, nullable=True)
     instructions = Column(Text, nullable=True)
+    eligibility_mode = Column(String(32), default="invite_only", server_default="invite_only", nullable=False) # invite_only | all_eligible
+    eligibility_location = Column(String(100), nullable=True)
 
     requirement = relationship("Requirement", back_populates="rfqs")
     line_items = relationship("RFQLineItem", back_populates="rfq", cascade="all, delete-orphan")
@@ -93,6 +105,8 @@ class RFQVendorInvitation(Base, TimestampMixin):
     rfq_id = Column(String(32), ForeignKey("rfqs.id"), nullable=False, index=True)
     vendor_id = Column(String(32), ForeignKey("vendors.id"), nullable=False, index=True)
     status = Column(String(50), default="invited", nullable=False) # invited, viewed, quoted, declined
+    first_opened_at = Column(DateTime, nullable=True)
+    first_responded_at = Column(DateTime, nullable=True)
 
     rfq = relationship("RFQ", back_populates="invitations")
     vendor = relationship("Vendor")

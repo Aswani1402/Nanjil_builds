@@ -681,7 +681,7 @@ export default function BuilderPortalPage() {
 
   if (!isLoggedIn && !loading) {
     return (
-      <div className="min-h-[75vh] flex items-center justify-center p-6 bg-slate-50">
+      <div className="portal-shell min-h-[75vh] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-6">
           <div className="w-16 h-16 bg-[#FF5500] text-black border-2 border-black flex items-center justify-center text-3xl font-black mx-auto shadow-[3px_3px_0px_#000]">
             🔒
@@ -712,7 +712,7 @@ export default function BuilderPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-black font-sans selection:bg-[#FF5500] selection:text-white pb-16">
+    <div className="portal-shell min-h-screen font-sans selection:bg-[#FDE7D2] selection:text-[#292522] pb-16">
       {/* Top Banner / Org Context Bar */}
       <div className="bg-white border-b-4 border-black px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -777,6 +777,12 @@ export default function BuilderPortalPage() {
             >
               POs ({pos.length})
             </button>
+            <Link
+              href="/portal/builder/integrations"
+              className="px-3 py-1.5 text-xs font-black uppercase border-2 border-black bg-[#00E5FF] text-black hover:bg-black hover:text-white transition"
+            >
+              ⚙️ API &amp; Webhooks
+            </Link>
           </div>
         </div>
       </div>
@@ -1284,6 +1290,22 @@ export default function BuilderPortalPage() {
                       <span className="text-xs font-black uppercase px-3 py-1 bg-[#FF5500] text-black border-2 border-black">
                         {req.status}
                       </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const detail = await fetchApi(`/procurement/requirements/${req.id}`, {
+                              headers: { Authorization: `Bearer ${token}` },
+                            });
+                            openCreateRfqModal(detail);
+                          } catch (err) {
+                            console.error("Error opening RFQ workflow:", err);
+                          }
+                        }}
+                        className="px-3 py-1.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                      >
+                        Create RFQ
+                      </button>
                       <button
                         type="button"
                         onClick={() => openRequirementDetail(req.id)}

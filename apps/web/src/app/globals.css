@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
-  --background-rgb: 248, 250, 252;
+  --nb-apricot: #fde7d2;
+  --nb-light-orange: #efa36b;
+  --nb-terracotta: #b94e24;
+  --nb-terracotta-dark: #7c2f12;
+  --nb-charcoal: #292522;
+  --nb-warm-bg: #fff7ed;
+  --nb-white: #ffffff;
+  --foreground-rgb: 41, 37, 34;
+  --background-rgb: 255, 247, 237;
   color-scheme: light;
 }
 
@@ -15,13 +22,13 @@ html {
 input,
 select,
 textarea {
-  color: #0f172a;
+  color: #292522;
   background-color: #ffffff;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #64748b;
+  color: #8a7f76;
   opacity: 1;
 }
 
@@ -30,7 +37,7 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #0f172a;
+  -webkit-text-fill-color: #292522;
   -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
   transition: background-color 5000s ease-in-out 0s;
 }
@@ -38,75 +45,85 @@ select:-webkit-autofill {
 body {
   color: rgb(var(--foreground-rgb));
   background: rgb(var(--background-rgb));
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Neo-Brutalist Core Utility Styles */
-.nb-border {
-  border: 2px solid #000000;
+::selection {
+  background-color: #fde7d2;
+  color: #292522;
 }
 
-.nb-border-heavy {
-  border: 4px solid #000000;
+:focus-visible {
+  outline: 2px solid #b94e24;
+  outline-offset: 2px;
 }
 
-.nb-shadow-sm {
-  box-shadow: 2px 2px 0px #000000;
+/* The portal workflows pre-date the public-site redesign and intentionally
+   keep their utility classes for maintainability. This scoped layer brings
+   their visual language back to the NanjilBuilds system without changing
+   workflow state, API calls, or role boundaries. */
+.portal-shell {
+  --portal-ink: var(--nb-charcoal);
+  --portal-accent: var(--nb-terracotta);
+  --portal-accent-soft: var(--nb-apricot);
+  --portal-border: #d9c6b7;
+  --portal-shadow: 0 12px 28px rgba(124, 47, 18, 0.12);
+  background: var(--nb-warm-bg);
+  color: var(--portal-ink);
+  overflow-x: hidden;
 }
 
-.nb-shadow {
-  box-shadow: 4px 4px 0px #000000;
+.portal-shell [class*="border-black"] {
+  border-color: var(--portal-border) !important;
 }
 
-.nb-shadow-lg {
-  box-shadow: 8px 8px 0px #000000;
+.portal-shell [class*="border-4"] {
+  border-width: 2px !important;
 }
 
-.nb-shadow-orange {
-  box-shadow: 4px 4px 0px #FF5500;
+.portal-shell [class*="bg-black"] {
+  background-color: var(--portal-ink) !important;
 }
 
-.nb-btn {
-  font-weight: 800;
-  border: 2px solid #000000;
-  box-shadow: 2px 2px 0px #000000;
-  transition: transform 0.05s ease, box-shadow 0.05s ease;
+.portal-shell [class*="text-black"] {
+  color: var(--portal-ink) !important;
 }
 
-.nb-btn:hover {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0px #000000;
+.portal-shell [class*="bg-[#FF5500]"],
+.portal-shell [class*="bg-[#00E5FF]"] {
+  background-color: var(--portal-accent) !important;
 }
 
-.nb-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px #000000;
+.portal-shell [class*="text-[#FF5500]"],
+.portal-shell [class*="text-[#00E5FF]"] {
+  color: var(--portal-accent) !important;
 }
 
-.nb-card {
-  background-color: #FFFFFF;
-  border: 2px solid #000000;
-  box-shadow: 4px 4px 0px #000000;
+.portal-shell [class*="shadow-["] {
+  box-shadow: var(--portal-shadow) !important;
 }
 
-.nb-card-pop {
-  background-color: #FFFFFF;
-  border: 4px solid #000000;
-  box-shadow: 8px 8px 0px #000000;
+.portal-shell [class*="transition-all"] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity !important;
 }
 
-.nb-input {
-  width: 100%;
-  border: 2px solid #000000;
-  box-shadow: 2px 2px 0px #000000;
-  padding: 0.625rem 0.875rem;
-  font-weight: 600;
-  background-color: #FFFFFF;
-  outline: none;
+.portal-shell :focus-visible {
+  outline-color: var(--portal-accent);
 }
 
-.nb-input:focus {
-  outline: none;
-  box-shadow: 3px 3px 0px #FF5500;
-  border-color: #000000;
+.portal-shell input:focus,
+.portal-shell select:focus,
+.portal-shell textarea:focus {
+  border-color: var(--portal-accent) !important;
+  box-shadow: 0 0 0 3px rgba(185, 78, 36, 0.18) !important;
+}
+
+@media (max-width: 640px) {
+  .portal-shell {
+    font-size: 0.96rem;
+  }
+
+  .portal-shell [class*="shadow-["] {
+    box-shadow: 0 6px 18px rgba(124, 47, 18, 0.1) !important;
+  }
 }
