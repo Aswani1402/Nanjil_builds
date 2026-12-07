@@ -34,6 +34,7 @@ function compileFiles() {
     module: ts.ModuleKind.CommonJS,
     moduleResolution: ts.ModuleResolutionKind.NodeJs,
     esModuleInterop: true,
+    resolveJsonModule: true,
     skipLibCheck: true,
     strict: false,
     baseUrl: WEB_ROOT,
@@ -460,6 +461,7 @@ Module._load = function (request) {
   if (request === "@/lib/integrations") return require(path.join(TMP_DIR, "lib", "integrations.js"));
   if (request === "@/lib/services-catalogue") return require(path.join(TMP_DIR, "lib", "services-catalogue.js"));
   if (request === "@/lib/units") return require(path.join(TMP_DIR, "lib", "units.js"));
+  if (request === "@/lib/public-fallback") return require(path.join(TMP_DIR, "lib", "public-fallback.js"));
   if (request === "@/lib/vendor-catalog-import") return require(path.join(TMP_DIR, "lib", "vendor-catalog-import.js"));
   if (request === "@/lib/whatsapp") return require(path.join(TMP_DIR, "lib", "whatsapp.js"));
   if (request === "next/server") {
@@ -502,7 +504,12 @@ describe("Connected Catalogue, Unit Normalization & Builder Integrations", () =>
   it("queries Postgres for /catalogue/categories & /catalogue/materials with dbConfigured guard", async () => {
     mockDbConfigured = false;
     const guardResp = await catCategoriesMod.GET();
-    assert.equal(guardResp.status, 503);
+    // Public read-only catalogue routes use the bundled directory when the
+    // deployment database is not configured; mutations/auth must still fail closed.
+    assert.equal(guardResp.status, 200);
+    const fallbackCats = await guardResp.json();
+    assert.equal(fallbackCats.length, 10);
+    assert.equal(fallbackCats[0].material_count > 0, true);
 
     mockDbConfigured = true;
     const catResp = await catCategoriesMod.GET();
@@ -518,6 +525,7 @@ describe("Connected Catalogue, Unit Normalization & Builder Integrations", () =>
   });
 
   it("enforces PUT /vendors/{id} auth guard, webhook encryption/signing, idempotency & quote qty locking", async () => {
+    mockDbConfigured = true;
     // 1. Unauthenticated PUT /vendors/{id} rejected with 401
     const putReq = new Request("http://localhost:3000/api/v1/vendors/vnd_pub", {
       method: "PUT",
@@ -646,6 +654,7 @@ describe("Connected Catalogue, Unit Normalization & Builder Integrations", () =>
   });
 
   it("supports Batch 4 Service / Equipment / Labour RFQ metadata and separated approved vs candidate providers", async () => {
+    mockDbConfigured = true;
     const svcBuyerToken = serverAuth.signToken({ sub: "usr_b1", org_id: "org_b1", role: "buyer" });
     const svcVendorsRes = await catchAllMod.GET(
       new Request("http://localhost:3000/api/v1/services/svc_1/vendors"),

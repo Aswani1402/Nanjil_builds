@@ -61,7 +61,18 @@ import {
   CANONICAL_UNITS,
   convertWithMaterial,
   normalizeUnit,
-} from "@/lib/units";import {
+} from "@/lib/units";
+import {
+  fallbackCategories,
+  fallbackCategorySubcategories,
+  fallbackMaterialDetail,
+  fallbackMaterials,
+  fallbackServiceCategories,
+  fallbackServiceDetail,
+  fallbackServices,
+  fallbackVendorDetail,
+  fallbackVendors,
+} from "@/lib/public-fallback";import {
   ConsentError,
   DEFAULT_CONSENT_VERSION,
   OTPError,
@@ -6395,7 +6406,74 @@ async function dispatch(req: NextRequest, path: string[]) {
   const method = req.method.toUpperCase();
   const [p0, p1, p2, p3, p4, p5] = path;
 
+  const publicFallback = () => {
+    const url = new URL(req.url);
+    if (method !== "GET") return null;
+
+    if (p0 === "vendors" && !p1) return listVendors(req).catch(() => json(fallbackVendors(url.searchParams)));
+    if (p0 === "vendors" && p1 && !p2 && p1 !== "me") {
+      return getVendor(p1).catch(() => {
+        const vendor = fallbackVendorDetail(p1);
+        return vendor ? json(vendor) : json({ detail: "Vendor not found" }, 404);
+      });
+    }
+    if (p0 === "catalogue" && p1 === "categories" && !p2) {
+      return sql<any>(
+        `select c.id, c.name, c.slug,
+                count(distinct m.id)::int as material_count,
+                count(distinct s.id)::int as subcategory_count
+         from material_categories c
+         left join material_subcategories s on s.category_id = c.id
+         left join materials m on m.category_id = c.id and m.is_active = true
+         group by c.id, c.name, c.slug
+         order by c.name asc`
+      )
+        .then((rows) =>
+          json(
+            rows.map((r: any) => ({
+              id: r.id,
+              name: r.name,
+              slug: r.slug,
+              material_count: num(r.material_count),
+              subcategory_count: num(r.subcategory_count),
+            }))
+          )
+        )
+        .catch(() => json(fallbackCategories()));
+    }
+    if (p0 === "catalogue" && p1 === "categories" && p2 && p3 === "subcategories") {
+      return listCategorySubcategories(p2).catch(() => {
+        const data = fallbackCategorySubcategories(p2);
+        return data ? json(data) : json({ detail: "Category not found" }, 404);
+      });
+    }
+    if (p0 === "catalogue" && p1 === "materials" && !p2) {
+      return json(fallbackMaterials(url.searchParams));
+    }
+    if (p0 === "catalogue" && p1 === "materials" && p2 && !p3) {
+      return materialDetail(p2).catch(() => {
+        const material = fallbackMaterialDetail(p2);
+        return material ? json(material) : json({ detail: "Material not found" }, 404);
+      });
+    }
+    if (p0 === "services" && !p1) {
+      return listServices(req).catch(() => json(fallbackServices(url.searchParams)));
+    }
+    if (p0 === "services" && p1 === "categories" && !p2) {
+      return listServiceCategories().catch(() => json(fallbackServiceCategories()));
+    }
+    if (p0 === "services" && p1 && !p2) {
+      return getServiceDetail(p1).catch(() => {
+        const service = fallbackServiceDetail(p1);
+        return service ? json(service) : json({ detail: "Service not found" }, 404);
+      });
+    }
+    return null;
+  };
+
   if (!dbConfigured()) {
+    const fallback = publicFallback();
+    if (fallback) return fallback;
     return json(
       {
         detail:

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbConfigured, num, sql, sqlOne } from "@/lib/neon";
+import { fallbackMaterials } from "@/lib/public-fallback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    const { searchParams: fallbackParams } = new URL(request.url);
     if (!dbConfigured()) {
-      return NextResponse.json({ error: "Database connection is not configured" }, { status: 503 });
+      return NextResponse.json(fallbackMaterials(fallbackParams));
     }
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() || "";
@@ -98,7 +100,8 @@ export async function GET(request: NextRequest) {
       limit,
       pages: Math.ceil(total / limit),
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to load materials" }, { status: 500 });
+  } catch {
+    const { searchParams } = new URL(request.url);
+    return NextResponse.json(fallbackMaterials(searchParams));
   }
 }

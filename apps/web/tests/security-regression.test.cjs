@@ -35,6 +35,7 @@ function compileTargetFiles() {
     module: ts.ModuleKind.CommonJS,
     moduleResolution: ts.ModuleResolutionKind.NodeJs,
     esModuleInterop: true,
+    resolveJsonModule: true,
     skipLibCheck: true,
     strict: false,
     baseUrl: WEB_ROOT,
@@ -1131,6 +1132,7 @@ Module._load = function (request, parent, isMain) {
   if (request === "@/lib/vendor-catalog-import") return require(path.join(TMP_COMPILED_DIR, "lib", "vendor-catalog-import.js"));
   if (request === "@/lib/whatsapp") return require(path.join(TMP_COMPILED_DIR, "lib", "whatsapp.js"));
   if (request === "@/lib/units") return require(path.join(TMP_COMPILED_DIR, "lib", "units.js"));
+  if (request === "@/lib/public-fallback") return require(path.join(TMP_COMPILED_DIR, "lib", "public-fallback.js"));
   if (request === "next/server") {
     return {
       NextRequest: globalThis.Request,

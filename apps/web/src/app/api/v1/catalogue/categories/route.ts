@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbConfigured, num, sql } from "@/lib/neon";
+import { fallbackCategories } from "@/lib/public-fallback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     if (!dbConfigured()) {
-      return NextResponse.json({ error: "Database connection is not configured" }, { status: 503 });
+      return NextResponse.json(fallbackCategories());
     }
     const rows = await sql<any>(
       `select c.id, c.name, c.slug,
@@ -28,7 +29,7 @@ export async function GET() {
         subcategory_count: num(r.subcategory_count),
       }))
     );
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to load categories" }, { status: 500 });
+  } catch {
+    return NextResponse.json(fallbackCategories());
   }
 }
