@@ -3,6 +3,26 @@ import { dbConfigured, newId, sql, sqlOne } from "@/lib/neon";
 import { hashPassword, signToken } from "@/lib/server-auth";
 
 export function getGoogleOAuthOrigin(request: NextRequest): string {
+  const configuredOrigin =
+    process.env.GOOGLE_OAUTH_ORIGIN ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.APP_URL;
+  if (configuredOrigin) {
+    try {
+      return new URL(configuredOrigin).origin;
+    } catch {
+      // Fall through to the request-derived origin below.
+    }
+  }
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host");
+  if (host && forwardedProto) {
+    return `${forwardedProto}://${host}`;
+  }
+
   const url = new URL(request.url);
   // Google Cloud Console registered http://localhost:3000/api/auth/callback/google
   if (url.hostname === "127.0.0.1") {

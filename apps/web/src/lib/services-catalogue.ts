@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { num, sql, sqlOne } from "@/lib/neon";
+import {
+  fallbackServiceCategories,
+  fallbackServices,
+} from "@/lib/public-fallback";
 import { type SessionUser } from "@/lib/server-auth";
 
 function j(data: any, status = 200) {
@@ -41,6 +45,9 @@ export async function listServiceCategories() {
      where is_active = true
      order by sort_order asc, name asc`
   );
+  if (cats.length === 0) {
+    return j(fallbackServiceCategories());
+  }
   const results: any[] = [];
   for (const c of cats) {
     const svcCountRow = await sqlOne<any>(
@@ -113,6 +120,12 @@ export async function listServices(req: NextRequest) {
 
   const totalRow = await sqlOne<any>(`select count(*)::int as c from services s ${whereSql}`, params);
   const total = num(totalRow?.c);
+  if (total === 0) {
+    // A configured but empty/unseeded deployment branch must not strand the
+    // public directory. The bundled directory is read-only and contains the
+    // same 47 services shipped with the application.
+    return j(fallbackServices(url.searchParams));
+  }
 
   const listParams = [...params, limit, (page - 1) * limit];
   const rows = await sql<any>(

@@ -50,6 +50,9 @@ export async function GET(request: NextRequest) {
       params
     );
     const total = num(totalRow?.total);
+    if (total === 0) {
+      return NextResponse.json(fallbackMaterials(fallbackParams));
+    }
 
     const listParams = [...params, limit, (page - 1) * limit];
     const rows = await sql<any>(

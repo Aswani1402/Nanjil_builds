@@ -395,6 +395,11 @@ async function listVendors(req: NextRequest) {
   const whereSql = `where ${where.join(" and ")}`;
 
   const totalRow = await sqlOne<any>(`select count(*)::int as total from vendors v ${whereSql}`, params);
+  if (num(totalRow?.total) === 0 && !materialId && !serviceId) {
+    // A configured but empty/unseeded branch should still expose the public
+    // bundled directory instead of stranding Vendors with an empty page.
+    return json(fallbackVendors(url.searchParams));
+  }
   const listParams = [...params, limit, (page - 1) * limit];
   const rows = await sql<any>(
     `select v.* from vendors v ${whereSql} order by v.is_verified desc, v.id asc limit $${listParams.length - 1} offset $${listParams.length}`,
