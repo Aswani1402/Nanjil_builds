@@ -115,3 +115,209 @@ def convert_quantity(quantity, from_unit: str | None, to_unit: str | None) -> De
 def round_quantity(quantity: Decimal, places: int = 3) -> Decimal:
     quantum = Decimal(1).scaleb(-places)
     return quantity.quantize(quantum, rounding=ROUND_HALF_UP)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Material-aware conversion rules (Part H of Task 18).
+#
+# These rules convert BETWEEN *different dimensions* only where an explicit,
+# universally-defined material factor exists. They are never applied silently:
+# the caller must pass `confirmed=True`, otherwise the original quantity/unit
+# is returned untouched with `requires_confirmation=True`.
+#
+#   "cement":  1 Bags = 50 Kg = 0.05 Tonnes   (standard, explicit 50 kg bag)
+#   "steel":    mass-only conversions          (Kg/Tonnes/Quintal are all mass;
+#                                              already handled by units_compatible)
+#   "bricks":   1 Thousand = 1000 Piece/Nos    (bulk unit has an explicit count
+#                                              definition of one thousand units)
+#
+# Deliberately NOT included (explicitly out of scope / would be invented):
+#   * sand / aggregate "Load" conversions — a tractor/tipper load has NO single
+#     reliable volume (varies 100–200 Cft by vehicle and material); we never
+#     invent a Load size. Load appears only in canonical *same-dimension* terms
+#     (Load <-> Load identity), and any Load<->Cft/Cum request is refused.
+#   * "Bundle"/"Roll"/"Sheet" counts for bricks/blocks — brick bundle quantities
+#     are supplier-specific (typically 250/500 per bundle) and are NOT defined
+#     here; only the exact "Thousand = 1000 pieces" count is a defined bulk rule.
+#
+# The original requested quantity and unit are always preserved in the response.
+# ─────────────────────────────────────────────────────────────────────────────
+MATERIAL_CONVERSION_RULES: dict[str, dict[tuple[str, str], str]] = {}
+
+# Material -> explicit (from_unit, to_unit) -> Decimal multiplicative factor.
+MATERIAL_CONVERSION_FACTORS: dict[str, dict[tuple[str, str], Decimal]] = {
+    "cement": {
+        ("Bags", "Kg"): Decimal("50"),
+        ("Kg", "Bags"): Decimal("0.02"),
+        ("Bags", "Tonnes"): Decimal("0.05"),
+        ("Tonnes", "Bags"): Decimal("20"),
+    },
+    "steel": {
+        ("Kg", "Tonnes"): Decimal("0.001"),
+        ("Tonnes", "Kg"): Decimal("1000"),
+        ("Kg", "Quintal"): Decimal("0.01"),
+        ("Quintal", "Kg"): Decimal("100"),
+    },
+    "bricks": {
+        ("Piece", "Thousand"): Decimal("0.001"),
+        ("Thousand", "Piece"): Decimal("1000"),
+        ("Nos", "Thousand"): Decimal("0.001"),
+        ("Thousand", "Nos"): Decimal("1000"),
+    },
+}
+
+# Bulk units whose meaning is ONLY the explicit count definition above.
+BULK_UNITS_WITH_EXPLICIT_DEFINITION = frozenset({"Thousand"})
+
+
+def convert_with_material(
+    quantity,
+    from_unit: str | None,
+    to_unit: str | None,
+    material: str | None = None,
+    confirmed: bool = False,
+):
+    """Convert a quantity between units.
+
+    - Same-unit and same-dimension conversions always work (kg -> Tonnes,
+      Cft -> Cum, Load -> Load identity, …).
+    - Cross-dimension conversions are applied ONLY when an explicit,
+      material-specific rule exists AND `confirmed=True`.
+    - Otherwise the original quantity/unit is returned untouched with
+      `requires_confirmation=True` (never a silent approximate conversion).
+
+    Returns a dict:
+      {quantity, from_unit, to_unit, converted_quantity, converted_quantity_value,
+       dimension, compatible, requires_confirmation, material, confirmed, detail}
+    """
+    from_unit_c = normalize_unit(from_unit)
+    to_unit_c = normalize_unit(to_unit)
+
+    # 0) Numerical validation - reject junk before any branch.
+    try:
+        value = Decimal(str(quantity))
+    except (InvalidOperation, TypeError, ValueError):
+        return {
+            "quantity": quantity,
+            "from_unit": from_unit_c or (from_unit or ""),
+            "to_unit": to_unit_c or (to_unit or ""),
+            "converted_quantity": None,
+            "converted_quantity_value": None,
+            "dimension": unit_dimension(to_unit),
+            "compatible": False,
+            "requires_confirmation": False,
+            "material": material,
+            "confirmed": False,
+            "detail": "Quantity must be a valid number.",
+        }
+    if value < 0:
+        return {
+            "quantity": quantity,
+            "from_unit": from_unit_c or (from_unit or ""),
+            "to_unit": to_unit_c or (to_unit or ""),
+            "converted_quantity": None,
+            "converted_quantity_value": None,
+            "dimension": unit_dimension(to_unit),
+            "compatible": False,
+            "requires_confirmation": False,
+            "material": material,
+            "confirmed": False,
+            "detail": "Quantity cannot be negative.",
+        }
+
+    same = from_unit_c == to_unit_c
+
+    # 1) Same canonical unit -> identity (always safe, including Load->Load).
+    if same:
+        return {
+            "quantity": float(quantity),
+            "from_unit": from_unit_c,
+            "to_unit": to_unit_c,
+            "converted_quantity": str(round_quantity(value)),
+            "converted_quantity_value": float(round_quantity(value)),
+            "dimension": unit_dimension(to_unit),
+            "compatible": True,
+            "requires_confirmation": False,
+            "material": material,
+            "confirmed": True,
+            "detail": "same unit",
+        }
+
+    # 2) Same-dimension, canonical conversion (kg -> Tonnes, Cft -> Cum …).
+    if units_compatible(from_unit, to_unit):
+        converted = convert_quantity(quantity, from_unit, to_unit)
+        return {
+            "quantity": float(quantity),
+            "from_unit": from_unit_c,
+            "to_unit": to_unit_c,
+            "converted_quantity": str(round_quantity(converted)),
+            "converted_quantity_value": float(round_quantity(converted)),
+            "dimension": unit_dimension(to_unit),
+            "compatible": True,
+            "requires_confirmation": False,
+            "material": material,
+            "confirmed": True,
+            "detail": "same-dimension conversion",
+        }
+
+    # 3) Cross-dimension: only via an explicit material rule + confirmation.
+    mat = (material or "").strip().lower()
+    rule_key = (from_unit_c, to_unit_c)
+    factors = MATERIAL_CONVERSION_FACTORS.get(mat, {})
+    factor = factors.get(rule_key)
+    if factor is None:
+        # No reliable rule -> refuse silently, return original unchanged.
+        # Bricks/blocks and sand/aggregate Load conversions fall here when
+        # an explicit definition is unavailable (we never invent one).
+        # This is a definitive rejection (not a "needs confirmation" gate):
+        # confirming can never unlock a rule that does not exist.
+        return {
+            "quantity": float(quantity),
+            "from_unit": from_unit_c,
+            "to_unit": to_unit_c,
+            "converted_quantity": str(round_quantity(value)),
+            "converted_quantity_value": float(round_quantity(value)),
+            "dimension": unit_dimension(to_unit),
+            "compatible": False,
+            "requires_confirmation": False,
+            "material": material,
+            "confirmed": False,
+            "detail": (
+                f"No reliable conversion rule for {from_unit_c}->{to_unit_c}"
+                + (f" for '{mat}'." if mat else ".")
+                + " Ambiguous or unsupported conversion is rejected."
+            ),
+        }
+
+    if not confirmed:
+        return {
+            "quantity": float(quantity),
+            "from_unit": from_unit_c,
+            "to_unit": to_unit_c,
+            "converted_quantity": str(round_quantity(value)),
+            "converted_quantity_value": float(round_quantity(value)),
+            "dimension": unit_dimension(to_unit),
+            "compatible": True,
+            "requires_confirmation": True,
+            "material": material,
+            "confirmed": False,
+            "detail": (
+                f"Conversion {from_unit_c}->{to_unit_c} for '{mat}' relies on the "
+                f"explicit factor {factor}. Original quantity/unit preserved until confirmed."
+            ),
+        }
+
+    converted = value * factor
+    return {
+        "quantity": float(quantity),
+        "from_unit": from_unit_c,
+        "to_unit": to_unit_c,
+        "converted_quantity": str(round_quantity(converted)),
+        "converted_quantity_value": float(round_quantity(converted)),
+        "dimension": unit_dimension(to_unit),
+        "compatible": True,
+        "requires_confirmation": False,
+        "material": material,
+        "confirmed": True,
+        "detail": f"material rule ({factor})",
+    }

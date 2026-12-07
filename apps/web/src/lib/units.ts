@@ -89,3 +89,137 @@ export function roundQuantity(quantity: number, places = 3): number {
   const factor = 10 ** places;
   return Math.round((quantity + Number.EPSILON) * factor) / factor;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Material-aware conversion rules (Part H of Task 18). Mirrors core/units.py.
+//
+// Cross-dimension conversions are applied ONLY where an explicit,
+// universally-defined material factor exists AND the caller confirms.
+//   "cement":  1 Bags = 50 Kg = 0.05 Tonnes  (explicit 50 kg bag)
+//   "steel":    mass-only conversions (Kg/Tonnes/Quintal are all mass anyway)
+//   "bricks":   1 Thousand = 1000 Piece/Nos  (explicit bulk count definition)
+//
+// Sand/aggregate "Load" sizes are NOT invented here (no reliable single
+// value), and brick bundle quantities are supplier-specific and not assumed.
+// Those conversions are refused as ambiguous.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const MATERIAL_CONVERSION_FACTORS: Record<string, Record<string, number>> = {
+  cement: {
+    "Bags->Kg": 50,
+    "Kg->Bags": 0.02,
+    "Bags->Tonnes": 0.05,
+    "Tonnes->Bags": 20,
+  },
+  steel: {
+    "Kg->Tonnes": 0.001,
+    "Tonnes->Kg": 1000,
+    "Kg->Quintal": 0.01,
+    "Quintal->Kg": 100,
+  },
+  bricks: {
+    "Piece->Thousand": 0.001,
+    "Thousand->Piece": 1000,
+    "Nos->Thousand": 0.001,
+    "Thousand->Nos": 1000,
+  },
+};
+
+export type MaterialConversionResult = {
+  quantity: number;
+  from_unit: string;
+  to_unit: string;
+  converted_quantity: string | null;
+  converted_quantity_value: number | null;
+  dimension: string | null;
+  compatible: boolean;
+  requires_confirmation: boolean;
+  material: string | null;
+  confirmed: boolean;
+  detail: string;
+};
+
+// Equivalent of Python's convert_with_material. Throws only on programming
+// errors; ambiguous/unsupported conversions return the original untouched.
+export function convertWithMaterial(
+  quantity: number,
+  fromUnit?: string | null,
+  toUnit?: string | null,
+  material?: string | null,
+  confirmed = false
+): MaterialConversionResult {
+  const fromUnitC = normalizeUnit(fromUnit);
+  const toUnitC = normalizeUnit(toUnit);
+  const value = Number(quantity);
+
+  if (!Number.isFinite(value)) {
+    return {
+      quantity, from_unit: fromUnitC || String(fromUnit || ""), to_unit: toUnitC || String(toUnit || ""),
+      converted_quantity: null, converted_quantity_value: null, dimension: unitDimension(toUnit),
+      compatible: false, requires_confirmation: false, material: material ?? null, confirmed: false,
+      detail: "Quantity must be a valid number.",
+    };
+  }
+  if (value < 0) {
+    return {
+      quantity, from_unit: fromUnitC || String(fromUnit || ""), to_unit: toUnitC || String(toUnit || ""),
+      converted_quantity: null, converted_quantity_value: null, dimension: unitDimension(toUnit),
+      compatible: false, requires_confirmation: false, material: material ?? null, confirmed: false,
+      detail: "Quantity cannot be negative.",
+    };
+  }
+
+  if (fromUnitC === toUnitC) {
+    const rounded = roundQuantity(value);
+    return {
+      quantity: value, from_unit: fromUnitC, to_unit: toUnitC,
+      converted_quantity: String(rounded), converted_quantity_value: rounded,
+      dimension: unitDimension(toUnit), compatible: true, requires_confirmation: false,
+      material: material ?? null, confirmed: true, detail: "same unit",
+    };
+  }
+
+  if (unitsCompatible(fromUnit, toUnit)) {
+    const converted = roundQuantity(convertQuantity(value, fromUnit, toUnit));
+    return {
+      quantity: value, from_unit: fromUnitC, to_unit: toUnitC,
+      converted_quantity: String(converted), converted_quantity_value: converted,
+      dimension: unitDimension(toUnit), compatible: true, requires_confirmation: false,
+      material: material ?? null, confirmed: true, detail: "same-dimension conversion",
+    };
+  }
+
+  // Cross-dimension: only via an explicit material rule + confirmation.
+  const mat = (material || "").trim().toLowerCase();
+  const key = `${fromUnitC}->${toUnitC}`;
+  const factor = MATERIAL_CONVERSION_FACTORS[mat]?.[key];
+  if (factor === undefined) {
+    // Definitive rejection: no rule exists, so confirmation can never unlock it.
+    return {
+      quantity: value, from_unit: fromUnitC, to_unit: toUnitC,
+      converted_quantity: String(roundQuantity(value)), converted_quantity_value: roundQuantity(value),
+      dimension: unitDimension(toUnit), compatible: false,
+      requires_confirmation: false, material: material ?? null, confirmed: false,
+      detail: `No reliable conversion rule for ${fromUnitC}->${toUnitC}` + (mat ? ` for '${mat}'.` : ".") +
+        " Ambiguous or unsupported conversion is rejected.",
+    };
+  }
+
+  if (!confirmed) {
+    return {
+      quantity: value, from_unit: fromUnitC, to_unit: toUnitC,
+      converted_quantity: String(roundQuantity(value)), converted_quantity_value: roundQuantity(value),
+      dimension: unitDimension(toUnit), compatible: true, requires_confirmation: true,
+      material: material ?? null, confirmed: false,
+      detail: `Conversion ${fromUnitC}->${toUnitC} for '${mat}' relies on the explicit factor ${factor}. Original quantity/unit preserved until confirmed.`,
+    };
+  }
+
+  const converted = roundQuantity(value * factor);
+  return {
+    quantity: value, from_unit: fromUnitC, to_unit: toUnitC,
+    converted_quantity: String(converted), converted_quantity_value: converted,
+    dimension: unitDimension(toUnit), compatible: true, requires_confirmation: false,
+    material: material ?? null, confirmed: true, detail: `material rule (${factor})`,
+  };
+}

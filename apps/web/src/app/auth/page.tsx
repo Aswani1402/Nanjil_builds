@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import NanjilBuildsLogo from '@/components/brand/NanjilBuildsLogo';
 
 type UserRole = 'builder' | 'vendor';
 type AuthMode = 'login' | 'register';
@@ -66,9 +67,9 @@ function AuthContent() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email.trim()) {
-      errs.email = 'Email address or username is required';
-    } else if (mode === 'register' && !emailRegex.test(email.trim())) {
-      errs.email = 'Please enter a valid email address';
+      errs.email = 'Email address is required';
+    } else if (!emailRegex.test(email.trim())) {
+      errs.email = 'Please enter your registered email address (a bare username is not recognised)';
     }
 
     if (!password) {
@@ -288,26 +289,28 @@ function AuthContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-black font-sans selection:bg-[#FF5500] selection:text-black py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FEF7EC] text-[#2C2624] font-sans selection:bg-[#B94D24] selection:text-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-xl mx-auto">
         {/* Brand Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-block">
-            <span className="text-3xl sm:text-4xl font-black uppercase tracking-tight bg-[#FF5500] text-black px-4 py-1 border-4 border-black shadow-[4px_4px_0px_#000]">
-              NANJILBUILDS.IN
-            </span>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/"
+            aria-label="NanjilBuilds home"
+            className="inline-flex border-4 border-[#2C2624] bg-white px-4 py-2 shadow-[4px_4px_0px_#2C2624]"
+          >
+            <NanjilBuildsLogo size="lg" variant="onLight" showTagline={false} />
           </Link>
-          <p className="mt-3 text-xs sm:text-sm font-black uppercase tracking-wider text-black">
+          <p className="mt-4 text-xs font-black uppercase tracking-wider text-[#2C2624] sm:text-sm">
             B2B Construction Procurement & Materials Platform &bull; Kanyakumari
           </p>
         </div>
 
         {/* Neo-brutalist Main Card */}
-        <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#000] p-6 sm:p-10">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-10">
           
           {/* USER TYPE SELECTOR (Builder / Vendor only) */}
           <div className="mb-6">
-            <label className="block text-xs font-black uppercase tracking-widest text-black mb-3">
+            <label className="block text-xs font-black uppercase tracking-widest text-[#2C2624] mb-3">
               SELECT ACCOUNT TYPE
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -318,10 +321,10 @@ function AuthContent() {
                   setErrors({});
                   setApiError(null);
                 }}
-                className={`py-3 px-3 text-center font-black uppercase tracking-wide text-xs sm:text-sm border-3 border-black transition-all flex items-center justify-center gap-2 ${
+                className={`py-3 px-3 text-center font-black uppercase tracking-wide text-xs sm:text-sm border-3 border-[#2C2624] transition-all flex items-center justify-center gap-2 ${
                   role === 'builder'
-                    ? 'bg-[#FF5500] text-black shadow-[4px_4px_0px_#000] -translate-y-1'
-                    : 'bg-white text-black hover:bg-slate-100'
+                    ? 'bg-[#B94D24] text-white shadow-[4px_4px_0px_#2C2624] -translate-y-1'
+                    : 'bg-white text-[#2C2624] hover:bg-[#FEF7EC]'
                 }`}
               >
                 <span>🏗️</span>
@@ -335,10 +338,10 @@ function AuthContent() {
                   setErrors({});
                   setApiError(null);
                 }}
-                className={`py-3 px-3 text-center font-black uppercase tracking-wide text-xs sm:text-sm border-3 border-black transition-all flex items-center justify-center gap-2 ${
+                className={`py-3 px-3 text-center font-black uppercase tracking-wide text-xs sm:text-sm border-3 border-[#2C2624] transition-all flex items-center justify-center gap-2 ${
                   role === 'vendor'
-                    ? 'bg-[#00E5FF] text-black shadow-[4px_4px_0px_#000] -translate-y-1'
-                    : 'bg-white text-black hover:bg-slate-100'
+                    ? 'bg-[#FFE1C3] text-[#2C2624] shadow-[4px_4px_0px_#2C2624] -translate-y-1'
+                    : 'bg-white text-[#2C2624] hover:bg-[#FEF7EC]'
                 }`}
               >
                 <span>🚛</span>
@@ -348,7 +351,7 @@ function AuthContent() {
           </div>
 
           {/* MODE TOGGLE: SIGN IN / CREATE ACCOUNT */}
-          <div className="flex border-3 border-black mb-6 bg-white shadow-[3px_3px_0px_#000]">
+          <div className="flex border-3 border-[#2C2624] mb-6 bg-white shadow-[3px_3px_0px_#2C2624]">
             <button
               type="button"
               onClick={() => {
@@ -358,8 +361,8 @@ function AuthContent() {
               }}
               className={`flex-1 py-3 text-center font-black uppercase text-xs sm:text-sm tracking-wider transition-colors ${
                 mode === 'login'
-                  ? 'bg-black text-white'
-                  : 'bg-white text-black hover:bg-[#FF5500]'
+                  ? 'bg-[#2C2624] text-white'
+                  : 'bg-white text-[#2C2624] hover:bg-[#B94D24]'
               }`}
             >
               Sign In
@@ -372,10 +375,10 @@ function AuthContent() {
                 setErrors({});
                 setApiError(null);
               }}
-              className={`flex-1 py-3 text-center font-black uppercase text-xs sm:text-sm tracking-wider border-l-3 border-black transition-colors ${
+              className={`flex-1 py-3 text-center font-black uppercase text-xs sm:text-sm tracking-wider border-l-3 border-[#2C2624] transition-colors ${
                 mode === 'register'
-                  ? 'bg-black text-white'
-                  : 'bg-white text-black hover:bg-[#FF5500]'
+                  ? 'bg-[#2C2624] text-white'
+                  : 'bg-white text-[#2C2624] hover:bg-[#B94D24]'
               }`}
             >
               Create Account
@@ -387,52 +390,54 @@ function AuthContent() {
             <button
               type="button"
               onClick={handleGoogleOAuth}
-              className="w-full py-3 px-4 bg-white hover:bg-slate-50 text-black font-black text-xs sm:text-sm uppercase tracking-wider border-3 border-black shadow-[4px_4px_0px_#000] active:translate-x-1 active:translate-y-1 active:shadow-none transition flex items-center justify-center gap-3"
+              className="w-full py-3 px-4 bg-white hover:bg-[#FEF7EC] text-[#2C2624] font-black text-xs sm:text-sm uppercase tracking-wider border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-1 active:translate-y-1 active:shadow-none transition flex items-center justify-center gap-3"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
-                  fill="#4285F4"
+                  fill="#7D301A"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
                 />
                 <path
-                  fill="#34A853"
+                  fill="#B94D24"
                   d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"
                 />
                 <path
-                  fill="#FBBC05"
+                  fill="#FFE1C3"
+                  stroke="#2C2624"
+                  strokeWidth="0.7"
                   d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
                 />
                 <path
-                  fill="#EA4335"
+                  fill="#2C2624"
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                 />
               </svg>
               <span>Continue with Google</span>
             </button>
-            <p className="mt-1.5 text-[11px] font-bold text-slate-500 text-center">
+            <p className="mt-1.5 text-[11px] font-bold text-[#2C2624] text-center">
               Official Google OAuth consent flow &bull; Zero password collection
             </p>
           </div>
 
           <div className="flex items-center gap-3 my-6">
-            <div className="flex-1 border-b-2 border-black"></div>
-            <span className="text-xs font-black uppercase text-black bg-white px-2 border border-black">
+            <div className="flex-1 border-b-2 border-[#2C2624]"></div>
+            <span className="text-xs font-black uppercase text-[#2C2624] bg-white px-2 border border-[#2C2624]">
               OR CONTINUE WITH EMAIL
             </span>
-            <div className="flex-1 border-b-2 border-black"></div>
+            <div className="flex-1 border-b-2 border-[#2C2624]"></div>
           </div>
 
           {/* STATUS NOTIFICATIONS */}
           {apiError && (
-            <div className="mb-6 p-3 bg-rose-50 border-3 border-black shadow-[4px_4px_0px_#000] text-black font-black text-xs uppercase flex items-center gap-2">
-              <span className="bg-[#FF5500] text-black px-2 py-0.5 border border-black">ERROR</span>
+            <div role="alert" className="mb-6 p-3 bg-[#FFE1C3] border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] text-[#2C2624] font-black text-xs uppercase flex items-center gap-2">
+              <span className="bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">ERROR</span>
               <span>{apiError}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-6 p-3 bg-emerald-50 border-3 border-black shadow-[4px_4px_0px_#000] text-black font-black text-xs uppercase flex items-center gap-2">
-              <span className="bg-[#00E676] text-black px-2 py-0.5 border border-black">SUCCESS</span>
+            <div role="status" className="mb-6 p-3 bg-[#FFE1C3] border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] text-[#2C2624] font-black text-xs uppercase flex items-center gap-2">
+              <span className="bg-[#2C2624] text-[#FEF7EC] px-2 py-0.5 border border-[#2C2624]">SUCCESS</span>
               <span>{successMsg}</span>
             </div>
           )}
@@ -443,58 +448,58 @@ function AuthContent() {
             {mode === 'register' && (
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Full Name <span className="text-[#FF5500]">*</span>
+                  Full Name <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. S. Arumugam"
-                  className="w-full bg-white border-2 border-black p-2.5 font-bold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-[#FF5500] shadow-[2px_2px_0px_#000]"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-[#2C2624] placeholder:text-[#2C2624]/40 focus:outline-none focus:ring-2 focus:ring-[#B94D24] shadow-[2px_2px_0px_#2C2624]"
                 />
                 {errors.fullName && (
-                  <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.fullName}</p>
+                  <p className="mt-1 text-xs font-black text-[#7D301A]">⚠ {errors.fullName}</p>
                 )}
               </div>
             )}
 
             {/* EMAIL ADDRESS */}
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-                Email Address or Username <span className="text-[#FF5500]">*</span>
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+                Email Address <span className="text-[#B94D24]">*</span>
               </label>
               <input
                 type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@domain.com"
-                className="w-full bg-white text-black border-2 border-black p-3 font-bold placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FF5500] shadow-[2px_2px_0px_#000]"
+                className="w-full bg-white text-[#2C2624] border-2 border-[#2C2624] p-3 font-bold placeholder:text-[#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24] shadow-[2px_2px_0px_#2C2624]"
               />
               {errors.email && (
-                <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.email}</p>
+                <p className="mt-1 text-xs font-black text-[#7D301A]">⚠ {errors.email}</p>
               )}
             </div>
 
             {/* VENDOR BUSINESS PROFILE DETAILS & PHONE OTP */}
             {mode === 'register' && role === 'vendor' && (
-              <div className="p-3 bg-slate-50 border-2 border-black space-y-3">
+              <div className="p-3 bg-[#FEF7EC] border-2 border-[#2C2624] space-y-3">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-                    Business / Store Name <span className="text-[#FF5500]">*</span>
+                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+                    Business / Store Name <span className="text-[#B94D24]">*</span>
                   </label>
                   <input
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                     placeholder="e.g. Kumari Cement & Steel Traders"
-                    className="w-full bg-white text-black border-2 border-black p-2.5 font-bold shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                    className="w-full bg-white text-[#2C2624] border-2 border-[#2C2624] p-2.5 font-bold shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
                   />
-                  {errors.businessName && <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.businessName}</p>}
+                  {errors.businessName && <p className="mt-1 text-xs font-black text-[#7D301A]">⚠ {errors.businessName}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                       Town / City
                     </label>
                     <input
@@ -502,11 +507,11 @@ function AuthContent() {
                       value={town}
                       onChange={(e) => setTown(e.target.value)}
                       placeholder="Nagercoil"
-                      className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                      className="w-full bg-white text-[#2C2624] border-2 border-[#2C2624] p-2 font-bold text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                       Pincode
                     </label>
                     <input
@@ -514,13 +519,13 @@ function AuthContent() {
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="629001"
-                      className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                      className="w-full bg-white text-[#2C2624] border-2 border-[#2C2624] p-2 font-bold text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                  <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                     Business Address
                   </label>
                   <input
@@ -528,52 +533,52 @@ function AuthContent() {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Door No, Street, Area"
-                    className="w-full bg-white text-black border-2 border-black p-2 font-bold text-xs"
+                    className="w-full bg-white text-[#2C2624] border-2 border-[#2C2624] p-2 font-bold text-xs"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-[#2C2624] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={dpdpConsent}
                     onChange={(e) => setDpdpConsent(e.target.checked)}
-                    className="w-4 h-4 accent-[#FF5500]"
+                    className="w-4 h-4 accent-[#B94D24]"
                   />
                   <span>Consent to WhatsApp RFQ notifications</span>
                 </label>
 
-                <label className="block text-xs font-black uppercase tracking-wider text-black">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624]">
                   Mobile Number (Vendor Verification)
                 </label>
                 <div className="flex gap-2">
-                  <span className="p-2.5 bg-slate-200 border-2 border-black text-xs font-black text-black">+91</span>
+                  <span className="p-2.5 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-black text-[#2C2624]">+91</span>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="98421XXXXX"
                     disabled={isOtpVerified}
-                    className="flex-1 bg-white text-black border-2 border-black p-2.5 font-bold shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500] disabled:bg-slate-100"
+                    className="flex-1 bg-white text-[#2C2624] border-2 border-[#2C2624] p-2.5 font-bold shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24] disabled:bg-[#FEF7EC]"
                   />
                   {!isOtpVerified && (
                     <button
                       type="button"
                       onClick={handleSendVendorOtp}
-                      className="px-3 py-2 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                      className="px-3 py-2 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] transition"
                     >
                       {otpSent ? 'Resend' : 'Send OTP'}
                     </button>
                   )}
                 </div>
-                {errors.phone && <p className="text-xs font-black text-rose-700">⚠ {errors.phone}</p>}
+                {errors.phone && <p className="text-xs font-black text-[#7D301A]">⚠ {errors.phone}</p>}
 
                 {otpSent && !isOtpVerified && (
-                  <div className="pt-2 border-t border-slate-300 space-y-2">
+                  <div className="pt-2 border-t border-[#2C2624] space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="block text-xs font-black uppercase text-black">
+                      <label className="block text-xs font-black uppercase text-[#2C2624]">
                         Enter 6-Digit OTP
                       </label>
-                      <span className="text-[10px] font-bold bg-amber-100 border border-black px-1.5 py-0.5 text-black">
+                      <span className="text-[10px] font-bold bg-[#FFE1C3] border border-[#2C2624] px-1.5 py-0.5 text-[#2C2624]">
                         {demoOtp ? `Demo Code: ${demoOtp}` : 'SMS OTP'}
                       </span>
                     </div>
@@ -584,22 +589,22 @@ function AuthContent() {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
                         placeholder="6-digit code"
-                        className="w-32 bg-white text-black border-2 border-black p-2 font-mono font-bold text-center tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                        className="w-32 bg-white text-[#2C2624] border-2 border-[#2C2624] p-2 font-mono font-bold text-center tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyOtp}
-                        className="px-4 py-2 bg-black text-white font-black text-xs uppercase border-2 border-black hover:bg-emerald-600 transition"
+                        className="px-4 py-2 bg-[#2C2624] text-white font-black text-xs uppercase border-2 border-[#2C2624] hover:bg-[#FFE1C3] transition"
                       >
                         Verify OTP
                       </button>
                     </div>
-                    {errors.otp && <p className="text-xs font-black text-rose-700">⚠ {errors.otp}</p>}
+                    {errors.otp && <p className="text-xs font-black text-[#7D301A]">⚠ {errors.otp}</p>}
                   </div>
                 )}
 
                 {isOtpVerified && (
-                  <div className="p-2 bg-emerald-50 border-2 border-emerald-600 text-emerald-800 text-xs font-black flex items-center gap-1.5">
+                  <div className="p-2 bg-[#FFE1C3] border-2 border-[#2C2624] text-[#7D301A] text-xs font-black flex items-center gap-1.5">
                     <span>✓</span>
                     <span>Mobile number verified via OTP</span>
                   </div>
@@ -610,19 +615,19 @@ function AuthContent() {
             {/* DPDP Consent */}
             {mode === 'register' && (
               <div className="space-y-1">
-                <div className="flex items-start gap-2 pt-2 border-t border-slate-300">
+                <div className="flex items-start gap-2 pt-2 border-t border-[#2C2624]">
                   <input
                     type="checkbox"
                     id="dpdp"
                     checked={dpdpConsent}
                     onChange={(e) => setDpdpConsent(e.target.checked)}
-                    className="mt-1 w-4 h-4 border-2 border-black accent-[#FF5500]"
+                    className="mt-1 w-4 h-4 border-2 border-[#2C2624] accent-[#B94D24]"
                   />
-                  <label htmlFor="dpdp" className="text-[11px] font-bold text-slate-700 leading-tight">
+                  <label htmlFor="dpdp" className="text-[11px] font-bold text-[#2C2624] leading-tight">
                     I consent under the Digital Personal Data Protection (DPDP) Act 2023 to receive procurement enquiries and quotation requests from builders in Kanyakumari District.
                   </label>
                 </div>
-                {errors.dpdp && <p className="text-xs font-black text-rose-700">⚠ {errors.dpdp}</p>}
+                {errors.dpdp && <p className="text-xs font-black text-[#7D301A]">⚠ {errors.dpdp}</p>}
               </div>
             )}
 
@@ -630,12 +635,12 @@ function AuthContent() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label className="block text-xs font-black uppercase tracking-wider">
-                  Password <span className="text-[#FF5500]">*</span>
+                  Password <span className="text-[#B94D24]">*</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="text-xs font-black uppercase tracking-widest text-black hover:text-[#FF5500]"
+                  className="text-xs font-black uppercase tracking-widest text-[#2C2624] hover:text-[#B94D24]"
                 >
                   {showPassword ? '[HIDE]' : '[SHOW]'}
                 </button>
@@ -645,15 +650,15 @@ function AuthContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter secure password"
-                className="w-full bg-white border-2 border-black p-2.5 font-bold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-[#FF5500] shadow-[2px_2px_0px_#000]"
+                className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-[#2C2624] placeholder:text-[#2C2624]/40 focus:outline-none focus:ring-2 focus:ring-[#B94D24] shadow-[2px_2px_0px_#2C2624]"
               />
               {errors.password && (
-                <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.password}</p>
+                <p className="mt-1 text-xs font-black text-[#7D301A]">⚠ {errors.password}</p>
               )}
 
               {/* PASSWORD GUIDELINE (Registration only) */}
               {mode === 'register' && (
-                <p className="mt-1.5 text-[11px] font-bold text-slate-600">
+                <p className="mt-1.5 text-[11px] font-bold text-[#2C2624]">
                   Must be at least 4 characters.
                 </p>
               )}
@@ -664,12 +669,12 @@ function AuthContent() {
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <label className="block text-xs font-black uppercase tracking-wider">
-                    Confirm Password <span className="text-[#FF5500]">*</span>
+                    Confirm Password <span className="text-[#B94D24]">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-xs font-black uppercase tracking-widest text-black hover:text-[#FF5500]"
+                    className="text-xs font-black uppercase tracking-widest text-[#2C2624] hover:text-[#B94D24]"
                   >
                     {showConfirmPassword ? '[HIDE]' : '[SHOW]'}
                   </button>
@@ -679,10 +684,10 @@ function AuthContent() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat your password"
-                  className="w-full bg-white border-2 border-black p-2.5 font-bold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-[#FF5500] shadow-[2px_2px_0px_#000]"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-[#2C2624] placeholder:text-[#2C2624]/40 focus:outline-none focus:ring-2 focus:ring-[#B94D24] shadow-[2px_2px_0px_#2C2624]"
                 />
                 {errors.confirmPassword && (
-                  <p className="mt-1 text-xs font-black text-rose-700">⚠ {errors.confirmPassword}</p>
+                  <p className="mt-1 text-xs font-black text-[#7D301A]">⚠ {errors.confirmPassword}</p>
                 )}
               </div>
             )}
@@ -691,10 +696,10 @@ function AuthContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-3.5 text-center font-black uppercase tracking-widest text-sm sm:text-base border-3 border-black transition-all ${
+              className={`w-full py-3.5 text-center font-black uppercase tracking-widest text-sm sm:text-base border-3 border-[#2C2624] transition-all ${
                 isLoading
-                  ? 'bg-black text-white cursor-wait'
-                  : 'bg-[#FF5500] text-black shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0px_#000] active:translate-x-1.5 active:translate-y-1.5 active:shadow-none'
+                  ? 'bg-[#2C2624] text-white cursor-wait'
+                  : 'bg-[#B94D24] text-white shadow-[4px_4px_0px_#2C2624] hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0px_#2C2624] active:translate-x-1.5 active:translate-y-1.5 active:shadow-none'
               }`}
             >
               {isLoading
@@ -706,7 +711,7 @@ function AuthContent() {
           </form>
 
           {/* BOTTOM TOGGLE */}
-          <div className="mt-6 pt-4 border-t-2 border-black text-center text-xs font-black uppercase">
+          <div className="mt-6 pt-4 border-t-2 border-[#2C2624] text-center text-xs font-black uppercase">
             {mode === 'login' ? (
               <p>
                 Don't have a {role} account?{' '}
@@ -717,7 +722,7 @@ function AuthContent() {
                     setErrors({});
                     setApiError(null);
                   }}
-                  className="text-[#FF5500] underline hover:text-black ml-1"
+                  className="text-[#B94D24] underline hover:text-[#2C2624] ml-1"
                 >
                   Create Account
                 </button>
@@ -732,7 +737,7 @@ function AuthContent() {
                     setErrors({});
                     setApiError(null);
                   }}
-                  className="text-[#FF5500] underline hover:text-black ml-1"
+                  className="text-[#B94D24] underline hover:text-[#2C2624] ml-1"
                 >
                   Sign In
                 </button>
@@ -761,7 +766,7 @@ export default function AuthPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-white flex items-center justify-center p-6">
-          <div className="border-4 border-black p-6 bg-white shadow-[6px_6px_0px_#000] font-black uppercase tracking-wider">
+          <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624] font-black uppercase tracking-wider">
             Loading Authentication...
           </div>
         </div>

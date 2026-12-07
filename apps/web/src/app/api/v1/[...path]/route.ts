@@ -59,11 +59,8 @@ import {
 } from "@/lib/vendor-catalog-import";
 import {
   CANONICAL_UNITS,
-  convertQuantity,
+  convertWithMaterial,
   normalizeUnit,
-  roundQuantity,
-  unitDimension,
-  unitsCompatible,
 } from "@/lib/units";import {
   ConsentError,
   DEFAULT_CONSENT_VERSION,
@@ -6469,23 +6466,12 @@ async function dispatch(req: NextRequest, path: string[]) {
       const rawQty = Number(url.searchParams.get("quantity"));
       const fromUnit = url.searchParams.get("from_unit") || "";
       const toUnit = url.searchParams.get("to_unit") || "";
+      const material = url.searchParams.get("material") || null;
+      const confirmed = url.searchParams.get("confirmed") === "true";
       if (!Number.isFinite(rawQty) || rawQty < 0) fail(400, "quantity must be a non-negative number");
-      let converted: number;
-      try {
-        converted = convertQuantity(rawQty, fromUnit, toUnit);
-      } catch (e: any) {
-        fail(400, e?.message || "Invalid unit conversion");
-      }
-      const rounded = roundQuantity(converted!);
-      return json({
-        quantity: rawQty,
-        from_unit: normalizeUnit(fromUnit),
-        to_unit: normalizeUnit(toUnit),
-        converted_quantity: String(rounded),
-        converted_quantity_value: rounded,
-        dimension: unitDimension(toUnit),
-        compatible: unitsCompatible(fromUnit, toUnit),
-      });
+      const result = convertWithMaterial(rawQty, fromUnit, toUnit, material, confirmed);
+      if (!result.compatible) fail(400, result.detail || "Incompatible unit conversion");
+      return json(result);
     }
     if (p1 === "units" && !p2 && method === "GET") {
       return json({

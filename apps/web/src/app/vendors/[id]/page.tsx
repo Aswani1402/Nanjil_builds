@@ -5,6 +5,9 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B94D24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FEF7EC]";
+
 export default function VendorDetailPage() {
   const params = useParams();
   const vendorId = params.id as string;
@@ -73,68 +76,100 @@ export default function VendorDetailPage() {
     }
   };
 
-  if (loading) return <div className="py-20 text-center text-sm text-slate-500">Loading vendor profile...</div>;
-  if (!vendor) return <div className="py-20 text-center text-sm text-slate-500">Vendor profile not found.</div>;
+  if (loading)
+    return (
+      <div className="py-20 text-center text-sm font-black uppercase tracking-wide text-[#2C2624]">
+        Loading vendor profile…
+      </div>
+    );
+  if (!vendor)
+    return (
+      <div className="py-20 text-center text-sm font-black uppercase tracking-wide text-[#2C2624]">
+        Vendor profile not found.
+      </div>
+    );
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="flex justify-between items-center">
-        <Link href="/vendors" className="text-xs font-semibold text-slate-600 hover:text-slate-900">
+      <div className="flex justify-between items-center gap-3 border-b-4 border-[#2C2624] pb-3">
+        <Link
+          href="/vendors"
+          className={`text-xs font-black uppercase tracking-wide text-[#B94D24] hover:text-[#2C2624] hover:underline ${focusRing}`}
+        >
           ← Back to Vendor Directory
         </Link>
-        <span className="font-mono text-xs text-slate-500">{vendor.id}</span>
+        <span className="font-mono text-xs text-[#2C2624]/60">{vendor.id}</span>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-6">
-        <div className="flex justify-between items-start">
+      <div className="border-4 border-[#2C2624] bg-white p-6 shadow-[8px_8px_0px_#2C2624] space-y-6 sm:p-8">
+        <div className="flex justify-between items-start flex-wrap gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900">{vendor.name}</h1>
-            <p className="text-sm text-slate-600 mt-1">
+            <h1 className="text-3xl font-black uppercase tracking-tight text-[#2C2624]">
+              {vendor.name}
+            </h1>
+            <p className="text-sm font-bold text-[#2C2624]/70 mt-1">
               {vendor.town}, Kanyakumari District • PIN {vendor.pincode}
             </p>
           </div>
           {vendor.is_verified ? (
-            <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full">
+            <span className="px-3 py-1.5 border-2 border-[#2C2624] bg-[#FFE1C3] text-[#2C2624] text-xs font-black uppercase whitespace-nowrap">
               ✓ VERIFIED VENDOR
             </span>
           ) : (
-            <span className="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full">
-              UNVERIFIED DIRECTORY LISTING
+            <span className="px-3 py-1.5 border-2 border-[#2C2624] bg-[#2C2624] text-white text-xs font-black uppercase whitespace-nowrap">
+              Unverified Directory Listing
             </span>
           )}
         </div>
 
-        <div className="space-y-4 pt-4 border-t border-slate-100 text-sm">
+        <div className="space-y-4 pt-4 border-t-2 border-[#2C2624] text-sm">
           <div>
-            <span className="font-semibold text-slate-800">Operational Address:</span>
-            <p className="text-slate-600 mt-0.5">{vendor.address || "Contact confirmed during direct RFQ"}</p>
+            <span className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+              Operational Address
+            </span>
+            <p className="text-[#2C2624]/80 mt-0.5 font-medium">
+              {vendor.address || "Contact confirmed during direct RFQ"}
+            </p>
           </div>
 
           <div>
-            <span className="font-semibold text-slate-800">Products & Specialties:</span>
-            <p className="text-slate-600 mt-0.5">{vendor.products_summary || "General construction supplies"}</p>
+            <span className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+              Products & Specialties
+            </span>
+            <p className="text-[#2C2624]/80 mt-0.5 font-medium">
+              {vendor.products_summary || "General construction supplies"}
+            </p>
           </div>
 
-          <div>
-            <span className="font-semibold text-slate-800">Mapped Categories:</span>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {vendor.categories?.map((c: any, i: number) => (
-                <span key={i} className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md border border-amber-200">
-                  {c.category} ({c.subcategory})
-                </span>
-              ))}
+          {vendor.categories?.length > 0 && (
+            <div>
+              <span className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+                Mapped Categories
+              </span>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {vendor.categories.map((c: any, i: number) => (
+                  <span
+                    key={i}
+                    className="text-xs font-bold text-[#2C2624] px-2.5 py-1 border-2 border-[#2C2624] bg-[#FEF7EC]"
+                  >
+                    {c.category} ({c.subcategory})
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {Array.isArray(vendor.material_mappings) && vendor.material_mappings.length > 0 && (
             <div>
-              <span className="font-semibold text-slate-800">Mapped Materials ({vendor.material_mappings.length}):</span>
+              <span className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+                Mapped Materials ({vendor.material_mappings.length})
+              </span>
               <div className="flex flex-wrap gap-2 mt-2">
                 {vendor.material_mappings.slice(0, 12).map((m: any) => (
                   <Link
                     key={m.material_id}
                     href={`/catalogue/${m.material_id}`}
-                    className="text-xs bg-slate-100 text-slate-800 px-2.5 py-1 rounded-md border border-slate-300 hover:bg-amber-100"
+                    className={`text-xs font-bold text-[#2C2624] px-2.5 py-1 border-2 border-[#2C2624] bg-white shadow-[2px_2px_0px_#2C2624] hover:bg-[#FFE1C3] ${focusRing}`}
                   >
                     {m.material_name}
                   </Link>
@@ -145,13 +180,15 @@ export default function VendorDetailPage() {
 
           {Array.isArray(vendor.service_mappings) && vendor.service_mappings.length > 0 && (
             <div>
-              <span className="font-semibold text-slate-800">Mapped Services &amp; Rentals ({vendor.service_mappings.length}):</span>
+              <span className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+                Mapped Services & Rentals ({vendor.service_mappings.length})
+              </span>
               <div className="flex flex-wrap gap-2 mt-2">
                 {vendor.service_mappings.slice(0, 12).map((s: any) => (
                   <Link
                     key={s.service_id}
                     href={`/services/${s.service_id}`}
-                    className="text-xs bg-cyan-50 text-cyan-900 px-2.5 py-1 rounded-md border border-cyan-200 hover:bg-cyan-100"
+                    className={`text-xs font-bold text-[#2C2624] px-2.5 py-1 border-2 border-[#2C2624] bg-white shadow-[2px_2px_0px_#2C2624] hover:bg-[#FFE1C3] ${focusRing}`}
                   >
                     {s.service_name}
                   </Link>
@@ -161,18 +198,18 @@ export default function VendorDetailPage() {
           )}
         </div>
 
-        <div className="pt-6 border-t border-slate-100 flex justify-between items-center">
+        <div className="pt-4 border-t-2 border-[#2C2624] flex justify-between items-center flex-wrap gap-3">
           {!vendor.is_verified && (
             <button
               onClick={() => setClaimOpen(true)}
-              className="px-4 py-2 border border-amber-600 text-amber-700 text-xs font-bold rounded-lg hover:bg-amber-50"
+              className={`border-2 border-[#2C2624] bg-[#FFE1C3] px-4 py-2.5 text-xs font-black uppercase text-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-white ${focusRing}`}
             >
               Are you the owner? Claim Profile
             </button>
           )}
           <Link
             href={`/post-requirement?vendor_id=${encodeURIComponent(vendor.id)}&vendor_name=${encodeURIComponent(vendor.name)}`}
-            className="px-6 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800 shadow"
+            className={`inline-flex items-center border-2 border-[#2C2624] bg-[#B94D24] px-6 py-2.5 text-xs font-black uppercase text-white shadow-[4px_4px_0px_#2C2624] transition hover:bg-[#7D301A] hover:shadow-[2px_2px_0px_#2C2624] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${focusRing}`}
           >
             Invite to Commercial RFQ
           </Link>
@@ -180,15 +217,17 @@ export default function VendorDetailPage() {
       </div>
 
       {claimOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Claim Profile for {vendor.name}</h3>
+        <div className="fixed inset-0 bg-[#2C2624]/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[8px_8px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
+            <h3 className="text-lg font-black uppercase tracking-tight text-[#2C2624]">
+              Claim Profile for {vendor.name}
+            </h3>
             {claimedSuccess ? (
-              <div className="p-4 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg text-center">
-                Claim submitted! Admin review in progress.
+              <div className="p-4 bg-[#FFE1C3] border-2 border-[#2C2624] text-[#2C2624] text-xs font-black uppercase text-center">
+                ✓ Claim submitted! Admin review in progress.
               </div>
             ) : !canClaimAuth ? (
-              <div className="space-y-3 text-xs text-slate-700">
+              <div className="space-y-3 text-xs font-semibold text-[#2C2624]/80">
                 <p>
                   For account security, only signed-in supplier accounts can submit an ownership claim for{" "}
                   <strong>{vendor.name}</strong>.
@@ -197,61 +236,68 @@ export default function VendorDetailPage() {
                   <button
                     type="button"
                     onClick={() => setClaimOpen(false)}
-                    className="px-3 py-1.5 border border-slate-300 rounded text-xs"
+                    className={`border-2 border-[#2C2624] bg-white px-3 py-1.5 text-xs font-black uppercase hover:bg-[#FFE1C3] ${focusRing}`}
                   >
                     Cancel
                   </button>
                   <Link
                     href={`/auth?role=vendor&next=${encodeURIComponent(`/vendors/${vendorId}`)}`}
-                    className="px-4 py-1.5 bg-amber-600 text-white rounded text-xs font-bold"
+                    className={`border-2 border-[#2C2624] bg-[#B94D24] px-4 py-1.5 text-xs font-black uppercase text-white shadow-[2px_2px_0px_#2C2624] hover:bg-[#7D301A] ${focusRing}`}
                   >
-                    Sign In / Register as Supplier &rarr;
+                    Sign In / Register as Supplier →
                   </Link>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleClaim} className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-700">Contact Person</label>
+                  <label className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+                    Contact Person
+                  </label>
                   <input
                     required
                     type="text"
                     value={claimName}
                     onChange={(e) => setClaimName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
+                    className={`mt-1 w-full border-2 border-[#2C2624] bg-white px-3 py-2 text-sm text-[#2C2624] shadow-[2px_2px_0px_#2C2624] ${focusRing}`}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-700">Phone</label>
+                  <label className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+                    Phone
+                  </label>
                   <input
                     required
                     type="tel"
                     value={claimPhone}
                     onChange={(e) => setClaimPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded text-xs"
+                    className={`mt-1 w-full border-2 border-[#2C2624] bg-white px-3 py-2 text-sm text-[#2C2624] shadow-[2px_2px_0px_#2C2624] ${focusRing}`}
                   />
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="consentModal"
                     checked={claimConsent}
                     onChange={(e) => setClaimConsent(e.target.checked)}
-                    className="rounded text-amber-600"
+                    className="h-4 w-4 border-2 border-[#2C2624] accent-[#B94D24]"
                   />
-                  <label htmlFor="consentModal" className="text-xs text-slate-600">
+                  <label htmlFor="consentModal" className="text-xs font-semibold text-[#2C2624]/75">
                     I consent to receiving digital RFQ notifications on WhatsApp.
                   </label>
                 </div>
-                <div className="flex justify-end space-x-2 pt-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setClaimOpen(false)}
-                    className="px-3 py-1.5 border border-slate-300 rounded text-xs"
+                    className={`border-2 border-[#2C2624] bg-white px-3 py-1.5 text-xs font-black uppercase hover:bg-[#FFE1C3] ${focusRing}`}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="px-4 py-1.5 bg-amber-600 text-white rounded text-xs font-bold">
+                  <button
+                    type="submit"
+                    className={`border-2 border-[#2C2624] bg-[#B94D24] px-4 py-1.5 text-xs font-black uppercase text-white shadow-[3px_3px_0px_#2C2624] hover:bg-[#7D301A] ${focusRing}`}
+                  >
                     Submit
                   </button>
                 </div>

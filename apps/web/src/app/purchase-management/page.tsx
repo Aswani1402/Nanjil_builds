@@ -132,18 +132,18 @@ export default function PurchaseManagementPage() {
 
   if (!token || !user) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
-        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-5">
-          <div className="w-14 h-14 bg-[#FF5500] text-black border-2 border-black flex items-center justify-center text-2xl font-black mx-auto">
+      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#FEF7EC]">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+          <div className="w-14 h-14 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto">
             📋
           </div>
-          <h1 className="text-2xl font-black uppercase text-black">Purchase Management</h1>
-          <p className="text-xs font-bold text-slate-600">
+          <h1 className="text-2xl font-black uppercase text-[#2C2624]">Purchase Management</h1>
+          <p className="text-xs font-bold text-[#2C2624]">
             Sign in as a Builder or Platform Admin to track project requirements, vendor quotation links, received quotes, issued Purchase Orders, and supply status.
           </p>
           <Link
             href="/auth?role=builder&mode=login&next=/purchase-management"
-            className="block w-full py-3 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+            className="block w-full py-3 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
           >
             Sign In to Purchase Management &rarr;
           </Link>
@@ -155,14 +155,14 @@ export default function PurchaseManagementPage() {
   if (user.org_type === "vendor" && user.role !== "admin") {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
-          <h1 className="text-xl font-black uppercase text-black">Supplier Account Detected</h1>
-          <p className="text-xs font-bold text-slate-600">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+          <h1 className="text-xl font-black uppercase text-[#2C2624]">Supplier Account Detected</h1>
+          <p className="text-xs font-bold text-[#2C2624]">
             Use the Supplier Workspace to view open RFQs and submit quotes.
           </p>
           <Link
             href="/portal/vendor"
-            className="inline-block px-5 py-2.5 bg-[#00E5FF] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+            className="inline-block px-5 py-2.5 bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
           >
             Open Supplier Workspace &rarr;
           </Link>
@@ -199,15 +199,15 @@ export default function PurchaseManagementPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] flex flex-col md:flex-row justify-between md:items-center gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
-          <span className="bg-black text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+          <span className="bg-[#2C2624] text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
             PROCUREMENT &amp; SUPPLY LEDGER
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black mt-1">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624] mt-1">
             Purchase Management
           </h1>
-          <p className="text-xs font-bold text-slate-600 mt-0.5">
+          <p className="text-xs font-bold text-[#2C2624] mt-0.5">
             Track every project&apos;s requirements, shareable vendor quote links, supplier bids, issued POs, and deliveries supplied.
           </p>
         </div>
@@ -215,14 +215,14 @@ export default function PurchaseManagementPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/post-requirement"
-            className="px-4 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+            className="px-4 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] transition"
           >
             + Post Requirement
           </Link>
           <button
             type="button"
             onClick={() => loadData(token)}
-            className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+            className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
           >
             ↻ Refresh
           </button>
@@ -230,37 +230,37 @@ export default function PurchaseManagementPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border-3 border-black text-xs font-black uppercase text-rose-800">
+        <div className="p-4 bg-[#B94D24] border-3 border-[#2C2624] text-xs font-black uppercase text-[#7D301A]">
           ⚠️ {error}
         </div>
       )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000]">
-          <span className="text-[10px] font-black uppercase text-slate-500">Projects</span>
-          <div className="text-2xl font-black text-black mt-1">{projects.length}</div>
+        <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
+          <span className="text-[10px] font-black uppercase text-[#2C2624]">Projects</span>
+          <div className="text-2xl font-black text-[#2C2624] mt-1">{projects.length}</div>
         </div>
-        <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000]">
-          <span className="text-[10px] font-black uppercase text-slate-500">Requirements</span>
-          <div className="text-2xl font-black text-black mt-1">{requirements.length}</div>
+        <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
+          <span className="text-[10px] font-black uppercase text-[#2C2624]">Requirements</span>
+          <div className="text-2xl font-black text-[#2C2624] mt-1">{requirements.length}</div>
         </div>
-        <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000]">
-          <span className="text-[10px] font-black uppercase text-slate-500">Vendor Quotes Received</span>
-          <div className="text-2xl font-black text-[#FF5500] mt-1">{totalQuotes}</div>
+        <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
+          <span className="text-[10px] font-black uppercase text-[#2C2624]">Vendor Quotes Received</span>
+          <div className="text-2xl font-black text-[#B94D24] mt-1">{totalQuotes}</div>
         </div>
-        <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000]">
-          <span className="text-[10px] font-black uppercase text-slate-500">Purchase Orders Issued</span>
-          <div className="text-2xl font-black text-black mt-1">{purchaseOrders.length}</div>
+        <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
+          <span className="text-[10px] font-black uppercase text-[#2C2624]">Purchase Orders Issued</span>
+          <div className="text-2xl font-black text-[#2C2624] mt-1">{purchaseOrders.length}</div>
         </div>
-        <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000]">
-          <span className="text-[10px] font-black uppercase text-slate-500">Orders Supplied</span>
-          <div className="text-2xl font-black text-emerald-700 mt-1">{deliveredCount}</div>
+        <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
+          <span className="text-[10px] font-black uppercase text-[#2C2624]">Orders Supplied</span>
+          <div className="text-2xl font-black text-[#7D301A] mt-1">{deliveredCount}</div>
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+      <div className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
         <div className="flex flex-wrap gap-2">
           {[
             { id: "all", label: "All Records" },
@@ -272,10 +272,10 @@ export default function PurchaseManagementPage() {
               key={tab.id}
               type="button"
               onClick={() => setFilterView(tab.id as FilterView)}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 filterView === tab.id
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-slate-100"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
               }`}
             >
               {tab.label}
@@ -287,7 +287,7 @@ export default function PurchaseManagementPage() {
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="bg-white border-2 border-black px-3 py-1.5 text-xs font-bold text-black"
+            className="bg-white border-2 border-[#2C2624] px-3 py-1.5 text-xs font-bold text-[#2C2624]"
           >
             <option value="">All Projects ({projects.length})</option>
             {projects.map((p) => (
@@ -302,7 +302,7 @@ export default function PurchaseManagementPage() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search ID, project, material, supplier..."
-            className="bg-white border-2 border-black px-3 py-1.5 text-xs font-bold text-black min-w-[240px]"
+            className="bg-white border-2 border-[#2C2624] px-3 py-1.5 text-xs font-bold text-[#2C2624] min-w-[240px]"
           />
         </div>
       </div>
@@ -310,21 +310,21 @@ export default function PurchaseManagementPage() {
       {/* Section 1: Purchase Requirements & Vendor Quote Links */}
       {filterView !== "orders" && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b-3 border-black pb-2">
-            <h2 className="text-lg font-black uppercase text-black">
+          <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-2">
+            <h2 className="text-lg font-black uppercase text-[#2C2624]">
               Projects, Requirements &amp; Vendor Quote Links ({filteredRequirements.length})
             </h2>
           </div>
 
           {filteredRequirements.length === 0 ? (
-            <div className="bg-white border-4 border-black p-8 text-center shadow-[6px_6px_0px_#000] space-y-3">
-              <p className="text-sm font-black uppercase text-black">No Purchase Requirements Found</p>
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white border-4 border-[#2C2624] p-8 text-center shadow-[6px_6px_0px_#2C2624] space-y-3">
+              <p className="text-sm font-black uppercase text-[#2C2624]">No Purchase Requirements Found</p>
+              <p className="text-xs font-bold text-[#2C2624]">
                 Create a purchase requirement to automatically generate a shareable vendor quotation form link.
               </p>
               <Link
                 href="/post-requirement"
-                className="inline-block px-4 py-2 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black"
+                className="inline-block px-4 py-2 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624]"
               >
                 + Post First Requirement
               </Link>
@@ -334,35 +334,35 @@ export default function PurchaseManagementPage() {
               {filteredRequirements.map((req) => (
                 <div
                   key={req.id}
-                  className="bg-white border-3 border-black p-5 shadow-[4px_4px_0px_#000] space-y-3"
+                  className="bg-white border-3 border-[#2C2624] p-5 shadow-[4px_4px_0px_#2C2624] space-y-3"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">
+                        <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2 py-0.5">
                           {req.requirement_code}
                         </span>
                         {req.rfq_number && (
-                          <span className="font-mono text-xs font-black bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                          <span className="font-mono text-xs font-black bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">
                             {req.rfq_number}
                           </span>
                         )}
                         {req.project_code && (
-                          <span className="font-mono text-[10px] font-black bg-slate-100 border border-black px-2 py-0.5">
+                          <span className="font-mono text-[10px] font-black bg-[#FEF7EC] border border-[#2C2624] px-2 py-0.5">
                             PROJECT: {req.project_code}
                           </span>
                         )}
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-black bg-white">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] bg-white">
                           {req.quotes_count > 0 ? `${req.quotes_count} QUOTE(S) RECEIVED` : req.status}
                         </span>
                       </div>
 
-                      <h3 className="text-base font-black uppercase text-black">{req.title}</h3>
-                      <div className="text-xs font-bold text-slate-600 uppercase">
+                      <h3 className="text-base font-black uppercase text-[#2C2624]">{req.title}</h3>
+                      <div className="text-xs font-bold text-[#2C2624] uppercase">
                         Project: {req.project_name} &bull; {req.items_count} Material Item(s) &bull; Delivery:{" "}
                         {req.delivery_date ? String(req.delivery_date).split("T")[0] : "Open schedule"}
                       </div>
-                      <div className="text-[11px] font-bold text-slate-500">📍 {req.delivery_address}</div>
+                      <div className="text-[11px] font-bold text-[#2C2624]">📍 {req.delivery_address}</div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -370,7 +370,7 @@ export default function PurchaseManagementPage() {
                         type="button"
                         onClick={() => openRequirementDetail(req.id)}
                         disabled={loadingDetail}
-                        className="px-3 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                        className="px-3 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                       >
                         View Details
                       </button>
@@ -378,7 +378,7 @@ export default function PurchaseManagementPage() {
                       <button
                         type="button"
                         onClick={() => handleCopyLink(req.id, req.vendor_form_path)}
-                        className="px-3 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                        className="px-3 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
                       >
                         {copiedId === req.id ? "✓ Link Copied!" : "📋 Copy Vendor Form Link"}
                       </button>
@@ -386,7 +386,7 @@ export default function PurchaseManagementPage() {
                       <Link
                         href={req.vendor_form_path}
                         target="_blank"
-                        className="px-3 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+                        className="px-3 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
                       >
                         🔗 Open Vendor Form
                       </Link>
@@ -394,7 +394,7 @@ export default function PurchaseManagementPage() {
                       {req.rfq_id && (
                         <Link
                           href={`/portal/builder/rfqs/${req.rfq_id}/compare`}
-                          className="px-3 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                          className="px-3 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
                         >
                           ⚖️ Quotes ({req.quotes_count || 0}) &rarr;
                         </Link>
@@ -404,23 +404,23 @@ export default function PurchaseManagementPage() {
 
                   {/* Inline Quotes Submitted Preview */}
                   {Array.isArray(req.quotes) && req.quotes.length > 0 && (
-                    <div className="pt-3 border-t-2 border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    <div className="pt-3 border-t-2 border-[#2C2624] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {req.quotes.map((q: any) => (
                         <div
                           key={q.id}
-                          className="p-2.5 border-2 border-black bg-slate-50 flex items-center justify-between text-xs"
+                          className="p-2.5 border-2 border-[#2C2624] bg-[#FEF7EC] flex items-center justify-between text-xs"
                         >
                           <div>
-                            <div className="font-black text-black uppercase">{q.vendor_name}</div>
-                            <div className="text-[10px] font-mono text-slate-600">
+                            <div className="font-black text-[#2C2624] uppercase">{q.vendor_name}</div>
+                            <div className="text-[10px] font-mono text-[#2C2624]">
                               {q.quote_number} &bull; {q.vendor_town || "Kanyakumari"}
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-mono font-black text-black">{q.total_inr}</div>
+                            <div className="font-mono font-black text-[#2C2624]">{q.total_inr}</div>
                             <span
-                              className={`text-[9px] font-black uppercase px-1.5 py-0.5 border border-black ${
-                                q.status === "awarded" ? "bg-[#00E676] text-black" : "bg-white text-black"
+                              className={`text-[9px] font-black uppercase px-1.5 py-0.5 border border-[#2C2624] ${
+                                q.status === "awarded" ? "bg-[#FFE1C3] text-[#2C2624]" : "bg-white text-[#2C2624]"
                               }`}
                             >
                               {q.status}
@@ -439,14 +439,14 @@ export default function PurchaseManagementPage() {
 
       {/* Section 2: Issued Purchase Orders & Supply Tracking */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b-3 border-black pb-2">
-          <h2 className="text-lg font-black uppercase text-black">
+        <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-2">
+          <h2 className="text-lg font-black uppercase text-[#2C2624]">
             Purchase Orders &amp; Supplied Status ({filteredOrders.length})
           </h2>
         </div>
 
         {filteredOrders.length === 0 ? (
-          <div className="bg-white border-3 border-black p-6 text-center shadow-[4px_4px_0px_#000] text-xs font-bold uppercase text-slate-600">
+          <div className="bg-white border-3 border-[#2C2624] p-6 text-center shadow-[4px_4px_0px_#2C2624] text-xs font-bold uppercase text-[#2C2624]">
             No Purchase Orders issued yet. Once vendors submit quotes via the form link, compare quotes and authorize an award to issue a PO.
           </div>
         ) : (
@@ -454,44 +454,44 @@ export default function PurchaseManagementPage() {
             {filteredOrders.map((po) => (
               <div
                 key={po.id}
-                className="bg-white border-3 border-black p-5 shadow-[4px_4px_0px_#000] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="bg-white border-3 border-[#2C2624] p-5 shadow-[4px_4px_0px_#2C2624] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">
+                    <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2 py-0.5">
                       {po.po_number}
                     </span>
                     <span
-                      className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${
+                      className={`text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] ${
                         po.status === "delivered"
-                          ? "bg-[#00E676] text-black"
-                          : "bg-[#FF5500] text-black"
+                          ? "bg-[#FFE1C3] text-[#2C2624]"
+                          : "bg-[#B94D24] text-white"
                       }`}
                     >
                       {po.status === "delivered" ? "✓ SUPPLIED / DELIVERED" : po.status}
                     </span>
                     {po.project_code && (
-                      <span className="font-mono text-[10px] font-black bg-slate-100 border border-black px-2 py-0.5">
+                      <span className="font-mono text-[10px] font-black bg-[#FEF7EC] border border-[#2C2624] px-2 py-0.5">
                         PROJECT: {po.project_code}
                       </span>
                     )}
                     {po.requirement_code && (
-                      <span className="font-mono text-[10px] font-black bg-white border border-black px-2 py-0.5">
+                      <span className="font-mono text-[10px] font-black bg-white border border-[#2C2624] px-2 py-0.5">
                         REQ: {po.requirement_code}
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-base font-black uppercase text-black">
+                  <h3 className="text-base font-black uppercase text-[#2C2624]">
                     Supplied By: {po.vendor_name}
                     {po.vendor_town ? ` (${po.vendor_town})` : ""}
                   </h3>
-                  <div className="text-xs font-bold text-slate-600 uppercase">
+                  <div className="text-xs font-bold text-[#2C2624] uppercase">
                     Project: {po.project_name}
                     {po.requirement_title ? ` • ${po.requirement_title}` : ""} &bull; Value:{" "}
-                    <span className="font-mono font-black text-black">{po.total_inr}</span>
+                    <span className="font-mono font-black text-[#2C2624]">{po.total_inr}</span>
                   </div>
-                  <div className="text-[11px] font-bold text-slate-500">
+                  <div className="text-[11px] font-bold text-[#2C2624]">
                     📍 {po.delivery_address} &bull; Issued: {po.created_at ? po.created_at.split("T")[0] : ""}
                   </div>
                 </div>
@@ -500,14 +500,14 @@ export default function PurchaseManagementPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedPoId(po.id)}
-                    className="px-3 py-1.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                    className="px-3 py-1.5 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
                   >
                     Manage GRN / Invoices / Payments
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDownloadPoPdf(po.id, po.po_number)}
-                    className="px-3 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                    className="px-3 py-1.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
                   >
                     📄 Download PO PDF
                   </button>
@@ -517,7 +517,7 @@ export default function PurchaseManagementPage() {
                         <button
                           type="button"
                           onClick={() => handleUpdatePoStatus(po.id, "acknowledged")}
-                          className="px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+                          className="px-3 py-1.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
                         >
                           Mark Acknowledged
                         </button>
@@ -525,7 +525,7 @@ export default function PurchaseManagementPage() {
                       <button
                         type="button"
                         onClick={() => handleUpdatePoStatus(po.id, "delivered")}
-                        className="px-3 py-1.5 bg-[#00E676] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                        className="px-3 py-1.5 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
                       >
                         ✓ Mark Supplied / Delivered
                       </button>
@@ -540,7 +540,7 @@ export default function PurchaseManagementPage() {
 
       {/* View Details Modal in EXACT Screenshot 2 Format */}
       {selectedRequirement && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <RequirementFormView
               mode="view"

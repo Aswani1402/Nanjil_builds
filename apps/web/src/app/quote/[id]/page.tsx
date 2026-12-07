@@ -207,12 +207,12 @@ export default function PublicVendorQuoteFormPage() {
   if (error || !formInfo) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
-          <h1 className="text-xl font-black uppercase text-black">Quotation Form Not Found</h1>
-          <p className="text-xs font-bold text-slate-600">{error || "Invalid or expired RFQ link."}</p>
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+          <h1 className="text-xl font-black uppercase text-[#2C2624]">Quotation Form Not Found</h1>
+          <p className="text-xs font-bold text-[#2C2624]">{error || "Invalid or expired RFQ link."}</p>
           <Link
             href="/"
-            className="inline-block px-5 py-2.5 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black"
+            className="inline-block px-5 py-2.5 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624]"
           >
             Go to NanjilBuilds Home
           </Link>
@@ -224,41 +224,41 @@ export default function PublicVendorQuoteFormPage() {
   if (submittedQuote) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-14">
-        <div className="bg-white border-4 border-black p-8 shadow-[10px_10px_0px_#000] space-y-6">
-          <div className="inline-block bg-[#00E676] text-black font-black uppercase text-xs px-3 py-1 border-2 border-black">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[10px_10px_0px_#2C2624] space-y-6">
+          <div className="inline-block bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs px-3 py-1 border-2 border-[#2C2624]">
             ✓ QUOTATION SUBMITTED SUCCESSFULLY
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase text-black">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase text-[#2C2624]">
             Thank You! Your Quote Is Recorded
           </h1>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3 border-2 border-black bg-slate-50">
-              <span className="font-bold text-slate-500 uppercase block">Quotation Reference</span>
-              <span className="font-mono font-black text-base text-black">
+            <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+              <span className="font-bold text-[#2C2624] uppercase block">Quotation Reference</span>
+              <span className="font-mono font-black text-base text-[#2C2624]">
                 {submittedQuote.quote_number}
               </span>
             </div>
-            <div className="p-3 border-2 border-black bg-slate-50">
-              <span className="font-bold text-slate-500 uppercase block">Total Quoted Landed Value</span>
-              <span className="font-mono font-black text-base text-[#FF5500]">
+            <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+              <span className="font-bold text-[#2C2624] uppercase block">Total Quoted Landed Value</span>
+              <span className="font-mono font-black text-base text-[#B94D24]">
                 {submittedQuote.total_inr}
               </span>
             </div>
           </div>
-          <p className="text-xs font-bold text-slate-600">
+          <p className="text-xs font-bold text-[#2C2624]">
             Your quotation for <strong>{formInfo.title}</strong> ({formInfo.rfq_number}) is now visible to the builder in Purchase Management for comparison and Purchase Order issuance.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setSubmittedQuote(null)}
-              className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+              className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
             >
               Submit Another Rate / Revise
             </button>
             <Link
               href="/purchase-management"
-              className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black"
+              className="px-4 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624]"
             >
               View in Purchase Management
             </Link>
@@ -270,25 +270,25 @@ export default function PublicVendorQuoteFormPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] p-6 sm:p-8 space-y-6">
+      <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] p-6 sm:p-8 space-y-6">
         {/* Form Header */}
-        <div className="border-b-3 border-black pb-4 flex flex-col sm:flex-row justify-between sm:items-start gap-3">
+        <div className="border-b-3 border-[#2C2624] pb-4 flex flex-col sm:flex-row justify-between sm:items-start gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+              <span className="bg-[#B94D24] text-white font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624]">
                 VENDOR QUOTATION FORM
               </span>
-              <span className="bg-black text-white font-mono font-black text-[10px] px-2 py-0.5">
+              <span className="bg-[#2C2624] text-white font-mono font-black text-[10px] px-2 py-0.5">
                 {formInfo.rfq_number}
               </span>
-              <span className="bg-white text-black font-mono font-black text-[10px] px-2 py-0.5 border border-black">
+              <span className="bg-white text-[#2C2624] font-mono font-black text-[10px] px-2 py-0.5 border border-[#2C2624]">
                 {formInfo.requirement_code}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black mt-2">
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624] mt-2">
               {formInfo.title}
             </h1>
-            <p className="text-xs font-bold text-slate-600 mt-1">
+            <p className="text-xs font-bold text-[#2C2624] mt-1">
               Requested by: {formInfo.builder_org_name}
               {formInfo.project_name ? ` • Project: ${formInfo.project_name}` : ""}
               {formInfo.project_code ? ` (${formInfo.project_code})` : ""}
@@ -298,76 +298,76 @@ export default function PublicVendorQuoteFormPage() {
 
         {/* Delivery Metadata */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="p-3 border-2 border-black bg-slate-50">
-            <span className="font-black uppercase text-slate-500 block">Site Delivery Address</span>
-            <span className="font-bold text-black mt-1 block">📍 {formInfo.delivery_address}</span>
+          <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+            <span className="font-black uppercase text-[#2C2624] block">Site Delivery Address</span>
+            <span className="font-bold text-[#2C2624] mt-1 block">📍 {formInfo.delivery_address}</span>
           </div>
-          <div className="p-3 border-2 border-black bg-slate-50">
-            <span className="font-black uppercase text-slate-500 block">Required Schedule / Instructions</span>
-            <span className="font-bold text-black mt-1 block">
+          <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+            <span className="font-black uppercase text-[#2C2624] block">Required Schedule / Instructions</span>
+            <span className="font-bold text-[#2C2624] mt-1 block">
               Deadline: {formInfo.submission_deadline ? String(formInfo.submission_deadline).split("T")[0] : "Open"}
             </span>
-            <span className="text-[11px] text-slate-600 block mt-0.5">{formInfo.instructions}</span>
+            <span className="text-[11px] text-[#2C2624] block mt-0.5">{formInfo.instructions}</span>
           </div>
         </div>
 
         {formInfo.token_warning && (
-          <div className="p-3 bg-amber-50 border-2 border-black text-xs font-bold text-amber-900">
+          <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-bold text-[#7D301A]">
             ⚠️ {formInfo.token_warning}
           </div>
         )}
 
         {submitError && (
-          <div className="p-3 bg-rose-50 border-3 border-black text-xs font-black uppercase text-rose-800">
+          <div className="p-3 bg-[#B94D24] border-3 border-[#2C2624] text-xs font-black uppercase text-[#7D301A]">
             ⚠️ {submitError}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* 1. Vendor Details */}
-          <div className="border-3 border-black p-4 bg-white space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
+          <div className="border-3 border-[#2C2624] p-4 bg-white space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#2C2624] pb-2">
               <span className="text-xs font-black uppercase tracking-wider">1. Supplier / Vendor Identity</span>
               {canSubmit && invitedVendor ? (
-                <span className="bg-[#00E676] text-black font-black text-[10px] uppercase px-2.5 py-1 border-2 border-black">
+                <span className="bg-[#FFE1C3] text-[#2C2624] font-black text-[10px] uppercase px-2.5 py-1 border-2 border-[#2C2624]">
                   {submissionMode === "signed_link"
                     ? "🔒 VERIFIED INVITED SUPPLIER LINK"
                     : "✓ AUTHENTICATED VENDOR ACCOUNT"}
                 </span>
               ) : (
-                <span className="bg-amber-200 text-black font-black text-[10px] uppercase px-2.5 py-1 border-2 border-black">
+                <span className="bg-[#FFE1C3] text-[#2C2624] font-black text-[10px] uppercase px-2.5 py-1 border-2 border-[#2C2624]">
                   READ-ONLY PREVIEW
                 </span>
               )}
             </div>
 
             {canSubmit && invitedVendor ? (
-              <div className="p-3 bg-[#ECFDF5] border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <div className="font-black uppercase text-black text-sm">
+                  <div className="font-black uppercase text-[#2C2624] text-sm">
                     {invitedVendor.name} {invitedVendor.is_verified ? "✓" : ""}
                   </div>
-                  <div className="font-bold text-slate-700 mt-0.5">
+                  <div className="font-bold text-[#2C2624] mt-0.5">
                     Contact: {invitedVendor.contact_person || invitedVendor.name} &bull; Phone: {invitedVendor.phone} &bull; Town: {invitedVendor.town}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] font-black bg-white border border-black px-2 py-1">
+                <span className="font-mono text-[10px] font-black bg-white border border-[#2C2624] px-2 py-1">
                   ID: {invitedVendor.id}
                 </span>
               </div>
             ) : (
-              <div className="p-4 bg-amber-50 border-2 border-black space-y-2 text-xs">
-                <p className="font-black uppercase text-black">
+              <div className="p-4 bg-[#FFE1C3] border-2 border-[#2C2624] space-y-2 text-xs">
+                <p className="font-black uppercase text-[#2C2624]">
                   Submission Locked — Read-Only View
                 </p>
-                <p className="font-bold text-slate-700">
+                <p className="font-bold text-[#2C2624]">
                   {formInfo.token_warning ||
                     "Quotation submission requires an open RFQ, an active supplier invitation, and either your supplier-specific signed link or a verified vendor login."}
                 </p>
                 <div className="pt-1">
                   <Link
                     href="/login"
-                    className="inline-block px-4 py-1.5 bg-black text-white font-black uppercase text-[10px] border-2 border-black"
+                    className="inline-block px-4 py-1.5 bg-[#2C2624] text-white font-black uppercase text-[10px] border-2 border-[#2C2624]"
                   >
                     Vendor Sign In →
                   </Link>
@@ -377,8 +377,8 @@ export default function PublicVendorQuoteFormPage() {
           </div>
 
           {/* 2. Material Line Items Rate Entry */}
-          <div className="border-3 border-black p-4 bg-white space-y-4">
-            <div className="border-b-2 border-black pb-2 flex justify-between items-center">
+          <div className="border-3 border-[#2C2624] p-4 bg-white space-y-4">
+            <div className="border-b-2 border-[#2C2624] pb-2 flex justify-between items-center">
               <span className="text-xs font-black uppercase tracking-wider">
                 2. Enter Unit Rates &amp; GST ({lineItems.length} Material Items)
               </span>
@@ -393,15 +393,15 @@ export default function PublicVendorQuoteFormPage() {
                 return (
                   <div
                     key={item.requirement_line_item_id || idx}
-                    className="border-2 border-black p-4 bg-white shadow-[2px_2px_0px_#000] space-y-3"
+                    className="border-2 border-[#2C2624] p-4 bg-white shadow-[2px_2px_0px_#2C2624] space-y-3"
                   >
                     <div className="flex flex-wrap justify-between items-start gap-2">
                       <div>
-                        <span className="bg-black text-white text-[10px] font-black uppercase px-2 py-0.5">
+                        <span className="bg-[#2C2624] text-white text-[10px] font-black uppercase px-2 py-0.5">
                           ITEM #{idx + 1}
                         </span>
-                        <h3 className="text-sm font-black uppercase text-black mt-1">{item.material_name}</h3>
-                        <p className="text-[11px] font-bold text-slate-600">
+                        <h3 className="text-sm font-black uppercase text-[#2C2624] mt-1">{item.material_name}</h3>
+                        <p className="text-[11px] font-bold text-[#2C2624]">
                           {item.requirement_kind && item.requirement_kind !== "material"
                             ? `Kind: ${item.requirement_kind.toUpperCase()} • `
                             : ""}
@@ -411,17 +411,17 @@ export default function PublicVendorQuoteFormPage() {
                           {item.spec_notes ? ` • Spec: ${item.spec_notes}` : ""}
                         </p>
                         {item.prefill_source_quote && (
-                          <span className="inline-block mt-1 text-[10px] font-black uppercase bg-[#00E5FF] text-black px-2 py-0.5 border border-black">
+                          <span className="inline-block mt-1 text-[10px] font-black uppercase bg-[#FFE1C3] text-[#2C2624] px-2 py-0.5 border border-[#2C2624]">
                             ↻ Pre-filled from {item.prefill_source_quote} (editable)
                           </span>
                         )}
                       </div>
-                      <div className="bg-[#FF5500] text-black font-mono font-black text-xs px-3 py-1 border-2 border-black">
+                      <div className="bg-[#B94D24] text-white font-mono font-black text-xs px-3 py-1 border-2 border-[#2C2624]">
                         REQ QTY: {item.quantity} {item.unit}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-[#2C2624]">
                       <div>
                         <label className="block text-[10px] font-black uppercase mb-1">
                           Unit Rate (₹ per {item.unit}) *
@@ -438,7 +438,7 @@ export default function PublicVendorQuoteFormPage() {
                             setLineItems(updated);
                           }}
                           placeholder="e.g. 385"
-                          className="w-full bg-white border-2 border-black p-2 font-mono font-bold text-xs text-black"
+                          className="w-full bg-white border-2 border-[#2C2624] p-2 font-mono font-bold text-xs text-[#2C2624]"
                         />
                       </div>
 
@@ -451,7 +451,7 @@ export default function PublicVendorQuoteFormPage() {
                             updated[idx].tax_rate_bps = parseInt(e.target.value, 10);
                             setLineItems(updated);
                           }}
-                          className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                          className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                         >
                           <option value={0}>0% GST</option>
                           <option value={500}>5% GST</option>
@@ -472,7 +472,7 @@ export default function PublicVendorQuoteFormPage() {
                             setLineItems(updated);
                           }}
                           placeholder="e.g. UltraTech / Dalmia / Tata"
-                          className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                          className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                         />
                       </div>
 
@@ -487,13 +487,13 @@ export default function PublicVendorQuoteFormPage() {
                             setLineItems(updated);
                           }}
                           placeholder="Optional batch/spec note"
-                          className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                          className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                         />
                       </div>
 
-                      <div className="bg-slate-50 border-2 border-black p-2 flex flex-col justify-center">
-                        <span className="text-[10px] font-black uppercase text-slate-500">Line Total (incl. GST)</span>
-                        <span className="font-mono font-black text-sm text-black">
+                      <div className="bg-[#FEF7EC] border-2 border-[#2C2624] p-2 flex flex-col justify-center">
+                        <span className="text-[10px] font-black uppercase text-[#2C2624]">Line Total (incl. GST)</span>
+                        <span className="font-mono font-black text-sm text-[#2C2624]">
                           {formatInr(lineTotalPaise)}
                         </span>
                       </div>
@@ -514,7 +514,7 @@ export default function PublicVendorQuoteFormPage() {
                 step="1"
                 value={deliveryINR}
                 onChange={(e) => setDeliveryINR(parseFloat(e.target.value) || 0)}
-                className="w-full bg-white border-3 border-black p-2.5 font-mono font-bold text-xs text-black"
+                className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-mono font-bold text-xs text-[#2C2624]"
               />
             </div>
 
@@ -524,7 +524,7 @@ export default function PublicVendorQuoteFormPage() {
                 type="text"
                 value={paymentTerms}
                 onChange={(e) => setPaymentTerms(e.target.value)}
-                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
+                className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624]"
               />
             </div>
 
@@ -534,7 +534,7 @@ export default function PublicVendorQuoteFormPage() {
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black"
+                className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
               />
             </div>
           </div>
@@ -549,7 +549,7 @@ export default function PublicVendorQuoteFormPage() {
                 value={deliveryTimeline}
                 onChange={(e) => setDeliveryTimeline(e.target.value)}
                 placeholder="e.g. Within 48 hours of PO"
-                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
+                className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624]"
               />
             </div>
 
@@ -562,23 +562,23 @@ export default function PublicVendorQuoteFormPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g. Unloading included; validity conditions"
-                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black"
+                className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624]"
               />
             </div>
           </div>
 
           {/* Summary Total Box */}
-          <div className="p-4 bg-black text-white border-3 border-black flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="p-4 bg-[#2C2624] text-white border-3 border-[#2C2624] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="text-xs space-y-0.5">
               <div>Subtotal: {formatInr(subtotalPaise)} &bull; GST: {formatInr(taxPaise)} &bull; Delivery: {formatInr(deliveryPaise)}</div>
-              <div className="text-lg font-black text-[#FF5500] font-mono">
+              <div className="text-lg font-black text-[#B94D24] font-mono">
                 Grand Total Landed Quote: {formatInr(grandTotalPaise)}
               </div>
             </div>
             <button
               type="submit"
               disabled={submitting || !canSubmit}
-              className="px-6 py-3 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-white shadow-[3px_3px_0px_#fff] hover:translate-x-[1px] hover:translate-y-[1px] transition disabled:opacity-50"
+              className="px-6 py-3 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-white shadow-[3px_3px_0px_#fff] hover:translate-x-[1px] hover:translate-y-[1px] transition disabled:opacity-50"
             >
               {!canSubmit
                 ? "Read-Only Preview (Link Required)"

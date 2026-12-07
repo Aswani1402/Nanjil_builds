@@ -35,8 +35,8 @@ export default function GoogleCompletePage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
-      <div className="border-4 border-black bg-white p-6 shadow-[6px_6px_0px_#000] font-black uppercase tracking-wider text-black">
+    <div className="min-h-screen bg-[#FEF7EC] flex items-center justify-center p-6">
+      <div className="border-4 border-[#2C2624] bg-white p-6 shadow-[6px_6px_0px_#2C2624] font-black uppercase tracking-wider text-[#2C2624]">
         Completing Google sign-in...
       </div>
     </div>

@@ -104,22 +104,22 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
   });
 
   return (
-    <div className="space-y-6 text-black">
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-3">
+    <div className="space-y-6 text-[#2C2624]">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#2C2624] pb-3">
           <div>
             <h2 className="text-lg font-black uppercase tracking-tight">Service Listings</h2>
-            <p className="text-xs font-bold text-slate-600">
+            <p className="text-xs font-bold text-[#2C2624]">
               Declare the services you provide. New declarations are reviewed by the platform admin before going live.
             </p>
           </div>
-          <span className="text-xs font-black bg-[#FF5500] text-black px-2 py-1 border-2 border-black">
+          <span className="text-xs font-black bg-[#B94D24] text-white px-2 py-1 border-2 border-[#2C2624]">
             {listings.length} listed
           </span>
         </div>
 
-        {error && <div className="border-2 border-black bg-rose-100 p-2 text-xs font-black">{error}</div>}
-        {notice && <div className="border-2 border-black bg-emerald-100 p-2 text-xs font-black">{notice}</div>}
+        {error && <div className="border-2 border-[#2C2624] bg-[#FFE1C3] p-2 text-xs font-black">{error}</div>}
+        {notice && <div className="border-2 border-[#2C2624] bg-[#FFE1C3] p-2 text-xs font-black">{notice}</div>}
 
         <form onSubmit={addListing} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2 space-y-1">
@@ -128,7 +128,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="e.g. electrical, plumbing, crane"
-              className="w-full p-2 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
             />
           </div>
           <div className="sm:col-span-2 space-y-1">
@@ -140,7 +140,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
                 const chosen = catalogue.find((s) => s.id === e.target.value);
                 setServiceUnit(chosen?.pricing_unit || "");
               }}
-              className="w-full p-2 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
               required
             >
               <option value="">Select a service…</option>
@@ -157,7 +157,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
             <input
               value={serviceArea}
               onChange={(e) => setServiceArea(e.target.value)}
-              className="w-full p-2 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
             />
           </div>
           <div className="space-y-1">
@@ -166,7 +166,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
               value={serviceUnit}
               onChange={(e) => setServiceUnit(e.target.value)}
               placeholder="Job / Day / Sq.Ft"
-              className="w-full p-2 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
             />
           </div>
           <div className="sm:col-span-2 space-y-1">
@@ -175,14 +175,14 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Coverage, capacity, certifications"
-              className="w-full p-2 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
             />
           </div>
           <div className="sm:col-span-2">
             <button
               type="submit"
               disabled={saving || !serviceId}
-              className="px-4 py-2 bg-[#00E676] text-black text-xs font-black uppercase border-2 border-black shadow-[3px_3px_0px_#000] disabled:opacity-50"
+              className="px-4 py-2 bg-[#FFE1C3] text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] disabled:opacity-50"
             >
               {saving ? "Saving…" : "+ Add Service Listing"}
             </button>
@@ -190,16 +190,16 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
         </form>
       </div>
 
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000]">
-        <h3 className="text-sm font-black uppercase border-b-2 border-black pb-2 mb-3">My Service Offerings</h3>
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624]">
+        <h3 className="text-sm font-black uppercase border-b-2 border-[#2C2624] pb-2 mb-3">My Service Offerings</h3>
         {loading ? (
-          <p className="text-xs font-bold text-slate-500">Loading service listings…</p>
+          <p className="text-xs font-bold text-[#2C2624]">Loading service listings…</p>
         ) : listings.length === 0 ? (
-          <p className="text-xs font-bold text-slate-500">No service listings yet. Add one above.</p>
+          <p className="text-xs font-bold text-[#2C2624]">No service listings yet. Add one above.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border-2 border-black">
-              <thead className="bg-black text-white uppercase text-[10px]">
+            <table className="w-full text-xs border-2 border-[#2C2624]">
+              <thead className="bg-[#2C2624] text-white uppercase text-[10px]">
                 <tr>
                   <th className="p-2 text-left">Service</th>
                   <th className="p-2 text-left">Area</th>
@@ -210,7 +210,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
               </thead>
               <tbody>
                 {listings.map((l) => (
-                  <tr key={l.id} className="border-t border-black font-bold">
+                  <tr key={l.id} className="border-t border-[#2C2624] font-bold">
                     <td className="p-2">
                       {l.service_code ? <span className="font-mono text-[10px]">{l.service_code} · </span> : null}
                       {l.service_name || l.service_id}
@@ -226,7 +226,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
                         type="button"
                         disabled={saving}
                         onClick={() => setActive(l.id, !l.is_active)}
-                        className="px-2 py-1 border-2 border-black bg-white hover:bg-slate-100 text-[10px] font-black uppercase"
+                        className="px-2 py-1 border-2 border-[#2C2624] bg-white hover:bg-[#FEF7EC] text-[10px] font-black uppercase"
                       >
                         {l.is_active ? "Deactivate" : "Activate"}
                       </button>

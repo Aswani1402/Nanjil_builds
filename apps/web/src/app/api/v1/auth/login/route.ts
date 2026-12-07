@@ -52,6 +52,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ detail: "Email and password are required." }, { status: 400 });
     }
 
+    // The account identifier on this platform is the email address. A bare
+    // username (e.g. "admin") is not a registered identifier; sending it to the
+    // lookup would only produce a generic "incorrect email or password" and
+    // mislead legitimate users. Return a precise, safe message as a 401 so
+    // authentication failures stay indistinguishable (anti-enumeration).
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRe.test(email)) {
+      return NextResponse.json(
+        { detail: "Sign in with your registered email address (e.g. name@company.com). A bare username is not recognised." },
+        { status: 401 }
+      );
+    }
+
     const throttleKey = clientKey(request, email);
     if (isThrottled(throttleKey)) {
       return NextResponse.json(

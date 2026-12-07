@@ -682,26 +682,26 @@ export default function BuilderPortalPage() {
   if (!isLoggedIn && !loading) {
     return (
       <div className="portal-shell min-h-[75vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-6">
-          <div className="w-16 h-16 bg-[#FF5500] text-black border-2 border-black flex items-center justify-center text-3xl font-black mx-auto shadow-[3px_3px_0px_#000]">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-6">
+          <div className="w-16 h-16 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-3xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🔒
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black uppercase text-black">Sign In Required</h2>
-            <p className="text-xs font-bold text-slate-600 leading-relaxed">
+            <h2 className="text-2xl font-black uppercase text-[#2C2624]">Sign In Required</h2>
+            <p className="text-xs font-bold text-[#2C2624] leading-relaxed">
               Post Requirement, Digital RFQ Dispatch, and Purchase Management are protected builder features. Please sign in or register to access this procurement workspace.
             </p>
           </div>
           <div className="space-y-3 pt-2">
             <Link
               href="/auth?role=builder&mode=login"
-              className="block w-full py-3 bg-[#FF5500] hover:bg-[#e04b00] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition"
+              className="block w-full py-3 bg-[#B94D24] hover:bg-[#7D301A] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition"
             >
               Sign In as Builder →
             </Link>
             <Link
               href="/auth?role=builder&mode=register"
-              className="block w-full py-2.5 bg-white hover:bg-slate-100 text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition"
+              className="block w-full py-2.5 bg-white hover:bg-[#FEF7EC] text-[#2C2624] font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition"
             >
               New Builder? Create Account
             </Link>
@@ -712,15 +712,15 @@ export default function BuilderPortalPage() {
   }
 
   return (
-    <div className="portal-shell min-h-screen font-sans selection:bg-[#FDE7D2] selection:text-[#292522] pb-16">
+    <div className="portal-shell min-h-screen font-sans selection:bg-[#FEF7EC] selection:text-[#2C2624] pb-16">
       {/* Top Banner / Org Context Bar */}
-      <div className="bg-white border-b-4 border-black px-4 sm:px-8 py-3">
+      <div className="bg-white border-b-4 border-[#2C2624] px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="bg-[#FF5500] text-black font-black px-3 py-1 border-2 border-black uppercase text-xs sm:text-sm tracking-wider shadow-[2px_2px_0px_#000]">
+            <span className="bg-[#B94D24] text-white font-black px-3 py-1 border-2 border-[#2C2624] uppercase text-xs sm:text-sm tracking-wider shadow-[2px_2px_0px_#2C2624]">
               BUILDER PORTAL
             </span>
-            <span className="text-xs font-black uppercase tracking-tight text-black">
+            <span className="text-xs font-black uppercase tracking-tight text-[#2C2624]">
               ORGANIZATION: {user?.org_name || "KANYAKUMARI BUILDERS & INFRA LTD"}
             </span>
           </div>
@@ -729,57 +729,57 @@ export default function BuilderPortalPage() {
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 activeTab === "overview"
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-[#FF5500]"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#B94D24]"
               }`}
             >
               Dashboard
             </button>
             <button
               onClick={() => setActiveTab("projects")}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 activeTab === "projects"
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-[#FF5500]"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#B94D24]"
               }`}
             >
               Projects ({projects.length})
             </button>
             <button
               onClick={() => setActiveTab("requests")}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 activeTab === "requests"
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-[#FF5500]"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#B94D24]"
               }`}
             >
               Requests ({requirements.length})
             </button>
             <button
               onClick={() => setActiveTab("rfqs")}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 activeTab === "rfqs"
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-[#FF5500]"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#B94D24]"
               }`}
             >
               RFQs ({rfqs.length})
             </button>
             <button
               onClick={() => setActiveTab("pos")}
-              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-black transition ${
+              className={`px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] transition ${
                 activeTab === "pos"
-                  ? "bg-black text-white shadow-[2px_2px_0px_#FF5500]"
-                  : "bg-white text-black hover:bg-[#FF5500]"
+                  ? "bg-[#2C2624] text-white shadow-[2px_2px_0px_#B94D24]"
+                  : "bg-white text-[#2C2624] hover:bg-[#B94D24]"
               }`}
             >
               POs ({pos.length})
             </button>
             <Link
               href="/portal/builder/integrations"
-              className="px-3 py-1.5 text-xs font-black uppercase border-2 border-black bg-[#00E5FF] text-black hover:bg-black hover:text-white transition"
+              className="px-3 py-1.5 text-xs font-black uppercase border-2 border-[#2C2624] bg-[#FFE1C3] text-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
             >
               ⚙️ API &amp; Webhooks
             </Link>
@@ -789,12 +789,12 @@ export default function BuilderPortalPage() {
 
       {/* Action Notification Banner */}
       {actionNotice && (
-        <div className="bg-white border-b-4 border-black px-4 py-2.5 shadow-[0px_4px_0px_#000]">
+        <div className="bg-white border-b-4 border-[#2C2624] px-4 py-2.5 shadow-[0px_4px_0px_#2C2624]">
           <div className="max-w-7xl mx-auto flex justify-between items-center text-xs font-black uppercase">
             <span>&check; {actionNotice}</span>
             <button
               onClick={() => setActionNotice(null)}
-              className="bg-black text-white px-2 py-0.5 border border-black hover:bg-[#FF5500] hover:text-black"
+              className="bg-[#2C2624] text-white px-2 py-0.5 border border-[#2C2624] hover:bg-[#B94D24] hover:text-white"
             >
               DISMISS
             </button>
@@ -810,12 +810,12 @@ export default function BuilderPortalPage() {
         {activeTab === "overview" && (
           <div className="space-y-8">
             {/* Header & Quick Action Bar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b-4 border-black pb-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b-4 border-[#2C2624] pb-6">
               <div>
-                <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-black">
+                <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-[#2C2624]">
                   Procurement Command Center
                 </h1>
-                <p className="text-xs sm:text-sm font-bold uppercase text-black/70 mt-1">
+                <p className="text-xs sm:text-sm font-bold uppercase text-[#2C2624]/70 mt-1">
                   Kanyakumari District &bull; Real-time Project Inquiries & Supplier Fulfillment
                 </p>
               </div>
@@ -824,20 +824,20 @@ export default function BuilderPortalPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateProject(true)}
-                  className="px-4 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                  className="px-4 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                 >
                   + Create Project
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCreateRequirement(true)}
-                  className="px-4 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                  className="px-4 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                 >
                   + New Requirement
                 </button>
                 <Link
                   href="/catalogue"
-                  className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:bg-[#FF5500] transition"
+                  className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#B94D24] transition"
                 >
                   Materials Catalogue
                 </Link>
@@ -852,7 +852,7 @@ export default function BuilderPortalPage() {
                     setAmalTitle("Phase 1 Structural Concrete & Masonry");
                     setShowAmalModal(true);
                   }}
-                  className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:bg-[#FF5500] transition"
+                  className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#B94D24] transition"
                 >
                   Import from Amal
                 </button>
@@ -862,10 +862,10 @@ export default function BuilderPortalPage() {
             {/* 8 SUMMARY METRIC CARDS */}
             <div>
               <div className="flex justify-between items-center mb-3">
-                <h2 className="text-sm font-black uppercase tracking-wider text-black">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#2C2624]">
                   Operational Metrics & Milestones
                 </h2>
-                <span className="text-[11px] font-bold uppercase text-black/60">
+                <span className="text-[11px] font-bold uppercase text-[#2C2624]/60">
                   Live Database Counters
                 </span>
               </div>
@@ -874,15 +874,15 @@ export default function BuilderPortalPage() {
                 {/* 1. Active Projects */}
                 <div
                   onClick={() => setActiveTab("projects")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     01. Active Projects
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.active_projects ?? projects.length}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     View Projects &rarr;
                   </span>
                 </div>
@@ -890,15 +890,15 @@ export default function BuilderPortalPage() {
                 {/* 2. Purchase Requests */}
                 <div
                   onClick={() => setActiveTab("requests")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     02. Purchase Requests
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.purchase_requests ?? requirements.length}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     View Requests &rarr;
                   </span>
                 </div>
@@ -906,15 +906,15 @@ export default function BuilderPortalPage() {
                 {/* 3. RFQs Awaiting Quotations */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     03. Awaiting RFQs
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.rfqs_awaiting ?? rfqs.length}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     View Broadcasts &rarr;
                   </span>
                 </div>
@@ -922,15 +922,15 @@ export default function BuilderPortalPage() {
                 {/* 4. Quotations Received */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     04. Quotes Received
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.quotes_received ?? 0}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     Review Responses &rarr;
                   </span>
                 </div>
@@ -938,15 +938,15 @@ export default function BuilderPortalPage() {
                 {/* 5. Comparison Pending */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     05. Comparison Pending
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.comparison_pending ?? 0}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     Side-by-Side Matrix &rarr;
                   </span>
                 </div>
@@ -954,15 +954,15 @@ export default function BuilderPortalPage() {
                 {/* 6. Approvals Pending */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     06. Approvals Pending
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.approvals_pending ?? 0}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     Authorize Awards &rarr;
                   </span>
                 </div>
@@ -970,15 +970,15 @@ export default function BuilderPortalPage() {
                 {/* 7. Supplier POs Issued */}
                 <div
                   onClick={() => setActiveTab("pos")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     07. POs Issued
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.pos_issued ?? pos.length}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     Track Orders &rarr;
                   </span>
                 </div>
@@ -986,15 +986,15 @@ export default function BuilderPortalPage() {
                 {/* 8. Deliveries Pending */}
                 <div
                   onClick={() => setActiveTab("pos")}
-                  className="bg-white border-3 border-black p-4 shadow-[4px_4px_0px_#000] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
                 >
-                  <span className="text-[10px] font-black uppercase text-black/70 tracking-wider">
+                  <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     08. Deliveries Pending
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black mt-1 text-black">
+                  <div className="text-3xl sm:text-4xl font-black mt-1 text-[#2C2624]">
                     {metrics?.deliveries_pending ?? 0}
                   </div>
-                  <span className="text-[10px] font-bold uppercase underline text-[#FF5500] mt-2 block">
+                  <span className="text-[10px] font-bold uppercase underline text-[#B94D24] mt-2 block">
                     Fulfillment Status &rarr;
                   </span>
                 </div>
@@ -1004,21 +1004,21 @@ export default function BuilderPortalPage() {
             {/* Split View: Recent Requests & Audit Timeline */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Recent Requests Section */}
-              <div className="border-4 border-black p-6 bg-white shadow-[6px_6px_0px_#000]">
-                <div className="flex justify-between items-center border-b-3 border-black pb-3 mb-4">
-                  <h3 className="text-base font-black uppercase tracking-tight text-black">
+              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624]">
+                <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3 mb-4">
+                  <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
                     Recent Purchase Requests
                   </h3>
                   <button
                     onClick={() => setActiveTab("requests")}
-                    className="text-xs font-bold uppercase underline text-[#FF5500]"
+                    className="text-xs font-bold uppercase underline text-[#B94D24]"
                   >
                     View All &rarr;
                   </button>
                 </div>
 
                 {requirements.length === 0 ? (
-                  <p className="text-xs font-bold uppercase text-black/60 py-4 text-center">
+                  <p className="text-xs font-bold uppercase text-[#2C2624]/60 py-4 text-center">
                     No purchase requests submitted yet.
                   </p>
                 ) : (
@@ -1027,25 +1027,25 @@ export default function BuilderPortalPage() {
                       <div
                         key={req.id}
                         onClick={() => openRequirementDetail(req.id)}
-                        className="p-3 border-2 border-black bg-white hover:bg-[#FF5500]/10 flex items-center justify-between transition cursor-pointer"
+                        className="p-3 border-2 border-[#2C2624] bg-white hover:bg-[#B94D24]/10 flex items-center justify-between transition cursor-pointer"
                       >
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-mono text-[10px] font-black uppercase bg-black text-white px-1.5 py-0.5">
+                            <span className="font-mono text-[10px] font-black uppercase bg-[#2C2624] text-white px-1.5 py-0.5">
                               {req.requirement_code || req.id}
                             </span>
-                            <span className="text-[9px] font-black uppercase border border-black px-1.5 py-0.2">
+                            <span className="text-[9px] font-black uppercase border border-[#2C2624] px-1.5 py-0.2">
                               {req.source}
                             </span>
                           </div>
-                          <div className="font-bold text-xs uppercase text-black">
+                          <div className="font-bold text-xs uppercase text-[#2C2624]">
                             {req.title}
                           </div>
-                          <div className="text-[10px] font-bold text-black/60 uppercase">
+                          <div className="text-[10px] font-bold text-[#2C2624]/60 uppercase">
                             {req.project_name} &bull; {req.items_count || 1} ITEM(S)
                           </div>
                         </div>
-                        <span className="text-[10px] font-black uppercase px-2 py-1 bg-[#FF5500] text-black border border-black">
+                        <span className="text-[10px] font-black uppercase px-2 py-1 bg-[#B94D24] text-white border border-[#2C2624]">
                           {req.status}
                         </span>
                       </div>
@@ -1055,18 +1055,18 @@ export default function BuilderPortalPage() {
               </div>
 
               {/* Audit Timeline Section */}
-              <div className="border-4 border-black p-6 bg-white shadow-[6px_6px_0px_#000]">
-                <div className="flex justify-between items-center border-b-3 border-black pb-3 mb-4">
-                  <h3 className="text-base font-black uppercase tracking-tight text-black">
+              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624]">
+                <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3 mb-4">
+                  <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
                     Audit Activity Timeline
                   </h3>
-                  <span className="text-[11px] font-bold uppercase text-black/60">
+                  <span className="text-[11px] font-bold uppercase text-[#2C2624]/60">
                     Immutable System Log
                   </span>
                 </div>
 
                 {recentActivity.length === 0 ? (
-                  <p className="text-xs font-bold uppercase text-black/60 py-4 text-center">
+                  <p className="text-xs font-bold uppercase text-[#2C2624]/60 py-4 text-center">
                     No recent audit events.
                   </p>
                 ) : (
@@ -1074,17 +1074,17 @@ export default function BuilderPortalPage() {
                     {recentActivity.slice(0, 5).map((log) => (
                       <div
                         key={log.id}
-                        className="p-2.5 border-2 border-black bg-white flex items-center justify-between text-xs"
+                        className="p-2.5 border-2 border-[#2C2624] bg-white flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-black uppercase text-black">
+                          <span className="font-black uppercase text-[#2C2624]">
                             &bull; {log.action}
                           </span>
-                          <span className="text-[10px] font-mono text-black/60 uppercase">
+                          <span className="text-[10px] font-mono text-[#2C2624]/60 uppercase">
                             {log.entity_type}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-black/60">
+                        <span className="text-[10px] font-mono text-[#2C2624]/60">
                           {log.timestamp.split("T")[0]}
                         </span>
                       </div>
@@ -1101,19 +1101,19 @@ export default function BuilderPortalPage() {
            ======================================================== */}
         {activeTab === "projects" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-black pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-[#2C2624] pb-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
                   Construction Projects
                 </h1>
-                <p className="text-xs sm:text-sm font-bold uppercase text-black/70 mt-1">
+                <p className="text-xs sm:text-sm font-bold uppercase text-[#2C2624]/70 mt-1">
                   Active job sites and permanent project references across Kanyakumari
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateProject(true)}
-                className="px-5 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                className="px-5 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
               >
                 + New Project
               </button>
@@ -1121,15 +1121,15 @@ export default function BuilderPortalPage() {
 
             {/* Projects Grid */}
             {projects.length === 0 ? (
-              <div className="border-4 border-black p-8 text-center bg-white shadow-[6px_6px_0px_#000]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Projects Found</h3>
-                <p className="text-xs font-bold uppercase text-black/60 mt-1">
+                <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Create your first project to start generating purchase requests and broadcasting RFQs.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowCreateProject(true)}
-                  className="mt-4 px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black"
+                  className="mt-4 px-4 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624]"
                 >
                   Create Project Now
                 </button>
@@ -1139,43 +1139,43 @@ export default function BuilderPortalPage() {
                 {projects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="border-3 border-black p-5 bg-white shadow-[5px_5px_0px_#000] flex flex-col justify-between"
+                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[5px_5px_0px_#2C2624] flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex justify-between items-start gap-2 mb-2">
-                        <span className="font-mono text-xs font-black uppercase bg-black text-white px-2 py-0.5">
+                        <span className="font-mono text-xs font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                           {proj.project_code}
                         </span>
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#FF5500] text-black border border-black">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#B94D24] text-white border border-[#2C2624]">
                           {proj.status}
                         </span>
                       </div>
-                      <h3 className="text-lg font-black uppercase tracking-tight text-black mt-1">
+                      <h3 className="text-lg font-black uppercase tracking-tight text-[#2C2624] mt-1">
                         {proj.name}
                       </h3>
-                      <p className="text-xs font-bold uppercase text-black/70 mt-2">
+                      <p className="text-xs font-bold uppercase text-[#2C2624]/70 mt-2">
                         📍 {proj.site_address}
                         <br />
                         {proj.town}, KANYAKUMARI &bull; PIN {proj.pincode}
                       </p>
 
-                      <div className="mt-4 pt-3 border-t-2 border-black grid grid-cols-2 gap-2 text-xs">
-                        <div className="bg-slate-50 p-2 border border-black">
-                          <span className="block text-[10px] font-black uppercase text-slate-500">Requirements</span>
-                          <span className="font-mono font-black text-base text-black">{proj.requirements_count || 0}</span>
+                      <div className="mt-4 pt-3 border-t-2 border-[#2C2624] grid grid-cols-2 gap-2 text-xs">
+                        <div className="bg-[#FEF7EC] p-2 border border-[#2C2624]">
+                          <span className="block text-[10px] font-black uppercase text-[#2C2624]">Requirements</span>
+                          <span className="font-mono font-black text-base text-[#2C2624]">{proj.requirements_count || 0}</span>
                         </div>
-                        <div className="bg-slate-50 p-2 border border-black">
-                          <span className="block text-[10px] font-black uppercase text-slate-500">Purchase Orders</span>
-                          <span className="font-mono font-black text-base text-[#FF5500]">{proj.pos_count || 0}</span>
+                        <div className="bg-[#FEF7EC] p-2 border border-[#2C2624]">
+                          <span className="block text-[10px] font-black uppercase text-[#2C2624]">Purchase Orders</span>
+                          <span className="font-mono font-black text-base text-[#B94D24]">{proj.pos_count || 0}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-6 pt-3 border-t-2 border-black flex gap-2">
+                    <div className="mt-6 pt-3 border-t-2 border-[#2C2624] flex gap-2">
                       <button
                         type="button"
                         onClick={() => openProjectDetail(proj.id)}
-                        className="flex-1 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                        className="flex-1 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                       >
                         Project Details
                       </button>
@@ -1186,7 +1186,7 @@ export default function BuilderPortalPage() {
                           setReqDeliveryAddress(proj.site_address);
                           setShowCreateRequirement(true);
                         }}
-                        className="px-3 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:shadow-none transition"
+                        className="px-3 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:shadow-none transition"
                       >
                         + Request
                       </button>
@@ -1203,12 +1203,12 @@ export default function BuilderPortalPage() {
            ======================================================== */}
         {activeTab === "requests" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-black pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-[#2C2624] pb-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
                   Purchase Requests
                 </h1>
-                <p className="text-xs sm:text-sm font-bold uppercase text-black/70 mt-1">
+                <p className="text-xs sm:text-sm font-bold uppercase text-[#2C2624]/70 mt-1">
                   Procurement requests entered directly or imported from Amal ERP
                 </p>
               </div>
@@ -1216,7 +1216,7 @@ export default function BuilderPortalPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateRequirement(true)}
-                  className="px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                  className="px-4 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                 >
                   + New Purchase Request
                 </button>
@@ -1231,7 +1231,7 @@ export default function BuilderPortalPage() {
                     setAmalTitle("Phase 1 Masonry Blocks & Rebar");
                     setShowAmalModal(true);
                   }}
-                  className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:bg-[#FF5500] transition"
+                  className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#B94D24] transition"
                 >
                   Import from Amal
                 </button>
@@ -1239,15 +1239,15 @@ export default function BuilderPortalPage() {
             </div>
 
             {requirements.length === 0 ? (
-              <div className="border-4 border-black p-8 text-center bg-white shadow-[6px_6px_0px_#000]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Purchase Requests</h3>
-                <p className="text-xs font-bold uppercase text-black/60 mt-1">
+                <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   No material requirements have been drafted or submitted.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowCreateRequirement(true)}
-                  className="mt-4 px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black"
+                  className="mt-4 px-4 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624]"
                 >
                   Create Requirement Now
                 </button>
@@ -1257,37 +1257,37 @@ export default function BuilderPortalPage() {
                 {requirements.map((req) => (
                   <div
                     key={req.id}
-                    className="border-3 border-black p-5 bg-white shadow-[4px_4px_0px_#000] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-xs font-black uppercase bg-black text-white px-2 py-0.5">
+                        <span className="font-mono text-xs font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                           {req.requirement_code || req.id}
                         </span>
-                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${
-                          req.source === "amal" ? "bg-[#FF5500] text-black" : "bg-white text-black"
+                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] ${
+                          req.source === "amal" ? "bg-[#B94D24] text-white" : "bg-white text-[#2C2624]"
                         }`}>
                           SOURCE: {req.source}
                         </span>
                         {req.project_code && (
-                          <span className="font-mono text-[10px] font-black uppercase bg-white border border-black px-1.5 py-0.5">
+                          <span className="font-mono text-[10px] font-black uppercase bg-white border border-[#2C2624] px-1.5 py-0.5">
                             PROJECT: {req.project_code}
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-black uppercase tracking-tight text-black">
+                      <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
                         {req.title}
                       </h3>
-                      <div className="text-xs font-bold uppercase text-black/60 mt-1">
+                      <div className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                         Project: {req.project_name || "Assigned Project"} &bull; {req.items_count || 1} Material Line Item(s) &bull; Required: {req.delivery_date || "Open schedule"}
                       </div>
-                      <div className="text-[11px] font-bold uppercase text-black/50 mt-0.5">
+                      <div className="text-[11px] font-bold uppercase text-[#2C2624]/50 mt-0.5">
                         📍 {req.delivery_address}
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-black uppercase px-3 py-1 bg-[#FF5500] text-black border-2 border-black">
+                      <span className="text-xs font-black uppercase px-3 py-1 bg-[#B94D24] text-white border-2 border-[#2C2624]">
                         {req.status}
                       </span>
                       <button
@@ -1302,14 +1302,14 @@ export default function BuilderPortalPage() {
                             console.error("Error opening RFQ workflow:", err);
                           }
                         }}
-                        className="px-3 py-1.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                        className="px-3 py-1.5 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                       >
                         Create RFQ
                       </button>
                       <button
                         type="button"
                         onClick={() => openRequirementDetail(req.id)}
-                        className="px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                        className="px-3 py-1.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                       >
                         View Details
                       </button>
@@ -1326,14 +1326,14 @@ export default function BuilderPortalPage() {
                             alert(`Vendor Form Link: ${url}`);
                           }
                         }}
-                        className="px-3 py-1.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                        className="px-3 py-1.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                       >
                         {copiedReqId === req.id ? "✓ Link Copied!" : "📋 Copy Vendor Form"}
                       </button>
                       <Link
                         href={req.vendor_form_path || (req.rfq_id ? `/quote/${req.rfq_id}` : `/quote/${req.id}`)}
                         target="_blank"
-                        className="px-3 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                        className="px-3 py-1.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
                       >
                         🔗 Open Form
                       </Link>
@@ -1350,21 +1350,21 @@ export default function BuilderPortalPage() {
            ======================================================== */}
         {activeTab === "rfqs" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-black pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-[#2C2624] pb-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
                   Quotation Requests (RFQs)
                 </h1>
-                <p className="text-xs sm:text-sm font-bold uppercase text-black/70 mt-1">
+                <p className="text-xs sm:text-sm font-bold uppercase text-[#2C2624]/70 mt-1">
                   RFQs broadcast to local suppliers and incoming price quotes
                 </p>
               </div>
             </div>
 
             {rfqs.length === 0 ? (
-              <div className="border-4 border-black p-8 text-center bg-white shadow-[6px_6px_0px_#000]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Active RFQs</h3>
-                <p className="text-xs font-bold uppercase text-black/60 mt-1">
+                <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Create a purchase request to broadcast RFQ invitations to matching vendors.
                 </p>
               </div>
@@ -1373,34 +1373,34 @@ export default function BuilderPortalPage() {
                 {rfqs.map((rfq) => (
                   <div
                     key={rfq.id}
-                    className="border-3 border-black p-5 bg-white shadow-[4px_4px_0px_#000] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-mono text-xs font-black uppercase bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                        <span className="font-mono text-xs font-black uppercase bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">
                           {rfq.rfq_number}
                         </span>
-                        <span className="text-[10px] font-black uppercase bg-black text-white px-2 py-0.5">
+                        <span className="text-[10px] font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                           Status: {rfq.status}
                         </span>
                         {rfq.requirement_code && (
-                          <span className="text-[10px] font-black uppercase bg-white text-black border border-black px-1.5 py-0.5">
+                          <span className="text-[10px] font-black uppercase bg-white text-[#2C2624] border border-[#2C2624] px-1.5 py-0.5">
                             Req: {rfq.requirement_code}
                           </span>
                         )}
                         {rfq.project_name && (
-                          <span className="text-[10px] font-black uppercase bg-white text-black border border-black px-1.5 py-0.5">
+                          <span className="text-[10px] font-black uppercase bg-white text-[#2C2624] border border-[#2C2624] px-1.5 py-0.5">
                             Project: {rfq.project_name}
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-black uppercase text-black mt-1">
+                      <h3 className="text-base font-black uppercase text-[#2C2624] mt-1">
                         {rfq.title || `RFQ ${rfq.rfq_number}`}
                       </h3>
-                      <div className="text-xs font-bold uppercase text-black/70 mt-1">
+                      <div className="text-xs font-bold uppercase text-[#2C2624]/70 mt-1">
                         {rfq.line_items_count || 0} Material Line Item(s) &bull; {rfq.invites_count || 0} Vendors Invited &bull; {rfq.quotes_count || 0} Quotes Received
                       </div>
-                      <div className="text-[11px] font-bold text-black/60 uppercase mt-0.5">
+                      <div className="text-[11px] font-bold text-[#2C2624]/60 uppercase mt-0.5">
                         Submission Deadline: {rfq.submission_deadline || "Open until fulfilled"} {rfq.delivery_address && `• 📍 ${rfq.delivery_address}`}
                       </div>
                     </div>
@@ -1409,13 +1409,13 @@ export default function BuilderPortalPage() {
                       <button
                         type="button"
                         onClick={() => openRfqDetail(rfq.id)}
-                        className="px-3 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                        className="px-3 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                       >
                         View Items & Vendors
                       </button>
                       <Link
                         href={`/portal/builder/rfqs/${rfq.id}/compare`}
-                        className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                        className="px-4 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
                       >
                         Compare Quotes &rarr;
                       </Link>
@@ -1432,21 +1432,21 @@ export default function BuilderPortalPage() {
            ======================================================== */}
         {activeTab === "pos" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-black pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-4 border-[#2C2624] pb-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
                   Supplier Purchase Orders
                 </h1>
-                <p className="text-xs sm:text-sm font-bold uppercase text-black/70 mt-1">
+                <p className="text-xs sm:text-sm font-bold uppercase text-[#2C2624]/70 mt-1">
                   Legally binding purchase orders issued to awarded suppliers
                 </p>
               </div>
             </div>
 
             {pos.length === 0 ? (
-              <div className="border-4 border-black p-8 text-center bg-white shadow-[6px_6px_0px_#000]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Purchase Orders Issued</h3>
-                <p className="text-xs font-bold uppercase text-black/60 mt-1">
+                <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Authorize awarded quotations to generate official supplier purchase orders.
                 </p>
               </div>
@@ -1455,23 +1455,23 @@ export default function BuilderPortalPage() {
                 {pos.map((po) => (
                   <div
                     key={po.id}
-                    className="border-3 border-black p-5 bg-white shadow-[4px_4px_0px_#000] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-xs font-black uppercase bg-black text-white px-2 py-0.5">
+                        <span className="font-mono text-xs font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                           {po.po_number}
                         </span>
-                        <span className="text-[10px] font-black uppercase bg-[#FF5500] text-black border border-black px-2 py-0.5">
+                        <span className="text-[10px] font-black uppercase bg-[#B94D24] text-white border border-[#2C2624] px-2 py-0.5">
                           Status: {po.status}
                         </span>
                       </div>
-                      <h3 className="text-base font-black uppercase text-black mt-1">
+                      <h3 className="text-base font-black uppercase text-[#2C2624] mt-1">
                         Supplier: {po.vendor_name}
                       </h3>
-                      <div className="text-xs font-bold text-black/60 uppercase mt-0.5">
+                      <div className="text-xs font-bold text-[#2C2624]/60 uppercase mt-0.5">
                         Issued Date: {po.created_at.split("T")[0]} &bull; Total Value:{" "}
-                        <span className="font-mono font-black text-black">
+                        <span className="font-mono font-black text-[#2C2624]">
                           {po.total_inr}
                         </span>
                       </div>
@@ -1497,13 +1497,13 @@ export default function BuilderPortalPage() {
                             alert(err.message || "Could not download PO PDF.");
                           }
                         }}
-                        className="text-xs font-black uppercase px-3 py-1.5 bg-black text-white border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                        className="text-xs font-black uppercase px-3 py-1.5 bg-[#2C2624] text-white border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
                       >
                         📄 Download PO PDF
                       </button>
                       <Link
                         href="/purchase-management"
-                        className="text-xs font-black uppercase px-3 py-1.5 bg-white text-black border-2 border-black hover:bg-slate-100"
+                        className="text-xs font-black uppercase px-3 py-1.5 bg-white text-[#2C2624] border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
                       >
                         Track Delivery
                       </Link>
@@ -1520,24 +1520,24 @@ export default function BuilderPortalPage() {
           MODAL 1: CREATE PROJECT (NEO-BRUTALIST)
          ======================================================== */}
       {showCreateProject && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] max-w-lg w-full p-6 sm:p-8 space-y-6">
-            <div className="flex justify-between items-center border-b-3 border-black pb-3">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-lg w-full p-6 sm:p-8 space-y-6">
+            <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <h2 className="text-xl font-black uppercase tracking-tight">
                 Create Construction Project
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreateProject(false)}
-                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24]"
               >
                 [CLOSE]
               </button>
             </div>
 
             {createProjectError && (
-              <div className="p-3 bg-white border-2 border-black text-xs font-black uppercase text-black">
-                <span className="bg-[#FF5500] text-white px-1.5 py-0.5 mr-1">ERROR</span>
+              <div className="p-3 bg-white border-2 border-[#2C2624] text-xs font-black uppercase text-[#2C2624]">
+                <span className="bg-[#B94D24] text-white px-1.5 py-0.5 mr-1">ERROR</span>
                 {createProjectError}
               </div>
             )}
@@ -1545,27 +1545,27 @@ export default function BuilderPortalPage() {
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Project Name <span className="text-[#FF5500]">*</span>
+                  Project Name <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="e.g. Cape Comorin Heights Phase 1"
-                  className="w-full bg-white border-3 border-black p-2.5 font-bold text-sm text-black focus:outline-none focus:border-[#FF5500]"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-sm text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Site Address <span className="text-[#FF5500]">*</span>
+                  Site Address <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={newSiteAddress}
                   onChange={(e) => setNewSiteAddress(e.target.value)}
                   placeholder="e.g. Plot 14, Asaripallam Road, Vadasery"
-                  className="w-full bg-white border-3 border-black p-2.5 font-bold text-sm text-black focus:outline-none focus:border-[#FF5500]"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-sm text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                 />
               </div>
 
@@ -1577,7 +1577,7 @@ export default function BuilderPortalPage() {
                   <select
                     value={newTown}
                     onChange={(e) => setNewTown(e.target.value)}
-                    className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                    className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                   >
                     {towns.map((t) => (
                       <option key={t} value={t}>
@@ -1596,12 +1596,12 @@ export default function BuilderPortalPage() {
                     value={newPincode}
                     onChange={(e) => setNewPincode(e.target.value)}
                     placeholder="629001"
-                    className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                    className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 border-2 border-black text-xs font-bold text-slate-700 flex items-center gap-2">
+              <div className="p-3 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-bold text-[#2C2624] flex items-center gap-2">
                 <span className="text-base">🏷️</span>
                 <span>The backend will automatically generate a permanent, unique <strong>Project ID</strong> (e.g., <code>NB-2026-XXXX</code>) upon creation.</span>
               </div>
@@ -1610,14 +1610,14 @@ export default function BuilderPortalPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateProject(false)}
-                  className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+                  className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isCreatingProject}
-                  className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                  className="px-6 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
                 >
                   {isCreatingProject ? "Saving..." : "Create Project"}
                 </button>
@@ -1631,21 +1631,21 @@ export default function BuilderPortalPage() {
           MODAL 2: PROJECT DETAIL VIEW (NEO-BRUTALIST)
          ======================================================== */}
       {selectedProject && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b-3 border-black pb-3">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <div>
-                <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-black text-white">
+                <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-[#2C2624] text-white">
                   {selectedProject.project_code}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-black mt-1">
+                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#2C2624] mt-1">
                   {selectedProject.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24]"
               >
                 [CLOSE]
               </button>
@@ -1653,14 +1653,14 @@ export default function BuilderPortalPage() {
 
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 border-2 border-black bg-white">
-                  <span className="font-black text-black/60 block uppercase">Site Location</span>
+                <div className="p-3 border-2 border-[#2C2624] bg-white">
+                  <span className="font-black text-[#2C2624]/60 block uppercase">Site Location</span>
                   <div className="font-bold uppercase mt-1">
                     {selectedProject.site_address}, {selectedProject.town} &bull; PIN {selectedProject.pincode}
                   </div>
                 </div>
-                <div className="p-3 border-2 border-black bg-white">
-                  <span className="font-black text-black/60 block uppercase">Budget Allocation</span>
+                <div className="p-3 border-2 border-[#2C2624] bg-white">
+                  <span className="font-black text-[#2C2624]/60 block uppercase">Budget Allocation</span>
                   <div className="font-mono font-black text-base mt-1">
                     {selectedProject.budget_inr}
                   </div>
@@ -1673,7 +1673,7 @@ export default function BuilderPortalPage() {
                   Associated Purchase Requests ({selectedProject.requirements?.length || 0})
                 </h4>
                 {selectedProject.requirements?.length === 0 ? (
-                  <p className="text-xs font-bold uppercase text-black/60 p-3 border border-black">
+                  <p className="text-xs font-bold uppercase text-[#2C2624]/60 p-3 border border-[#2C2624]">
                     No purchase requests linked to this project yet.
                   </p>
                 ) : (
@@ -1682,10 +1682,10 @@ export default function BuilderPortalPage() {
                       <div
                         key={req.id}
                         onClick={() => openRequirementDetail(req.id)}
-                        className="p-2.5 border-2 border-black bg-white flex items-center justify-between text-xs cursor-pointer hover:bg-[#FF5500]/10"
+                        className="p-2.5 border-2 border-[#2C2624] bg-white flex items-center justify-between text-xs cursor-pointer hover:bg-[#B94D24]/10"
                       >
                         <span className="font-bold uppercase">{req.title}</span>
-                        <span className="font-black uppercase px-2 py-0.5 bg-[#FF5500] text-black border border-black text-[10px]">
+                        <span className="font-black uppercase px-2 py-0.5 bg-[#B94D24] text-white border border-[#2C2624] text-[10px]">
                           {req.status}
                         </span>
                       </div>
@@ -1700,7 +1700,7 @@ export default function BuilderPortalPage() {
                   Issued Supplier Purchase Orders ({selectedProject.purchase_orders?.length || 0})
                 </h4>
                 {selectedProject.purchase_orders?.length === 0 ? (
-                  <p className="text-xs font-bold uppercase text-black/60 p-3 border border-black">
+                  <p className="text-xs font-bold uppercase text-[#2C2624]/60 p-3 border border-[#2C2624]">
                     No supplier POs issued for this project yet.
                   </p>
                 ) : (
@@ -1708,11 +1708,11 @@ export default function BuilderPortalPage() {
                     {selectedProject.purchase_orders?.map((po: any) => (
                       <div
                         key={po.id}
-                        className="p-2.5 border-2 border-black bg-white flex items-center justify-between text-xs"
+                        className="p-2.5 border-2 border-[#2C2624] bg-white flex items-center justify-between text-xs"
                       >
                         <div>
                           <span className="font-mono font-black">{po.po_number}</span>
-                          <span className="text-black/60 ml-2 font-bold uppercase">
+                          <span className="text-[#2C2624]/60 ml-2 font-bold uppercase">
                             {po.vendor_name}
                           </span>
                         </div>
@@ -1724,11 +1724,11 @@ export default function BuilderPortalPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t-3 border-black flex justify-end">
+            <div className="pt-4 border-t-3 border-[#2C2624] flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                className="px-5 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black"
+                className="px-5 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624]"
               >
                 Close View
               </button>
@@ -1741,7 +1741,7 @@ export default function BuilderPortalPage() {
           MODAL 3: NEW PURCHASE REQUIREMENT FORM (SCREENSHOT 2 STYLE)
          ======================================================== */}
       {showCreateRequirement && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <RequirementFormView
               mode="create"
@@ -1774,7 +1774,7 @@ export default function BuilderPortalPage() {
           MODAL 4: REQUIREMENT DETAIL VIEW (MATCHING CREATE FORMAT)
          ======================================================== */}
       {selectedRequirement && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
           <div className="max-w-4xl w-full max-h-[92vh] overflow-y-auto">
             <RequirementFormView
               mode="view"
@@ -1790,11 +1790,11 @@ export default function BuilderPortalPage() {
           MODAL 5: AMAL ERP IMPORT SIMULATION (PHASE 3)
          ======================================================== */}
       {showAmalModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] max-w-xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b-3 border-black pb-3">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <div>
-                <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+                <span className="bg-[#B94D24] text-white font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624]">
                   EXTERNAL INTEGRATION
                 </span>
                 <h2 className="text-xl font-black uppercase tracking-tight mt-1">
@@ -1804,83 +1804,83 @@ export default function BuilderPortalPage() {
               <button
                 type="button"
                 onClick={() => setShowAmalModal(false)}
-                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+                className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24]"
               >
                 [CLOSE]
               </button>
             </div>
 
             {amalImportError && (
-              <div className="p-3 bg-white border-2 border-black text-xs font-black uppercase text-black">
-                <span className="bg-[#FF5500] text-white px-1.5 py-0.5 mr-1">ERROR</span>
+              <div className="p-3 bg-white border-2 border-[#2C2624] text-xs font-black uppercase text-[#2C2624]">
+                <span className="bg-[#B94D24] text-white px-1.5 py-0.5 mr-1">ERROR</span>
                 {amalImportError}
               </div>
             )}
 
             <form onSubmit={handleAmalImport} className="space-y-4 text-xs">
-              <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
-                Notice: Simulates an inbound JSON requisition event from Amal ERP hitting <span className="font-mono text-black font-black">/api/v1/amal/webhook/indent</span>. Idempotent and mapped directly into canonical NanjilBuilds requirements.
+              <div className="p-3 bg-white border-2 border-[#2C2624] text-[11px] font-bold uppercase text-[#2C2624]/80">
+                Notice: Simulates an inbound JSON requisition event from Amal ERP hitting <span className="font-mono text-[#2C2624] font-black">/api/v1/amal/webhook/indent</span>. Idempotent and mapped directly into canonical NanjilBuilds requirements.
               </div>
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Amal External Indent ID <span className="text-[#FF5500]">*</span>
+                  Amal External Indent ID <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={amalIndentId}
                   onChange={(e) => setAmalIndentId(e.target.value)}
                   placeholder="e.g. IND-AMAL-9021"
-                  className="w-full bg-white border-3 border-black p-2 font-mono font-bold text-xs text-black"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2 font-mono font-bold text-xs text-[#2C2624]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Project Reference Code <span className="text-[#FF5500]">*</span>
+                  Project Reference Code <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={amalProjectCode}
                   onChange={(e) => setAmalProjectCode(e.target.value)}
                   placeholder="e.g. NB-2026-0010"
-                  className="w-full bg-white border-3 border-black p-2 font-mono font-bold text-xs text-black"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2 font-mono font-bold text-xs text-[#2C2624]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Requisition Title <span className="text-[#FF5500]">*</span>
+                  Requisition Title <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={amalTitle}
                   onChange={(e) => setAmalTitle(e.target.value)}
                   placeholder="e.g. Phase 1 Masonry Blocks & Rebar"
-                  className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Delivery Site Address <span className="text-[#FF5500]">*</span>
+                  Delivery Site Address <span className="text-[#B94D24]">*</span>
                 </label>
                 <input
                   type="text"
                   value={amalSiteAddress}
                   onChange={(e) => setAmalSiteAddress(e.target.value)}
                   placeholder="e.g. Plot 12, Main Road, Nagercoil"
-                  className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black"
+                  className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                 />
               </div>
 
               {/* Items Preview */}
-              <div className="border-2 border-black p-3 bg-white space-y-2">
+              <div className="border-2 border-[#2C2624] p-3 bg-white space-y-2">
                 <span className="font-black uppercase tracking-wider block">
                   Items to Ingest ({amalItems.length}):
                 </span>
                 {amalItems.map((it, i) => (
-                  <div key={i} className="flex justify-between border-b border-black/20 pb-1">
+                  <div key={i} className="flex justify-between border-b border-[#2C2624]/20 pb-1">
                     <span className="font-bold uppercase">{it.material_name} ({it.category_hint})</span>
                     <span className="font-mono font-black">{it.quantity} {it.unit}</span>
                   </div>
@@ -1891,14 +1891,14 @@ export default function BuilderPortalPage() {
                 <button
                   type="button"
                   onClick={() => setShowAmalModal(false)}
-                  className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+                  className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isImportingAmal}
-                  className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                  className="px-6 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
                 >
                   {isImportingAmal ? "Ingesting..." : "Ingest Amal Indent"}
                 </button>
@@ -1912,52 +1912,52 @@ export default function BuilderPortalPage() {
           MODAL 6: CREATE RFQ & VENDOR MATCHING WORKFLOW (PHASE 4)
          ======================================================== */}
       {showCreateRfqModal && rfqRequirement && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[12px_12px_0px_#000] max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/75 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[12px_12px_0px_#2C2624] max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex justify-between items-start border-b-4 border-black pb-4">
+            <div className="flex justify-between items-start border-b-4 border-[#2C2624] pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black shadow-[1px_1px_0px_#000]">
+                  <span className="bg-[#B94D24] text-white font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624] shadow-[1px_1px_0px_#2C2624]">
                     PHASE 4 RFQ WORKFLOW
                   </span>
-                  <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-black text-white">
+                  <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-[#2C2624] text-white">
                     {rfqRequirement.requirement_code || rfqRequirement.id}
                   </span>
-                  <span className="text-xs font-bold uppercase text-black/70">
+                  <span className="text-xs font-bold uppercase text-[#2C2624]/70">
                     Project: {rfqRequirement.project_name || "Assigned Project"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black mt-1">
+                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624] mt-1">
                   Create Quotation Request (RFQ)
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateRfqModal(false)}
-                className="text-xs font-black uppercase px-2.5 py-1.5 bg-white border-2 border-black hover:bg-[#FF5500] transition"
+                className="text-xs font-black uppercase px-2.5 py-1.5 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24] transition"
               >
                 [CLOSE]
               </button>
             </div>
 
             {/* Stepper Indicator */}
-            <div className="grid grid-cols-3 border-3 border-black bg-white text-xs font-black uppercase text-center">
-              <div className={`p-2.5 border-r-3 border-black ${rfqStep === 1 ? "bg-[#FF5500] text-black" : rfqStep > 1 ? "bg-black text-white" : "bg-white text-black/40"}`}>
+            <div className="grid grid-cols-3 border-3 border-[#2C2624] bg-white text-xs font-black uppercase text-center">
+              <div className={`p-2.5 border-r-3 border-[#2C2624] ${rfqStep === 1 ? "bg-[#B94D24] text-white" : rfqStep > 1 ? "bg-[#2C2624] text-white" : "bg-white text-[#2C2624]/40"}`}>
                 1. Select Line Items
               </div>
-              <div className={`p-2.5 border-r-3 border-black ${rfqStep === 2 ? "bg-[#FF5500] text-black" : rfqStep > 2 ? "bg-black text-white" : "bg-white text-black/40"}`}>
+              <div className={`p-2.5 border-r-3 border-[#2C2624] ${rfqStep === 2 ? "bg-[#B94D24] text-white" : rfqStep > 2 ? "bg-[#2C2624] text-white" : "bg-white text-[#2C2624]/40"}`}>
                 2. Details & Matching
               </div>
-              <div className={`p-2.5 ${rfqStep === 3 ? "bg-[#FF5500] text-black" : "bg-white text-black/40"}`}>
+              <div className={`p-2.5 ${rfqStep === 3 ? "bg-[#B94D24] text-white" : "bg-white text-[#2C2624]/40"}`}>
                 3. Review & Issue RFQ
               </div>
             </div>
 
             {/* Error Message */}
             {rfqError && (
-              <div className="p-3 bg-white border-3 border-black text-xs font-black uppercase text-black shadow-[2px_2px_0px_#000]">
-                <span className="bg-[#FF5500] text-black px-1.5 py-0.5 mr-2">NOTICE</span>
+              <div className="p-3 bg-white border-3 border-[#2C2624] text-xs font-black uppercase text-[#2C2624] shadow-[2px_2px_0px_#2C2624]">
+                <span className="bg-[#B94D24] text-white px-1.5 py-0.5 mr-2">NOTICE</span>
                 {rfqError}
               </div>
             )}
@@ -1965,12 +1965,12 @@ export default function BuilderPortalPage() {
             {/* STEP 1: SELECT LINE ITEMS */}
             {rfqStep === 1 && (
               <div className="space-y-4">
-                <div className="p-3 bg-white border-2 border-black text-xs font-bold uppercase text-black/80">
+                <div className="p-3 bg-white border-2 border-[#2C2624] text-xs font-bold uppercase text-[#2C2624]/80">
                   Select which material line items from this requirement to include in this RFQ. You can create multiple trade-specific RFQs from the same requirement (e.g. one for Cement, another for Steel or Masonry).
                 </div>
 
-                <div className="border-3 border-black bg-white divide-y-2 divide-black">
-                  <div className="p-3 bg-black text-white font-black uppercase text-xs flex justify-between items-center">
+                <div className="border-3 border-[#2C2624] bg-white divide-y-2 divide-black">
+                  <div className="p-3 bg-[#2C2624] text-white font-black uppercase text-xs flex justify-between items-center">
                     <span>Available Requirement Line Items ({rfqRequirement.items?.length || 0})</span>
                     <span>Action / Status</span>
                   </div>
@@ -1983,7 +1983,7 @@ export default function BuilderPortalPage() {
                       <div
                         key={it.id}
                         className={`p-4 flex items-center justify-between gap-4 transition ${
-                          isLocked ? "bg-gray-100 opacity-70" : isChecked ? "bg-[#FF5500]/10" : "bg-white"
+                          isLocked ? "bg-[#FEF7EC] opacity-70" : isChecked ? "bg-[#B94D24]/10" : "bg-white"
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -1998,24 +1998,24 @@ export default function BuilderPortalPage() {
                                 setSelectedLineItemIds(selectedLineItemIds.filter((id) => id !== it.id));
                               }
                             }}
-                            className="w-5 h-5 accent-[#FF5500] border-2 border-black cursor-pointer disabled:cursor-not-allowed"
+                            className="w-5 h-5 accent-[#B94D24] border-2 border-[#2C2624] cursor-pointer disabled:cursor-not-allowed"
                           />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-black uppercase text-sm text-black">
+                              <span className="font-black uppercase text-sm text-[#2C2624]">
                                 {it.material_name}
                               </span>
                               {isLocked ? (
-                                <span className="font-mono text-[9px] font-black uppercase bg-black text-white px-2 py-0.5">
+                                <span className="font-mono text-[9px] font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                                   LOCKED IN {it.active_rfq_number}
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-black uppercase bg-[#FF5500] text-black px-1.5 py-0.5 border border-black">
+                                <span className="text-[10px] font-black uppercase bg-[#B94D24] text-white px-1.5 py-0.5 border border-[#2C2624]">
                                   AVAILABLE
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs font-bold text-black/60 uppercase mt-0.5">
+                            <div className="text-xs font-bold text-[#2C2624]/60 uppercase mt-0.5">
                               Subcategory: {it.subcategory_name || "General"} &bull; Unit: {it.unit}
                               {it.spec_notes && ` • Spec: ${it.spec_notes}`}
                             </div>
@@ -2023,7 +2023,7 @@ export default function BuilderPortalPage() {
                         </div>
 
                         <div className="text-right">
-                          <span className="font-mono font-black text-base text-black block">
+                          <span className="font-mono font-black text-base text-[#2C2624] block">
                             {it.quantity} {it.unit}
                           </span>
                         </div>
@@ -2034,13 +2034,13 @@ export default function BuilderPortalPage() {
 
                 <div className="flex justify-between items-center pt-2">
                   <div className="text-xs font-black uppercase">
-                    Selected Items: <span className="font-mono text-sm text-[#FF5500]">{selectedLineItemIds.length}</span> of {rfqRequirement.items?.length || 0}
+                    Selected Items: <span className="font-mono text-sm text-[#B94D24]">{selectedLineItemIds.length}</span> of {rfqRequirement.items?.length || 0}
                   </div>
                   <button
                     type="button"
                     disabled={selectedLineItemIds.length === 0 || isLoadingMatches}
                     onClick={handleFetchVendorMatches}
-                    className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    className="px-6 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed transition"
                   >
                     {isLoadingMatches ? "Matching Local Suppliers..." : "Proceed to Matching & Details \u2192"}
                   </button>
@@ -2055,26 +2055,26 @@ export default function BuilderPortalPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                      RFQ Title <span className="text-[#FF5500]">*</span>
+                      RFQ Title <span className="text-[#B94D24]">*</span>
                     </label>
                     <input
                       type="text"
                       value={rfqTitle}
                       onChange={(e) => setRfqTitle(e.target.value)}
-                      className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                      className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                       placeholder="e.g. RFQ for Structural Steel & TMT Rebars"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                      Quotation Submission Deadline <span className="text-[#FF5500]">*</span>
+                      Quotation Submission Deadline <span className="text-[#B94D24]">*</span>
                     </label>
                     <input
                       type="date"
                       value={rfqDeadline}
                       onChange={(e) => setRfqDeadline(e.target.value)}
-                      className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                      className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                     />
                   </div>
                 </div>
@@ -2088,7 +2088,7 @@ export default function BuilderPortalPage() {
                       type="text"
                       value={rfqDeliveryAddress}
                       onChange={(e) => setRfqDeliveryAddress(e.target.value)}
-                      className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                      className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                       placeholder="e.g. Asaripallam Construction Site, Nagercoil"
                     />
                   </div>
@@ -2101,30 +2101,30 @@ export default function BuilderPortalPage() {
                       type="text"
                       value={rfqInstructions}
                       onChange={(e) => setRfqInstructions(e.target.value)}
-                      className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                      className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                       placeholder="e.g. Quote including GST, unloading, and site delivery"
                     />
                   </div>
                 </div>
 
                 {/* Vendor Matching Cards */}
-                <div className="border-3 border-black p-4 bg-white space-y-4">
-                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b-2 border-black pb-2">
+                <div className="border-3 border-[#2C2624] p-4 bg-white space-y-4">
+                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b-2 border-[#2C2624] pb-2">
                     <div>
                       <span className="text-xs font-black uppercase tracking-wider">
                         Matched Kanyakumari District Suppliers ({matchedVendors.length})
                       </span>
-                      <p className="text-[11px] font-bold text-black/60 uppercase">
+                      <p className="text-[11px] font-bold text-[#2C2624]/60 uppercase">
                         Matched via Catalogue Subcategories, Aliases, and Products Summaries
                       </p>
                     </div>
                     <div className="text-xs font-black uppercase">
-                      Invited: <span className="font-mono text-[#FF5500]">{selectedVendorIds.length}</span>
+                      Invited: <span className="font-mono text-[#B94D24]">{selectedVendorIds.length}</span>
                     </div>
                   </div>
 
                   {matchedVendors.length === 0 ? (
-                    <div className="p-4 border-2 border-black text-center text-xs font-bold uppercase text-black/60">
+                    <div className="p-4 border-2 border-[#2C2624] text-center text-xs font-bold uppercase text-[#2C2624]/60">
                       No automated vendor matches found for the selected material subcategories. You can proceed and broadcast to general district suppliers later.
                     </div>
                   ) : (
@@ -2142,8 +2142,8 @@ export default function BuilderPortalPage() {
                                 setSelectedVendorIds([...selectedVendorIds, vnd.vendor_id]);
                               }
                             }}
-                            className={`border-2 border-black p-3 cursor-pointer transition relative shadow-[2px_2px_0px_#000] ${
-                              isInvited ? "bg-[#FF5500]/15 border-black" : "bg-white hover:bg-gray-50"
+                            className={`border-2 border-[#2C2624] p-3 cursor-pointer transition relative shadow-[2px_2px_0px_#2C2624] ${
+                              isInvited ? "bg-[#B94D24]/15 border-[#2C2624]" : "bg-white hover:bg-[#FEF7EC]"
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -2152,13 +2152,13 @@ export default function BuilderPortalPage() {
                                   type="checkbox"
                                   checked={isInvited}
                                   onChange={() => {}} // handled by parent div onClick
-                                  className="w-4 h-4 accent-[#FF5500] cursor-pointer"
+                                  className="w-4 h-4 accent-[#B94D24] cursor-pointer"
                                 />
                                 <div>
-                                  <h4 className="font-black uppercase text-xs text-black">
+                                  <h4 className="font-black uppercase text-xs text-[#2C2624]">
                                     {vnd.name}
                                   </h4>
-                                  <div className="text-[10px] font-bold text-black/70 uppercase">
+                                  <div className="text-[10px] font-bold text-[#2C2624]/70 uppercase">
                                     📍 {vnd.town}, {vnd.district} {vnd.pincode ? `• ${vnd.pincode}` : ""}
                                   </div>
                                 </div>
@@ -2166,11 +2166,11 @@ export default function BuilderPortalPage() {
 
                               <div className="flex flex-col items-end gap-1">
                                 {vnd.is_verified ? (
-                                  <span className="text-[9px] font-black uppercase bg-black text-white px-1.5 py-0.5 border border-black">
+                                  <span className="text-[9px] font-black uppercase bg-[#2C2624] text-white px-1.5 py-0.5 border border-[#2C2624]">
                                     VERIFIED
                                   </span>
                                 ) : (
-                                  <span className="text-[9px] font-black uppercase bg-white text-black border border-black px-1.5 py-0.5">
+                                  <span className="text-[9px] font-black uppercase bg-white text-[#2C2624] border border-[#2C2624] px-1.5 py-0.5">
                                     UNVERIFIED
                                   </span>
                                 )}
@@ -2178,22 +2178,22 @@ export default function BuilderPortalPage() {
                             </div>
 
                             {/* Match Type Badge & Explanation */}
-                            <div className="mt-2 pt-2 border-t border-black/20 text-[10px]">
+                            <div className="mt-2 pt-2 border-t border-[#2C2624]/20 text-[10px]">
                               <div className="flex items-center gap-1.5 mb-1">
                                 <span className={`px-1.5 py-0.5 font-black uppercase text-[9px] ${
                                   vnd.match_type === "subcategory_match"
-                                    ? "bg-[#FF5500] text-black"
+                                    ? "bg-[#B94D24] text-white"
                                     : vnd.match_type === "alias_match"
-                                    ? "bg-black text-white"
-                                    : "bg-white text-black border border-black"
+                                    ? "bg-[#2C2624] text-white"
+                                    : "bg-white text-[#2C2624] border border-[#2C2624]"
                                 }`}>
                                   {vnd.match_type === "subcategory_match" ? "SUBCATEGORY MATCH" : vnd.match_type === "alias_match" ? "ALIAS MATCH" : "KEYWORD CANDIDATE"}
                                 </span>
                               </div>
-                              <p className="text-black/70 font-mono text-[9px] truncate">
+                              <p className="text-[#2C2624]/70 font-mono text-[9px] truncate">
                                 {vnd.match_explanation}
                               </p>
-                              <div className="text-[9px] font-bold text-black/60 mt-0.5">
+                              <div className="text-[9px] font-bold text-[#2C2624]/60 mt-0.5">
                                 Phone: {vnd.phone_masked || "On File"}
                               </div>
                             </div>
@@ -2208,14 +2208,14 @@ export default function BuilderPortalPage() {
                   <button
                     type="button"
                     onClick={() => setRfqStep(1)}
-                    className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+                    className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
                   >
                     &larr; Back to Items
                   </button>
                   <button
                     type="button"
                     onClick={() => setRfqStep(3)}
-                    className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                    className="px-6 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                   >
                     Proceed to Final Review &rarr;
                   </button>
@@ -2226,33 +2226,33 @@ export default function BuilderPortalPage() {
             {/* STEP 3: REVIEW & ISSUE RFQ */}
             {rfqStep === 3 && (
               <div className="space-y-6">
-                <div className="border-3 border-black p-4 bg-white space-y-3">
-                  <h3 className="font-black uppercase text-sm border-b-2 border-black pb-1">
+                <div className="border-3 border-[#2C2624] p-4 bg-white space-y-3">
+                  <h3 className="font-black uppercase text-sm border-b-2 border-[#2C2624] pb-1">
                     RFQ Specification Summary
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <span className="font-bold text-black/60 block uppercase">RFQ Title:</span>
+                      <span className="font-bold text-[#2C2624]/60 block uppercase">RFQ Title:</span>
                       <span className="font-black uppercase">{rfqTitle}</span>
                     </div>
                     <div>
-                      <span className="font-bold text-black/60 block uppercase">Submission Deadline:</span>
+                      <span className="font-bold text-[#2C2624]/60 block uppercase">Submission Deadline:</span>
                       <span className="font-black font-mono uppercase">{rfqDeadline || "Open"}</span>
                     </div>
                     <div>
-                      <span className="font-bold text-black/60 block uppercase">Delivery Location:</span>
+                      <span className="font-bold text-[#2C2624]/60 block uppercase">Delivery Location:</span>
                       <span className="font-bold uppercase">{rfqDeliveryAddress || "As per project site"}</span>
                     </div>
                     <div>
-                      <span className="font-bold text-black/60 block uppercase">Vendor Instructions:</span>
+                      <span className="font-bold text-[#2C2624]/60 block uppercase">Vendor Instructions:</span>
                       <span className="font-bold">{rfqInstructions || "Standard commercial terms"}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Items in this RFQ */}
-                <div className="border-3 border-black bg-white">
-                  <div className="p-3 bg-black text-white font-black uppercase text-xs flex justify-between">
+                <div className="border-3 border-[#2C2624] bg-white">
+                  <div className="p-3 bg-[#2C2624] text-white font-black uppercase text-xs flex justify-between">
                     <span>Line Items Included ({selectedLineItemIds.length})</span>
                     <span>Quantity</span>
                   </div>
@@ -2263,7 +2263,7 @@ export default function BuilderPortalPage() {
                         <div key={it.id} className="p-3 flex justify-between items-center text-xs">
                           <div>
                             <span className="font-black uppercase">{idx + 1}. {it.material_name}</span>
-                            <span className="text-[10px] font-bold text-black/60 uppercase block">
+                            <span className="text-[10px] font-bold text-[#2C2624]/60 uppercase block">
                               Category: {it.subcategory_name} {it.spec_notes && `• Spec: ${it.spec_notes}`}
                             </span>
                           </div>
@@ -2274,18 +2274,18 @@ export default function BuilderPortalPage() {
                 </div>
 
                 {/* Invited Suppliers Summary */}
-                <div className="border-2 border-black p-3 bg-white text-xs">
+                <div className="border-2 border-[#2C2624] p-3 bg-white text-xs">
                   <span className="font-black uppercase block mb-1">
                     Selected Suppliers to Invite ({selectedVendorIds.length}):
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedVendorIds.length === 0 ? (
-                      <span className="text-black/60 font-bold uppercase">No suppliers selected yet (can be broadcast later).</span>
+                      <span className="text-[#2C2624]/60 font-bold uppercase">No suppliers selected yet (can be broadcast later).</span>
                     ) : (
                       matchedVendors
                         .filter((v: any) => selectedVendorIds.includes(v.vendor_id))
                         .map((v: any) => (
-                          <span key={v.vendor_id} className="px-2 py-0.5 bg-black text-white font-black uppercase text-[10px]">
+                          <span key={v.vendor_id} className="px-2 py-0.5 bg-[#2C2624] text-white font-black uppercase text-[10px]">
                             {v.name} ({v.town})
                           </span>
                         ))
@@ -2293,15 +2293,15 @@ export default function BuilderPortalPage() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
-                  Notice: Generating this RFQ assigns a permanent, sequential reference <span className="font-mono font-black text-black">RFQ-NGL-YYYY-XXXX</span> and immediately opens quotation intake for invited suppliers.
+                <div className="p-3 bg-white border-2 border-[#2C2624] text-[11px] font-bold uppercase text-[#2C2624]/80">
+                  Notice: Generating this RFQ assigns a permanent, sequential reference <span className="font-mono font-black text-[#2C2624]">RFQ-NGL-YYYY-XXXX</span> and immediately opens quotation intake for invited suppliers.
                 </div>
 
                 <div className="flex justify-between items-center pt-2">
                   <button
                     type="button"
                     onClick={() => setRfqStep(2)}
-                    className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+                    className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
                   >
                     &larr; Back to Matching
                   </button>
@@ -2309,7 +2309,7 @@ export default function BuilderPortalPage() {
                     type="button"
                     disabled={isSubmittingRfq}
                     onClick={handleSubmitRfq}
-                    className="px-8 py-3 bg-[#FF5500] text-black font-black uppercase text-sm border-3 border-black shadow-[4px_4px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition disabled:opacity-50"
+                    className="px-8 py-3 bg-[#B94D24] text-white font-black uppercase text-sm border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition disabled:opacity-50"
                   >
                     {isSubmittingRfq ? "Issuing RFQ..." : "\u2713 Confirm & Issue RFQ"}
                   </button>
@@ -2324,55 +2324,55 @@ export default function BuilderPortalPage() {
           MODAL 7: RFQ DETAIL VIEW (LINE ITEMS & INVITED VENDORS)
          ======================================================== */}
       {selectedRfqDetail && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-black shadow-[12px_12px_0px_#000] max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-start border-b-4 border-black pb-3">
+        <div className="fixed inset-0 z-50 bg-[#2C2624]/75 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[12px_12px_0px_#2C2624] max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-start border-b-4 border-[#2C2624] pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-black uppercase bg-[#FF5500] text-black px-2 py-0.5 border border-black shadow-[1px_1px_0px_#000]">
+                  <span className="font-mono text-xs font-black uppercase bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624] shadow-[1px_1px_0px_#2C2624]">
                     {selectedRfqDetail.rfq_number}
                   </span>
-                  <span className="text-[10px] font-black uppercase bg-black text-white px-2 py-0.5">
+                  <span className="text-[10px] font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                     STATUS: {selectedRfqDetail.status}
                   </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-black mt-1">
+                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#2C2624] mt-1">
                   {selectedRfqDetail.title}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedRfqDetail(null)}
-                className="text-xs font-black uppercase px-2.5 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+                className="text-xs font-black uppercase px-2.5 py-1 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24]"
               >
                 [CLOSE]
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 border-2 border-black bg-white">
-                <span className="font-black text-black/60 block uppercase">Associated Requirement & Project</span>
+              <div className="p-3 border-2 border-[#2C2624] bg-white">
+                <span className="font-black text-[#2C2624]/60 block uppercase">Associated Requirement & Project</span>
                 <div className="font-bold uppercase mt-1">
                   {selectedRfqDetail.requirement_code && (
-                    <span className="font-mono font-black text-black block">
+                    <span className="font-mono font-black text-[#2C2624] block">
                       Requirement: {selectedRfqDetail.requirement_code}
                     </span>
                   )}
                   {selectedRfqDetail.project_name && (
-                    <span className="text-black/80 block mt-0.5">
+                    <span className="text-[#2C2624]/80 block mt-0.5">
                       Project: {selectedRfqDetail.project_name} ({selectedRfqDetail.project_code || ""})
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="p-3 border-2 border-black bg-white">
-                <span className="font-black text-black/60 block uppercase">Commercial Parameters</span>
+              <div className="p-3 border-2 border-[#2C2624] bg-white">
+                <span className="font-black text-[#2C2624]/60 block uppercase">Commercial Parameters</span>
                 <div className="font-bold uppercase mt-1">
                   Deadline: {selectedRfqDetail.submission_deadline || "Open"}
                 </div>
                 {selectedRfqDetail.delivery_address && (
-                  <div className="text-black/70 mt-0.5">
+                  <div className="text-[#2C2624]/70 mt-0.5">
                     📍 {selectedRfqDetail.delivery_address}
                   </div>
                 )}
@@ -2380,8 +2380,8 @@ export default function BuilderPortalPage() {
             </div>
 
             {/* Line Items Table */}
-            <div className="border-3 border-black bg-white">
-              <div className="p-3 bg-black text-white font-black uppercase tracking-wider text-xs flex justify-between">
+            <div className="border-3 border-[#2C2624] bg-white">
+              <div className="p-3 bg-[#2C2624] text-white font-black uppercase tracking-wider text-xs flex justify-between">
                 <span>Material Line Items ({selectedRfqDetail.line_items?.length || 0})</span>
                 <span>Requested Quantity</span>
               </div>
@@ -2389,15 +2389,15 @@ export default function BuilderPortalPage() {
                 {selectedRfqDetail.line_items?.map((it: any, idx: number) => (
                   <div key={it.rfq_line_item_id || idx} className="p-3 flex justify-between items-center text-xs">
                     <div>
-                      <div className="font-black uppercase text-black">
+                      <div className="font-black uppercase text-[#2C2624]">
                         {idx + 1}. {it.material_name}
                       </div>
-                      <div className="text-[10px] font-bold text-black/60 uppercase">
+                      <div className="text-[10px] font-bold text-[#2C2624]/60 uppercase">
                         Subcategory: {it.subcategory_name || "General"}
                         {it.spec_notes && ` • Spec: ${it.spec_notes}`}
                       </div>
                     </div>
-                    <span className="font-mono font-black text-sm text-black">
+                    <span className="font-mono font-black text-sm text-[#2C2624]">
                       {it.quantity} {it.unit}
                     </span>
                   </div>
@@ -2406,14 +2406,14 @@ export default function BuilderPortalPage() {
             </div>
 
             {/* Invited Vendors */}
-            <div className="border-3 border-black bg-white">
-              <div className="p-3 bg-black text-white font-black uppercase tracking-wider text-xs flex justify-between">
+            <div className="border-3 border-[#2C2624] bg-white">
+              <div className="p-3 bg-[#2C2624] text-white font-black uppercase tracking-wider text-xs flex justify-between">
                 <span>Invited District Suppliers ({selectedRfqDetail.invited_vendors?.length || 0})</span>
                 <span>Invitation Status</span>
               </div>
               <div className="divide-y-2 divide-black">
                 {selectedRfqDetail.invited_vendors?.length === 0 ? (
-                  <div className="p-3 text-center text-xs font-bold uppercase text-black/60">
+                  <div className="p-3 text-center text-xs font-bold uppercase text-[#2C2624]/60">
                     No suppliers invited directly.
                   </div>
                 ) : (
@@ -2421,20 +2421,20 @@ export default function BuilderPortalPage() {
                     <div key={v.invitation_id || idx} className="p-3 flex justify-between items-center text-xs">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-black uppercase text-black">
+                          <span className="font-black uppercase text-[#2C2624]">
                             {idx + 1}. {v.vendor_name}
                           </span>
                           {v.is_verified && (
-                            <span className="text-[9px] font-black uppercase bg-[#FF5500] text-black px-1.5 py-0.2 border border-black">
+                            <span className="text-[9px] font-black uppercase bg-[#B94D24] text-white px-1.5 py-0.2 border border-[#2C2624]">
                               VERIFIED
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] font-bold text-black/60 uppercase">
+                        <div className="text-[10px] font-bold text-[#2C2624]/60 uppercase">
                           📍 {v.town}
                         </div>
                       </div>
-                      <span className="font-mono font-black text-xs uppercase px-2 py-0.5 bg-black text-white">
+                      <span className="font-mono font-black text-xs uppercase px-2 py-0.5 bg-[#2C2624] text-white">
                         {v.status}
                       </span>
                     </div>
@@ -2443,17 +2443,17 @@ export default function BuilderPortalPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t-3 border-black flex justify-between items-center">
+            <div className="pt-4 border-t-3 border-[#2C2624] flex justify-between items-center">
               <Link
                 href={`/portal/builder/rfqs/${selectedRfqDetail.id}/compare`}
-                className="px-5 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                className="px-5 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
               >
                 View Quotations & Compare &rarr;
               </Link>
               <button
                 type="button"
                 onClick={() => setSelectedRfqDetail(null)}
-                className="px-5 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                className="px-5 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
               >
                 Close
               </button>

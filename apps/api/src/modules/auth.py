@@ -144,6 +144,19 @@ def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db
     rate_key = f"{_client_ip(request)}:{username.lower()}"
     check_login_rate_limit(rate_key)
 
+    # The account identifier on this platform is the email address. A bare
+    # username (e.g. "admin") is not a registered identifier; reject it with a
+    # precise, safe message. Returning 401 (not 422) keeps authentication
+    # failures indistinguishable to callers, preserving the anti-enumeration
+    # security contract.
+    if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", username):
+        register_login_failure(rate_key)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in with your registered email address (e.g. name@company.com). A bare username is not recognised.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     user = db.query(User).filter(func.lower(User.email) == username.lower()).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
         register_login_failure(rate_key)

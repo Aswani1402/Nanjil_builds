@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { fetchApi } from "@/lib/api";
 
 interface Vendor {
@@ -15,6 +15,12 @@ interface Vendor {
   is_verified: boolean;
   verification_status: string;
   whatsapp_opt_in: boolean;
+}
+
+interface MaterialOption {
+  id: string;
+  name: string;
+  unit?: string;
 }
 
 function mapLocationToTown(location: string | null): string {
@@ -42,25 +48,51 @@ function mapLocationToTown(location: string | null): string {
   return "";
 }
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B94D24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FEF7EC]";
+
 export default function VendorsDirectoryPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [total, setTotal] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
+  const [pageCount, setPageCount] = useState<number>(1);
+  const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>("");
   const [town, setTown] = useState<string>("");
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [materialFilter, setMaterialFilter] = useState<string>("");
+  const [materialFilterName, setMaterialFilterName] = useState<string>("");
   const [serviceFilter, setServiceFilter] = useState<string>("");
+  const [serviceFilterName, setServiceFilterName] = useState<string>("");
   const [claimVendorId, setClaimVendorId] = useState<string | null>(null);
   const [claimName, setClaimName] = useState<string>("");
   const [claimPhone, setClaimPhone] = useState<string>("");
   const [claimConsent, setClaimConsent] = useState<boolean>(true);
   const [claimSuccess, setClaimSuccess] = useState<boolean>(false);
 
+  // Material / service quick-pick search boxes
+  const [materialQuery, setMaterialQuery] = useState<string>("");
+  const [materialOptions, setMaterialOptions] = useState<MaterialOption[]>([]);
+  const [materialPickerOpen, setMaterialPickerOpen] = useState<boolean>(false);
+  const materialRef = useRef<HTMLDivElement>(null);
+  const [serviceQuery, setServiceQuery] = useState<string>("");
+  const [serviceOptions, setServiceOptions] = useState<MaterialOption[]>([]);
+  const [servicePickerOpen, setServicePickerOpen] = useState<boolean>(false);
+  const serviceRef = useRef<HTMLDivElement>(null);
+
+  const LIMIT = 50;
+
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
-      if (sp.get("material_id")) setMaterialFilter(sp.get("material_id") || "");
-      if (sp.get("service_id")) setServiceFilter(sp.get("service_id") || "");
+      if (sp.get("material_id")) {
+        setMaterialFilter(sp.get("material_id") || "");
+        setMaterialFilterName(sp.get("material_name") || sp.get("material_id") || "");
+      }
+      if (sp.get("service_id")) {
+        setServiceFilter(sp.get("service_id") || "");
+        setServiceFilterName(sp.get("service_name") || sp.get("service_id") || "");
+      }
       if (sp.get("verified_only") === "true") setVerifiedOnly(true);
     } catch {
       // ignore
@@ -84,20 +116,116 @@ export default function VendorsDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams({ limit: "50" });
+    setLoading(true);
+    const params = new URLSearchParams({ limit: String(LIMIT), page: String(page) });
     if (search) params.append("q", search);
     if (town) params.append("town", town);
     if (verifiedOnly) params.append("verified_only", "true");
     if (materialFilter) params.append("material_id", materialFilter);
     if (serviceFilter) params.append("service_id", serviceFilter);
 
-    fetchApi<{ items: Vendor[]; total: number }>(`/vendors?${params.toString()}`)
+    fetchApi<{ items: Vendor[]; total: number; pages?: number }>(`/vendors?${params.toString()}`)
       .then((res) => {
         setVendors(res.items);
         setTotal(res.total);
+        setPageCount(Math.max(1, res.pages || Math.ceil(res.total / LIMIT)));
+        setLoading(false);
       })
-      .catch((err) => console.error("Error loading vendors:", err));
-  }, [search, town, verifiedOnly, materialFilter, serviceFilter]);
+      .catch((err) => {
+        console.error("Error loading vendors:", err);
+        setLoading(false);
+      });
+  }, [search, town, verifiedOnly, materialFilter, serviceFilter, page]);
+
+  // Click-outside handlers for pickers
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (materialRef.current && !materialRef.current.contains(e.target as Node)) {
+        setMaterialPickerOpen(false);
+      }
+      if (serviceRef.current && !serviceRef.current.contains(e.target as Node)) {
+        setServicePickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, []);
+
+  // Debounced material search for the picker
+  useEffect(() => {
+    const q = materialQuery.trim();
+    if (!q) {
+      setMaterialOptions([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      fetchApi<{ items: MaterialOption[] }>(`/catalogue/materials?q=${encodeURIComponent(q)}&limit=8`)
+        .then((res) => setMaterialOptions(res.items || []))
+        .catch(() => setMaterialOptions([]));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [materialQuery]);
+
+  useEffect(() => {
+    const q = serviceQuery.trim();
+    if (!q) {
+      setServiceOptions([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      fetchApi<{ items: MaterialOption[] }>(`/services?q=${encodeURIComponent(q)}&limit=8`)
+        .then((res) => setServiceOptions(res.items || []))
+        .catch(() => setServiceOptions([]));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [serviceQuery]);
+
+  const selectMaterial = (m: MaterialOption) => {
+    setMaterialFilter(m.id);
+    setMaterialFilterName(m.name);
+    setMaterialQuery("");
+    setMaterialPickerOpen(false);
+    setPage(1);
+  };
+
+  const clearMaterial = () => {
+    setMaterialFilter("");
+    setMaterialFilterName("");
+    setMaterialQuery("");
+    setPage(1);
+  };
+
+  const selectService = (s: MaterialOption) => {
+    setServiceFilter(s.id);
+    setServiceFilterName(s.name);
+    setServiceQuery("");
+    setServicePickerOpen(false);
+    setPage(1);
+  };
+
+  const clearService = () => {
+    setServiceFilter("");
+    setServiceFilterName("");
+    setServiceQuery("");
+    setPage(1);
+  };
+
+  const resetPage = () => setPage(1);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
+
+  const handleTownChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setTown(e.target.value);
+    setPage(1);
+  };
+
+  const handleVerifiedChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setVerifiedOnly(e.target.checked);
+    setPage(1);
+  };
 
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,161 +265,344 @@ export default function VendorsDirectoryPage() {
     "Kottar",
   ];
 
+  const controlClass = `w-full border-2 border-[#2C2624] bg-white px-3 py-2.5 text-sm text-[#2C2624] placeholder:text-[#2C2624]/45 shadow-[3px_3px_0px_#2C2624] transition focus:border-[#B94D24] focus:shadow-[3px_3px_0px_#B94D24] ${focusRing}`;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Kanyakumari Vendor Directory</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {total > 0 ? `${total} listed local` : "Local"} building material suppliers, ready-mix yards, quarry operators, and fabricators.
-        </p>
+      {/* Page header */}
+      <div className="flex flex-col justify-between gap-3 border-b-4 border-[#2C2624] pb-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="inline-flex items-center gap-2 border-2 border-[#2C2624] bg-[#FFE1C3] px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#2C2624]">
+            <span aria-hidden="true">📍</span>
+            <span>Kanyakumari District</span>
+          </div>
+          <h1 className="mt-2 text-3xl font-black uppercase tracking-tight text-[#2C2624] sm:text-4xl">
+            Vendor Directory
+          </h1>
+          <p className="mt-1 text-xs font-bold text-[#2C2624]/70 sm:text-sm">
+            {total > 0 ? `${total.toLocaleString("en-IN")} listed local` : "Local"} building material
+            suppliers, ready-mix yards, quarry operators, and fabricators.
+          </p>
+        </div>
+        <div className="text-xs font-black uppercase tracking-wide text-[#B94D24]">
+          {loading ? "Loading…" : `${vendors.length} shown`}
+        </div>
       </div>
 
-      {/* Search & Town Filters */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <input
-          type="text"
-          placeholder="Search by vendor name, materials (e.g. Hollow bricks, M-sand)..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-        />
-        <select
-          value={town}
-          onChange={(e) => setTown(e.target.value)}
-          className="w-full sm:w-52 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-        >
-          <option value="">All Localities</option>
-          {towns.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
+      {/* Search & filters */}
+      <div className="space-y-3 border-2 border-[#2C2624] bg-white p-4 shadow-[6px_6px_0px_#2C2624] sm:p-5">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <input
+            type="text"
+            placeholder="Search by vendor name or product (e.g. Hollow bricks, M-sand, Ready mix)..."
+            value={search}
+            onChange={handleSearchChange}
+            aria-label="Search vendors by name or product"
+            className={controlClass}
+          />
+          <select
+            value={town}
+            onChange={handleTownChange}
+            aria-label="Filter by town"
+            className={controlClass}
+          >
+            <option value="">All Localities</option>
+            {towns.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {/* Material search picker */}
+          <div ref={materialRef} className="relative">
+            {materialFilterName ? (
+              <div className="flex items-center gap-2 border-2 border-[#B94D24] bg-[#FEF7EC] px-3 py-2.5 text-sm shadow-[3px_3px_0px_#B94D24]">
+                <span className="flex-1 truncate font-black text-[#2C2624]">
+                  <span className="text-[10px] font-black uppercase text-[#B94D24]">Material · </span>
+                  {materialFilterName}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearMaterial}
+                  className={`border-2 border-[#2C2624] bg-white px-2 py-0.5 text-[10px] font-black uppercase hover:bg-[#FFE1C3] ${focusRing}`}
+                >
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  placeholder="Filter by material — search & pick (e.g. TMT 12mm)"
+                  value={materialQuery}
+                  onChange={(e) => {
+                    setMaterialQuery(e.target.value);
+                    setMaterialPickerOpen(true);
+                  }}
+                  onFocus={() => setMaterialPickerOpen(true)}
+                  aria-label="Search materials to filter vendors"
+                  className={controlClass}
+                />
+                {materialPickerOpen && materialOptions.length > 0 && (
+                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[5px_5px_0px_#2C2624]">
+                    {materialOptions.map((m) => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectMaterial(m)}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#2C2624] hover:bg-[#FFE1C3]"
+                        >
+                          <span className="truncate">{m.name}</span>
+                          {m.unit && (
+                            <span className="shrink-0 border border-[#2C2624] bg-[#FEF7EC] px-1.5 py-0.5 text-[10px] font-black">
+                              {m.unit}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Service search picker */}
+          <div ref={serviceRef} className="relative">
+            {serviceFilterName ? (
+              <div className="flex items-center gap-2 border-2 border-[#2C2624] bg-[#2C2624] px-3 py-2.5 text-sm text-white shadow-[3px_3px_0px_#B94D24]">
+                <span className="flex-1 truncate font-black">
+                  <span className="text-[10px] font-black uppercase text-[#FFE1C3]">Service · </span>
+                  {serviceFilterName}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearService}
+                  className={`border-2 border-white bg-white px-2 py-0.5 text-[10px] font-black uppercase text-[#2C2624] hover:bg-[#FFE1C3] ${focusRing}`}
+                >
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  placeholder="Filter by service or rental — search & pick"
+                  value={serviceQuery}
+                  onChange={(e) => {
+                    setServiceQuery(e.target.value);
+                    setServicePickerOpen(true);
+                  }}
+                  onFocus={() => setServicePickerOpen(true)}
+                  aria-label="Search services to filter vendors"
+                  className={controlClass}
+                />
+                {servicePickerOpen && serviceOptions.length > 0 && (
+                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[5px_5px_0px_#2C2624]">
+                    {serviceOptions.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectService(s)}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#2C2624] hover:bg-[#FFE1C3]"
+                        >
+                          <span className="truncate">{s.name}</span>
+                          {s.unit && (
+                            <span className="shrink-0 border border-[#2C2624] bg-[#FEF7EC] px-1.5 py-0.5 text-[10px] font-black">
+                              {s.unit}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        <label className="inline-flex items-center gap-2 border-2 border-[#2C2624] bg-[#FEF7EC] px-3 py-2 text-xs font-black uppercase tracking-wide text-[#2C2624] cursor-pointer">
           <input
             type="checkbox"
             checked={verifiedOnly}
-            onChange={(e) => setVerifiedOnly(e.target.checked)}
-            className="rounded text-amber-600 focus:ring-amber-500"
+            onChange={handleVerifiedChange}
+            className="h-4 w-4 border-2 border-[#2C2624] accent-[#B94D24]"
           />
-          Verified Only
+          Verified Suppliers Only
         </label>
       </div>
 
-      {/* Vendors Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {vendors.map((v) => (
-          <div
-            key={v.id}
-            className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-amber-400 transition flex flex-col justify-between space-y-4"
-          >
-            <div className="space-y-2">
-              <div className="flex justify-between items-start gap-2">
-                <a href={`/vendors/${v.id}`} className="font-bold text-slate-900 text-base hover:text-amber-700 hover:underline">
-                  {v.name}
+      {/* Vendors grid */}
+      {loading ? (
+        <div className="border-4 border-[#2C2624] bg-white py-16 text-center text-sm font-black uppercase tracking-wide text-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
+          Loading vendor directory…
+        </div>
+      ) : vendors.length === 0 ? (
+        <div className="border-4 border-[#2C2624] bg-white py-16 text-center shadow-[6px_6px_0px_#2C2624]">
+          <p className="text-sm font-black uppercase tracking-wide text-[#2C2624]">
+            No vendors match these filters.
+          </p>
+          <p className="mt-1 text-xs font-semibold text-[#2C2624]/70">
+            Try clearing the material, service, or locality filter.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {vendors.map((v) => (
+            <div
+              key={v.id}
+              className="flex flex-col justify-between space-y-4 border-2 border-[#2C2624] bg-white p-5 shadow-[5px_5px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[7px_7px_0px_#2C2624]"
+            >
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-start gap-2">
+                  <a
+                    href={`/vendors/${v.id}`}
+                    className="text-base font-black text-[#2C2624] hover:text-[#B94D24] hover:underline"
+                  >
+                    {v.name}
+                  </a>
+                  {v.is_verified ? (
+                    <span className="text-[10px] font-black px-2 py-0.5 border-2 border-[#2C2624] bg-[#FFE1C3] text-[#2C2624] whitespace-nowrap">
+                      ✓ VERIFIED
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-black px-2 py-0.5 border-2 border-[#2C2624] bg-[#2C2624] text-white whitespace-nowrap">
+                      DIRECTORY
+                    </span>
+                  )}
+                </div>
+
+                <div className="text-xs font-bold text-[#2C2624] flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 border border-[#2C2624] bg-[#FEF7EC] px-1.5 py-0.5">
+                    <span aria-hidden="true">📍</span>
+                    {v.town}
+                  </span>
+                  <span>•</span>
+                  <span className="font-mono">PIN {v.pincode}</span>
+                </div>
+
+                <p className="text-xs font-medium text-[#2C2624]/75 line-clamp-2">
+                  {v.products_summary || "Building materials supplier"}
+                </p>
+
+                <div className="text-xs font-mono text-[#2C2624]/60 border-t-2 border-[#2C2624] pt-2">
+                  📞 {v.phone || "—"}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t-2 border-[#2C2624] flex justify-between items-center gap-2">
+                <button
+                  onClick={() => setClaimVendorId(v.id)}
+                  className={`text-[11px] font-black uppercase tracking-wide text-[#B94D24] hover:text-[#2C2624] hover:underline ${focusRing}`}
+                >
+                  Claim Profile →
+                </button>
+                <a
+                  href={`/post-requirement?vendor_id=${encodeURIComponent(v.id)}&vendor_name=${encodeURIComponent(v.name)}`}
+                  className={`inline-flex items-center border-2 border-[#2C2624] bg-[#B94D24] px-3 py-2 text-[11px] font-black uppercase tracking-wide text-white shadow-[3px_3px_0px_#2C2624] transition hover:bg-[#7D301A] hover:shadow-[1px_1px_0px_#2C2624] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${focusRing}`}
+                >
+                  Direct RFQ
                 </a>
-                {v.is_verified ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                    VERIFIED
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                    DIRECTORY LISTED
-                  </span>
-                )}
-              </div>
-
-              <div className="text-xs text-slate-600 flex items-center space-x-2">
-                <span className="font-semibold text-slate-800">{v.town}</span>
-                <span>•</span>
-                <span>PIN {v.pincode}</span>
-              </div>
-
-              <p className="text-xs text-slate-500 line-clamp-2">
-                {v.products_summary || "Building materials supplier"}
-              </p>
-
-              <div className="text-xs text-slate-500 border-t border-slate-100 pt-2">
-                <span className="font-mono">{v.phone}</span>
               </div>
             </div>
+          ))}
+        </div>
+      )}
 
-            <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
-              <button
-                onClick={() => setClaimVendorId(v.id)}
-                className="text-xs font-semibold text-amber-600 hover:text-amber-700"
-              >
-                Claim This Profile →
-              </button>
-              <a
-                href={`/post-requirement?vendor_id=${encodeURIComponent(v.id)}&vendor_name=${encodeURIComponent(v.name)}`}
-                className="px-3 py-1 bg-amber-50 text-amber-800 font-semibold text-xs rounded hover:bg-amber-100"
-              >
-                Send Direct RFQ
-              </a>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Pagination */}
+      {pageCount > 1 && !loading && (
+        <div className="flex items-center justify-between gap-3 border-t-4 border-[#2C2624] pt-4">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={`inline-flex items-center border-2 border-[#2C2624] bg-white px-4 py-2 text-xs font-black uppercase text-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition hover:bg-[#FFE1C3] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none ${focusRing}`}
+          >
+            ← Prev
+          </button>
+          <span className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+            Page {page} of {pageCount}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pageCount}
+            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+            className={`inline-flex items-center border-2 border-[#2C2624] bg-[#B94D24] px-4 py-2 text-xs font-black uppercase text-white shadow-[3px_3px_0px_#2C2624] transition hover:bg-[#7D301A] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none ${focusRing}`}
+          >
+            Next →
+          </button>
+        </div>
+      )}
 
       {/* Claim Modal */}
       {claimVendorId && (
-        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Claim Vendor Profile</h3>
-            <p className="text-xs text-slate-500">
-              Provide authorized contact details. In accordance with DPDP Act 2023, automated RFQs will only be sent upon confirmation.
+        <div className="fixed inset-0 bg-[#2C2624]/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[8px_8px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
+            <h3 className="text-lg font-black uppercase tracking-tight text-[#2C2624]">
+              Claim Vendor Profile
+            </h3>
+            <p className="text-xs font-semibold text-[#2C2624]/70">
+              Provide authorized contact details. In accordance with DPDP Act 2023, automated RFQs
+              will only be sent upon confirmation.
             </p>
 
             {claimSuccess ? (
-              <div className="p-4 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg text-center">
-                Claim submitted! Admin review in progress.
+              <div className="p-4 bg-[#FFE1C3] border-2 border-[#2C2624] text-[#2C2624] text-xs font-black uppercase text-center">
+                ✓ Claim submitted! Admin review in progress.
               </div>
             ) : (
               <form onSubmit={handleClaim} className="space-y-4">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Contact Person Name</label>
+                  <label className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+                    Contact Person Name
+                  </label>
                   <input
                     required
                     type="text"
                     value={claimName}
                     onChange={(e) => setClaimName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500"
+                    className={`mt-1 w-full border-2 border-[#2C2624] bg-white px-3 py-2 text-sm text-[#2C2624] shadow-[3px_3px_0px_#2C2624] ${focusRing}`}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Verified WhatsApp Phone Number</label>
+                  <label className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+                    Verified WhatsApp Phone Number
+                  </label>
                   <input
                     required
                     type="tel"
                     value={claimPhone}
                     onChange={(e) => setClaimPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-amber-500"
+                    className={`mt-1 w-full border-2 border-[#2C2624] bg-white px-3 py-2 text-sm text-[#2C2624] shadow-[3px_3px_0px_#2C2624] ${focusRing}`}
                   />
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="consent"
                     checked={claimConsent}
                     onChange={(e) => setClaimConsent(e.target.checked)}
-                    className="rounded text-amber-600 focus:ring-amber-500"
+                    className="h-4 w-4 border-2 border-[#2C2624] accent-[#B94D24]"
                   />
-                  <label htmlFor="consent" className="text-xs text-slate-600">
+                  <label htmlFor="consent" className="text-xs font-semibold text-[#2C2624]/75">
                     I consent to receiving digital RFQ notifications on WhatsApp.
                   </label>
                 </div>
-                <div className="flex justify-end space-x-3 pt-2">
+                <div className="flex justify-end gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setClaimVendorId(null)}
-                    className="px-4 py-2 border border-slate-300 rounded text-xs font-semibold"
+                    className={`border-2 border-[#2C2624] bg-white px-4 py-2 text-xs font-black uppercase text-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:bg-[#FFE1C3] ${focusRing}`}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-amber-600 text-white rounded text-xs font-semibold hover:bg-amber-700"
+                    className={`border-2 border-[#2C2624] bg-[#B94D24] px-4 py-2 text-xs font-black uppercase text-white shadow-[3px_3px_0px_#2C2624] hover:bg-[#7D301A] ${focusRing}`}
                   >
                     Submit Claim
                   </button>

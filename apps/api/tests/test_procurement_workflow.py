@@ -52,9 +52,11 @@ def test_full_procurement_workflow_end_to_end():
     requirement_id = create_req_resp.json()["requirement_id"]
 
     # 4. Create RFQ with Supplier Auto-Matching
+    # Use a far-future deadline so this date-independent regression test does
+    # not become time-bombed as the calendar advances past the quote window.
     rfq_payload = {
         "requirement_id": requirement_id,
-        "submission_deadline": "2026-12-05"
+        "submission_deadline": "2035-12-05"
     }
     rfq_resp = client.post("/api/v1/procurement/rfqs", json=rfq_payload, headers=buyer_headers)
     assert rfq_resp.status_code == 200
@@ -81,7 +83,7 @@ def test_full_procurement_workflow_end_to_end():
     quote_payload_a = {
         "rfq_id": rfq_id,
         "invite_token": token_a,
-        "valid_until": "2026-12-10",
+        "valid_until": "2035-12-10",
         "payment_terms": "30 days net",
         "delivery_paise": 300000,
         "notes": "Direct factory supply with Mill Test Certificates",
@@ -114,7 +116,7 @@ def test_full_procurement_workflow_end_to_end():
     quote_payload_b = {
         "rfq_id": rfq_id,
         "invite_token": token_b,
-        "valid_until": "2026-12-10",
+        "valid_until": "2035-12-10",
         "payment_terms": "15 days net",
         "delivery_paise": 250000,
         "notes": "Immediate dispatch available",

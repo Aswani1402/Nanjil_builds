@@ -116,7 +116,7 @@ python run_browser_e2e.py
 
 | Role | Email | Password | Organization | Capabilities |
 | :--- | :--- | :--- | :--- | :--- |
-| **System Admin** | `admin@nanjilbuilds.in` | `Admin@Nanjil2026` | NanjilBuilds Platform | Platform metrics, claims queue, audit logs |
+| **System Admin** | no default (provision via `bootstrap_admin.py`) | no hardcoded default | NanjilBuilds Platform | Platform metrics, claims queue, audit logs |
 | **Builder Buyer** | `buyer@kbuilders.in` | `Buyer@Kbuild2026` | Kanyakumari Builders | Create projects, submit indents, view comparison |
 | **Builder Approver** | `approver@kbuilders.in` | `Approve@Kbuild2026` | Kanyakumari Builders | Authorize awards, issue binding draft POs |
 | **Supplier Admin** | `vendor@aonebricks.com` | `Vendor@AOne2026` | A One Hollow Bricks | Query RFQs, submit quotations with GST rates |

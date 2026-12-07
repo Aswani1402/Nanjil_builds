@@ -142,25 +142,25 @@ export default function PostRequirementPage() {
 
   if (!token || !user) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
-        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-5">
-          <div className="w-14 h-14 bg-[#FF5500] text-black border-2 border-black flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#000]">
+      <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#FEF7EC]">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+          <div className="w-14 h-14 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🔒
           </div>
-          <h1 className="text-2xl font-black uppercase text-black">Builder Sign In Required</h1>
-          <p className="text-xs font-bold text-slate-600">
+          <h1 className="text-2xl font-black uppercase text-[#2C2624]">Builder Sign In Required</h1>
+          <p className="text-xs font-bold text-[#2C2624]">
             Sign in as a Builder or Admin to post a purchase requirement and generate a shareable vendor quotation form link.
           </p>
           <div className="space-y-3">
             <Link
               href="/auth?role=builder&mode=login&next=/post-requirement"
-              className="block w-full py-3 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+              className="block w-full py-3 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
             >
               Sign In to Post Requirement &rarr;
             </Link>
             <Link
               href="/auth?role=builder&mode=register&next=/post-requirement"
-              className="block w-full py-2.5 bg-white text-black font-black text-xs uppercase border-2 border-black"
+              className="block w-full py-2.5 bg-white text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624]"
             >
               Create Builder Account
             </Link>
@@ -173,14 +173,14 @@ export default function PostRequirementPage() {
   if (user.org_type === "vendor" && user.role !== "admin") {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
-          <h1 className="text-xl font-black uppercase text-black">Builder Account Required</h1>
-          <p className="text-xs font-bold text-slate-600">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+          <h1 className="text-xl font-black uppercase text-[#2C2624]">Builder Account Required</h1>
+          <p className="text-xs font-bold text-[#2C2624]">
             Posting purchase requirements is reserved for Builder accounts. You are currently signed in as a Vendor.
           </p>
           <Link
             href="/portal/vendor"
-            className="inline-block px-5 py-2.5 bg-[#00E5FF] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+            className="inline-block px-5 py-2.5 bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
           >
             Go to Vendor Portal &rarr;
           </Link>
@@ -209,33 +209,33 @@ export default function PostRequirementPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       {submittedResult ? (
-        <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-3 border-black pb-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-3 border-[#2C2624] pb-4">
             <div>
-              <span className="bg-[#00E676] text-black font-black uppercase text-xs px-2.5 py-1 border-2 border-black">
+              <span className="bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs px-2.5 py-1 border-2 border-[#2C2624]">
                 ✓ REQUIREMENT &amp; VENDOR FORM CREATED
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black mt-2">
+              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624] mt-2">
                 {submittedResult.title}
               </h1>
             </div>
             <div className="text-right font-mono text-xs space-y-1">
-              <div className="bg-black text-white px-2.5 py-1 font-black">
+              <div className="bg-[#2C2624] text-white px-2.5 py-1 font-black">
                 {submittedResult.requirement_code}
               </div>
               {submittedResult.rfq_number && (
-                <div className="bg-[#FF5500] text-black px-2.5 py-1 font-black border border-black">
+                <div className="bg-[#B94D24] text-white px-2.5 py-1 font-black border border-[#2C2624]">
                   {submittedResult.rfq_number}
                 </div>
               )}
             </div>
           </div>
 
-          <div className="p-5 bg-[#FFF7ED] border-3 border-black shadow-[4px_4px_0px_#000] space-y-3">
-            <h2 className="text-sm font-black uppercase text-black">
+          <div className="p-5 bg-[#FEF7EC] border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-3">
+            <h2 className="text-sm font-black uppercase text-[#2C2624]">
               🔗 Shareable Vendor Quotation Form Link
             </h2>
-            <p className="text-xs font-bold text-slate-700">
+            <p className="text-xs font-bold text-[#2C2624]">
               Send this link directly to your suppliers via WhatsApp, SMS, or Email. Clicking it opens the form where they fill in their unit rates, GST %, and delivery charges.
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -244,19 +244,19 @@ export default function PostRequirementPage() {
                 readOnly
                 value={fullVendorUrl}
                 onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="flex-1 bg-white border-2 border-black p-2.5 font-mono text-xs font-bold text-black"
+                className="flex-1 bg-white border-2 border-[#2C2624] p-2.5 font-mono text-xs font-bold text-[#2C2624]"
               />
               <button
                 type="button"
                 onClick={handleCopy}
-                className="px-4 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                className="px-4 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
               >
                 {copied ? "✓ Copied!" : "📋 Copy Link"}
               </button>
               <Link
                 href={vendorFormPath}
                 target="_blank"
-                className="px-4 py-2.5 bg-black text-white font-black uppercase text-xs border-2 border-black text-center hover:bg-[#FF5500] hover:text-black transition"
+                className="px-4 py-2.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] text-center hover:bg-[#B94D24] hover:text-white transition"
               >
                 Open Vendor Form ↗
               </Link>
@@ -268,7 +268,7 @@ export default function PostRequirementPage() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#00E676] text-black font-black uppercase text-[11px] border-2 border-black"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[11px] border-2 border-[#2C2624]"
               >
                 💬 Share Link via WhatsApp
               </a>
@@ -284,18 +284,18 @@ export default function PostRequirementPage() {
             />
           )}
 
-          <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t-2 border-black">
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t-2 border-[#2C2624]">
             <button
               type="button"
               onClick={() => setSubmittedResult(null)}
-              className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+              className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
             >
               + Post Another Requirement
             </button>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/purchase-management"
-                className="px-5 py-2.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+                className="px-5 py-2.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
               >
                 📋 Go to Purchase Management &rarr;
               </Link>

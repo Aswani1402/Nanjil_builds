@@ -137,13 +137,13 @@ export default function VendorInviteLinksPanel({
   };
 
   return (
-    <div className="p-4 bg-[#F8FAFC] border-3 border-black shadow-[4px_4px_0px_#000] space-y-3">
+    <div className="p-4 bg-[#FEF7EC] border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-black uppercase bg-black text-[#00E5FF] px-2 py-0.5">
+          <span className="text-[10px] font-black uppercase bg-[#2C2624] text-[#FFE1C3] px-2 py-0.5">
             SIGNED PER-VENDOR DEEP LINKS &amp; TRACKING
           </span>
-          <p className="text-[11px] font-bold text-slate-700 mt-1">
+          <p className="text-[11px] font-bold text-[#2C2624] mt-1">
             Generate tamper-proof personal links for suppliers. Opening a link locks their store identity, tracks &ldquo;Viewed&rdquo; &amp; &ldquo;Quoted&rdquo; status, and pre-fills past rates.
           </p>
         </div>
@@ -152,14 +152,14 @@ export default function VendorInviteLinksPanel({
           type="button"
           onClick={handleGenerateAutoLinks}
           disabled={loading || !token}
-          className="px-3 py-2 bg-[#00E5FF] text-black font-black uppercase text-[11px] border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] disabled:opacity-50"
+          className="px-3 py-2 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[11px] border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] disabled:opacity-50"
         >
           {loading ? "Generating..." : "⚡ Auto-Match & Generate Vendor Links"}
         </button>
       </div>
 
       {error && (
-        <div className="p-2 bg-rose-50 border-2 border-black text-[11px] font-bold text-rose-800">
+        <div className="p-2 bg-[#B94D24] border-2 border-[#2C2624] text-[11px] font-bold text-[#7D301A]">
           {error}
         </div>
       )}
@@ -172,29 +172,29 @@ export default function VendorInviteLinksPanel({
             value={vendorSearch}
             onChange={(e) => handleSearchVendors(e.target.value)}
             placeholder="Search Kanyakumari supplier directory to issue a signed link (e.g. Bharat, Nagercoil, Steel)..."
-            className="w-full bg-white border-2 border-black p-2 text-xs font-bold text-black"
+            className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold text-[#2C2624]"
           />
           {searching && (
-            <span className="absolute right-3 top-2 text-[10px] font-black uppercase text-slate-500">
+            <span className="absolute right-3 top-2 text-[10px] font-black uppercase text-[#2C2624]">
               Searching...
             </span>
           )}
           {searchResults.length > 0 && (
-            <div className="mt-1 bg-white border-2 border-black divide-y divide-slate-200 max-h-44 overflow-y-auto shadow-[4px_4px_0px_#000]">
+            <div className="mt-1 bg-white border-2 border-[#2C2624] divide-y divide-[#2C2624] max-h-44 overflow-y-auto shadow-[4px_4px_0px_#2C2624]">
               {searchResults.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => handleInviteSpecificVendor(v.id)}
-                  className="w-full text-left px-3 py-2 hover:bg-[#FFF7ED] flex items-center justify-between gap-2 text-xs"
+                  className="w-full text-left px-3 py-2 hover:bg-[#FEF7EC] flex items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <span className="font-black text-black uppercase">{v.name}</span>
-                    <span className="ml-2 text-[10px] font-bold text-slate-600">
+                    <span className="font-black text-[#2C2624] uppercase">{v.name}</span>
+                    <span className="ml-2 text-[10px] font-bold text-[#2C2624]">
                       {v.town} &bull; {v.phone}
                     </span>
                   </div>
-                  <span className="text-[10px] font-black uppercase bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                  <span className="text-[10px] font-black uppercase bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">
                     + Issue Link
                   </span>
                 </button>
@@ -206,7 +206,7 @@ export default function VendorInviteLinksPanel({
 
       {/* Invited Vendor Links List */}
       {invitations.length === 0 ? (
-        <div className="p-3 bg-white border-2 border-dashed border-slate-400 text-[11px] font-bold text-slate-600">
+        <div className="p-3 bg-white border-2 border-dashed border-[#2C2624] text-[11px] font-bold text-[#2C2624]">
           No vendor-specific links issued yet. Click <strong>Auto-Match &amp; Generate Vendor Links</strong> or search for a supplier above.
         </div>
       ) : (
@@ -214,42 +214,42 @@ export default function VendorInviteLinksPanel({
           {invitations.map((inv) => (
             <div
               key={inv.vendor_id}
-              className="p-2.5 bg-white border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              className="p-2.5 bg-white border-2 border-[#2C2624] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-black uppercase text-black">{inv.vendor_name}</span>
+                  <span className="font-black uppercase text-[#2C2624]">{inv.vendor_name}</span>
                   {inv.is_verified && (
-                    <span className="text-[9px] font-black uppercase bg-[#00E676] text-black px-1.5 py-0.5 border border-black">
+                    <span className="text-[9px] font-black uppercase bg-[#FFE1C3] text-[#2C2624] px-1.5 py-0.5 border border-[#2C2624]">
                       ✓ Verified
                     </span>
                   )}
                   <span
-                    className={`text-[9px] font-black uppercase px-1.5 py-0.5 border border-black ${
+                    className={`text-[9px] font-black uppercase px-1.5 py-0.5 border border-[#2C2624] ${
                       inv.status === "quoted"
-                        ? "bg-[#00E676] text-black"
+                        ? "bg-[#FFE1C3] text-[#2C2624]"
                         : inv.status === "viewed"
-                        ? "bg-[#00E5FF] text-black"
-                        : "bg-slate-100 text-black"
+                        ? "bg-[#FFE1C3] text-[#2C2624]"
+                        : "bg-[#FEF7EC] text-[#2C2624]"
                     }`}
                   >
                     {inv.status}
                   </span>
                 </div>
-                <div className="text-[10px] font-bold text-slate-600 mt-0.5">
+                <div className="text-[10px] font-bold text-[#2C2624] mt-0.5">
                   {inv.town} &bull; {inv.phone}
                 </div>
-                <div className="text-[10px] font-mono text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                <div className="text-[10px] font-mono text-[#2C2624] mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
                   {formatShortTimestamp(inv.invited_at) && (
                     <span>Invited: {formatShortTimestamp(inv.invited_at)}</span>
                   )}
                   {formatShortTimestamp(inv.first_opened_at) && (
-                    <span className="text-sky-700 font-bold">
+                    <span className="text-[#7D301A] font-bold">
                       Opened: {formatShortTimestamp(inv.first_opened_at)}
                     </span>
                   )}
                   {formatShortTimestamp(inv.first_responded_at) && (
-                    <span className="text-emerald-700 font-bold">
+                    <span className="text-[#7D301A] font-bold">
                       Quoted: {formatShortTimestamp(inv.first_responded_at)}
                     </span>
                   )}
@@ -260,7 +260,7 @@ export default function VendorInviteLinksPanel({
                 <button
                   type="button"
                   onClick={() => handleCopy(inv.vendor_id, inv.signed_path)}
-                  className="px-2.5 py-1 bg-[#FF5500] text-black font-black uppercase text-[10px] border-2 border-black"
+                  className="px-2.5 py-1 bg-[#B94D24] text-white font-black uppercase text-[10px] border-2 border-[#2C2624]"
                 >
                   {copiedVendorId === inv.vendor_id ? "✓ Copied!" : "Copy Signed Link"}
                 </button>
@@ -268,14 +268,14 @@ export default function VendorInviteLinksPanel({
                   href={getWhatsAppHref(inv)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border-2 border-black"
+                  className="px-2.5 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[10px] border-2 border-[#2C2624]"
                 >
                   WhatsApp
                 </a>
                 <Link
                   href={inv.signed_path}
                   target="_blank"
-                  className="px-2.5 py-1 bg-black text-white font-black uppercase text-[10px] border-2 border-black"
+                  className="px-2.5 py-1 bg-[#2C2624] text-white font-black uppercase text-[10px] border-2 border-[#2C2624]"
                 >
                   Open ↗
                 </Link>

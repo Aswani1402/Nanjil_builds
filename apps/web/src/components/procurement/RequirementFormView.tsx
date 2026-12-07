@@ -515,28 +515,28 @@ export default function RequirementFormView({
   };
 
   return (
-    <div className="bg-white border-4 border-black shadow-[10px_10px_0px_#000] w-full p-6 sm:p-8 space-y-6">
+    <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] w-full p-6 sm:p-8 space-y-6">
       {/* Header matching Screenshot 2 */}
-      <div className="flex justify-between items-center border-b-3 border-black pb-3">
+      <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-[#FF5500] text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+            <span className="bg-[#B94D24] text-white font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624]">
               {isView
                 ? requirementData?.requirement_code || requirementData?.id || "REQUIREMENT"
                 : "PHASE 3 WORKFLOW"}
             </span>
             {isView && requirementData?.rfq_number && (
-              <span className="bg-black text-white font-mono font-black uppercase text-[10px] px-2 py-0.5">
+              <span className="bg-[#2C2624] text-white font-mono font-black uppercase text-[10px] px-2 py-0.5">
                 {requirementData.rfq_number}
               </span>
             )}
             {isView && requirementData?.source && (
-              <span className="bg-white text-black font-black uppercase text-[10px] px-2 py-0.5 border border-black">
+              <span className="bg-white text-[#2C2624] font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624]">
                 SOURCE: {requirementData.source}
               </span>
             )}
           </div>
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight mt-1 text-black">
+          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight mt-1 text-[#2C2624]">
             {isView ? "Purchase Requirement Details" : "Create Purchase Requirement"}
           </h2>
         </div>
@@ -544,7 +544,7 @@ export default function RequirementFormView({
           <button
             type="button"
             onClick={onClose}
-            className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black hover:bg-[#FF5500]"
+            className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624] hover:bg-[#B94D24]"
           >
             [CLOSE]
           </button>
@@ -552,8 +552,8 @@ export default function RequirementFormView({
       </div>
 
       {createReqError && (
-        <div className="p-3 bg-white border-2 border-black text-xs font-black uppercase text-black">
-          <span className="bg-[#FF5500] text-white px-1.5 py-0.5 mr-1">ERROR</span>
+        <div className="p-3 bg-white border-2 border-[#2C2624] text-xs font-black uppercase text-[#2C2624]">
+          <span className="bg-[#B94D24] text-white px-1.5 py-0.5 mr-1">ERROR</span>
           {createReqError}
         </div>
       )}
@@ -563,14 +563,14 @@ export default function RequirementFormView({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-black uppercase tracking-wider text-black">
+              <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624]">
                 Assign to Project (Optional)
               </label>
               {!isView && (
                 <button
                   type="button"
                   onClick={() => setShowQuickProject(!showQuickProject)}
-                  className="text-[10px] font-black uppercase text-[#FF5500] hover:underline"
+                  className="text-[10px] font-black uppercase text-[#B94D24] hover:underline"
                 >
                   {showQuickProject ? "Cancel New Project" : "+ Create New Project"}
                 </button>
@@ -578,7 +578,7 @@ export default function RequirementFormView({
             </div>
 
             {isView ? (
-              <div className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black">
+              <div className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624]">
                 {displayProjectLabel}
               </div>
             ) : (
@@ -589,7 +589,7 @@ export default function RequirementFormView({
                   const proj = projects.find((p) => p.id === e.target.value);
                   if (proj) setReqDeliveryAddress(proj.site_address);
                 }}
-                className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
               >
                 <option value="">(No Project • Direct Quick Requirement)</option>
                 {projects.map((p) => (
@@ -601,22 +601,22 @@ export default function RequirementFormView({
             )}
 
             {displayProjectCode ? (
-              <div className="mt-1 text-[11px] font-black text-emerald-800 bg-emerald-50 p-1.5 border border-emerald-600 flex items-center gap-1.5">
+              <div className="mt-1 text-[11px] font-black text-[#7D301A] bg-[#FFE1C3] p-1.5 border border-[#2C2624] flex items-center gap-1.5">
                 <span>✓</span>
                 <span>
                   Target Project ID: <strong>{displayProjectCode}</strong>
                 </span>
               </div>
             ) : (
-              <div className="mt-1 text-[11px] font-bold text-slate-600">
+              <div className="mt-1 text-[11px] font-bold text-[#2C2624]">
                 ℹ Direct requisition processed without creating a dedicated project.
               </div>
             )}
 
             {/* Quick Inline Project Creator */}
             {!isView && showQuickProject && (
-              <div className="mt-3 p-3 bg-slate-50 border-2 border-black space-y-2.5">
-                <div className="text-[11px] font-black uppercase text-black">
+              <div className="mt-3 p-3 bg-[#FEF7EC] border-2 border-[#2C2624] space-y-2.5">
+                <div className="text-[11px] font-black uppercase text-[#2C2624]">
                   Quick Create Project
                 </div>
                 <input
@@ -624,14 +624,14 @@ export default function RequirementFormView({
                   value={quickProjName}
                   onChange={(e) => setQuickProjName(e.target.value)}
                   placeholder="Project Name (e.g. Vadasery Villa)"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
                 <input
                   type="text"
                   value={quickProjAddr}
                   onChange={(e) => setQuickProjAddr(e.target.value)}
                   placeholder="Site Address"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -639,21 +639,21 @@ export default function RequirementFormView({
                     value={quickProjTown}
                     onChange={(e) => setQuickProjTown(e.target.value)}
                     placeholder="Town"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                    className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                   />
                   <input
                     type="text"
                     value={quickProjPin}
                     onChange={(e) => setQuickProjPin(e.target.value)}
                     placeholder="PIN"
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                    className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                   />
                 </div>
                 <button
                   type="button"
                   disabled={isCreatingProj}
                   onClick={handleQuickCreateProject}
-                  className="px-3 py-1.5 bg-[#FF5500] text-black font-black text-[11px] uppercase border-2 border-black"
+                  className="px-3 py-1.5 bg-[#B94D24] text-white font-black text-[11px] uppercase border-2 border-[#2C2624]"
                 >
                   {isCreatingProj ? "Creating..." : "Save Project & Select"}
                 </button>
@@ -662,8 +662,8 @@ export default function RequirementFormView({
           </div>
 
           <div>
-            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-              Requirement Title <span className="text-[#FF5500]">*</span>
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+              Requirement Title <span className="text-[#B94D24]">*</span>
             </label>
             <input
               type="text"
@@ -671,22 +671,22 @@ export default function RequirementFormView({
               value={reqTitle}
               onChange={(e) => !isView && setReqTitle(e.target.value)}
               placeholder="e.g. Foundation Concrete & Rebar Batch 1"
-              className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+              className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
             />
           </div>
         </div>
 
         {!isView && selectedVendors.length > 0 && (
-          <div className="p-3 bg-amber-50 border-2 border-black flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-black uppercase text-black">
+          <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-black uppercase text-[#2C2624]">
               Pre-selected Supplier Invitations:{" "}
               {selectedVendors.map((v) => (
-                <span key={v.id} className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-white border border-black">
+                <span key={v.id} className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-white border border-[#2C2624]">
                   {v.name}
                   <button
                     type="button"
                     onClick={() => setSelectedVendors((prev) => prev.filter((x) => x.id !== v.id))}
-                    className="text-rose-600 font-black ml-1"
+                    className="text-[#7D301A] font-black ml-1"
                   >
                     ×
                   </button>
@@ -699,8 +699,8 @@ export default function RequirementFormView({
         {/* Delivery Details (Exact Screenshot 2 3-col layout) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
-            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-              Site Delivery Address <span className="text-[#FF5500]">*</span>
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+              Site Delivery Address <span className="text-[#B94D24]">*</span>
             </label>
             <input
               type="text"
@@ -708,16 +708,16 @@ export default function RequirementFormView({
               value={reqDeliveryAddress}
               onChange={(e) => !isView && setReqDeliveryAddress(e.target.value)}
               placeholder="e.g. Plot 14, Asaripallam Road, Vadasery"
-              className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+              className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+            <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
               Required Delivery Date
             </label>
             {isView ? (
-              <div className="w-full bg-white border-3 border-black p-2.5 font-bold text-xs text-black">
+              <div className="w-full bg-white border-3 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624]">
                 {reqDeliveryDate || "Open Schedule"}
               </div>
             ) : (
@@ -725,16 +725,16 @@ export default function RequirementFormView({
                 type="date"
                 value={reqDeliveryDate}
                 onChange={(e) => setReqDeliveryDate(e.target.value)}
-                className="w-full bg-white border-3 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                className="w-full bg-white border-3 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
               />
             )}
           </div>
         </div>
 
         {/* Material Line Items Container (Exact Screenshot 2 Boxed Style) */}
-        <div className="border-3 border-black p-4 bg-white space-y-4">
-          <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
-            <span className="text-xs font-black uppercase tracking-wider text-black">
+        <div className="border-3 border-[#2C2624] p-4 bg-white space-y-4">
+          <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#2C2624] pb-2">
+            <span className="text-xs font-black uppercase tracking-wider text-[#2C2624]">
               Material Line Items ({reqItems.length})
             </span>
             {!isView && (
@@ -742,21 +742,21 @@ export default function RequirementFormView({
                 <button
                   type="button"
                   onClick={() => setShowBulkPanel(!showBulkPanel)}
-                  className="px-3 py-1 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                  className="px-3 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                 >
                   {showBulkPanel ? "Hide Bulk / CSV" : "📥 Bulk Paste / CSV"}
                 </button>
                 <button
                   type="button"
                   onClick={() => addRequirementRow("material")}
-                  className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                  className="px-3 py-1 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                 >
                   + Add Material Row
                 </button>
                 <button
                   type="button"
                   onClick={() => addRequirementRow("service")}
-                  className="px-3 py-1 bg-amber-200 text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                  className="px-3 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                 >
                   + Add Service / Equipment Row
                 </button>
@@ -765,26 +765,26 @@ export default function RequirementFormView({
           </div>
 
           {bulkNotice && (
-            <div className="p-2.5 bg-[#ECFDF5] border-2 border-black text-xs font-bold text-black">
+            <div className="p-2.5 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-bold text-[#2C2624]">
               ✓ {bulkNotice}
             </div>
           )}
 
           {!isView && showBulkPanel && (
-            <div className="p-4 bg-[#F8FAFC] border-2 border-black space-y-3">
+            <div className="p-4 bg-[#FEF7EC] border-2 border-[#2C2624] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-black uppercase text-black">
+                  <div className="text-xs font-black uppercase text-[#2C2624]">
                     Bulk Paste or CSV Requirement Intake
                   </div>
-                  <p className="text-[11px] font-bold text-slate-600">
+                  <p className="text-[11px] font-bold text-[#2C2624]">
                     Paste from Excel/WhatsApp (one item per line, e.g. <code>Cement 53 Grade - 100 Bags</code> or CSV rows) or upload a <code>.csv</code> file.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleDownloadSampleCsv}
-                  className="px-2.5 py-1 bg-white text-black font-black uppercase text-[10px] border-2 border-black hover:bg-slate-100"
+                  className="px-2.5 py-1 bg-white text-[#2C2624] font-black uppercase text-[10px] border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
                 >
                   📄 Sample CSV
                 </button>
@@ -795,11 +795,11 @@ export default function RequirementFormView({
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 placeholder={`UltraTech Cement 53 Grade, 100, Bags, Cement & Aggregates, OPC 53\nFe550D TMT Steel 12mm - 5 Tonnes\n500 Nos Solid Concrete Block 6 inch`}
-                className="w-full bg-white border-2 border-black p-2 font-mono text-xs text-black"
+                className="w-full bg-white border-2 border-[#2C2624] p-2 font-mono text-xs text-[#2C2624]"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black cursor-pointer hover:bg-slate-100">
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] cursor-pointer hover:bg-[#FEF7EC]">
                   <span>📂 Upload CSV File</span>
                   <input
                     type="file"
@@ -813,7 +813,7 @@ export default function RequirementFormView({
                   type="button"
                   disabled={isApplyingBulk || !bulkText.trim()}
                   onClick={handleBulkPasteImport}
-                  className="px-4 py-1.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black disabled:opacity-50"
+                  className="px-4 py-1.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white disabled:opacity-50"
                 >
                   {isApplyingBulk ? "Parsing & Matching..." : "Parse & Add Line Items"}
                 </button>
@@ -825,17 +825,17 @@ export default function RequirementFormView({
             {reqItems.map((item, idx) => (
               <div
                 key={item.id || idx}
-                className="border-2 border-black p-3 bg-white space-y-3 relative shadow-[2px_2px_0px_#000]"
+                className="border-2 border-[#2C2624] p-3 bg-white space-y-3 relative shadow-[2px_2px_0px_#2C2624]"
               >
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] font-black uppercase bg-black text-white px-2 py-0.5">
+                  <span className="text-[11px] font-black uppercase bg-[#2C2624] text-white px-2 py-0.5">
                     Line Item #{idx + 1}
                   </span>
                   {!isView && reqItems.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeRequirementRow(idx)}
-                      className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-black hover:bg-black hover:text-white"
+                      className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
                     >
                       Remove
                     </button>
@@ -844,9 +844,9 @@ export default function RequirementFormView({
 
                 {/* Line Item Type & Service Category */}
                 {!isView && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-2 border border-black">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FEF7EC] p-2 border border-[#2C2624]">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                         Requirement Kind
                       </label>
                       <select
@@ -863,7 +863,7 @@ export default function RequirementFormView({
                           }
                           setReqItems(updated);
                         }}
-                        className="w-full bg-white border border-black p-1.5 font-bold text-xs text-black"
+                        className="w-full bg-white border border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                       >
                         <option value="material">Construction Material</option>
                         <option value="equipment">Machinery / Equipment Rental</option>
@@ -873,7 +873,7 @@ export default function RequirementFormView({
                     </div>
                     {(item.requirement_kind || "material") !== "material" && (
                       <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                        <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                           Service Category
                         </label>
                         <select
@@ -883,7 +883,7 @@ export default function RequirementFormView({
                             updated[idx].service_category_id = e.target.value || null;
                             setReqItems(updated);
                           }}
-                          className="w-full bg-white border border-black p-1.5 font-bold text-xs text-black"
+                          className="w-full bg-white border border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                         >
                           <option value="">All Service Categories</option>
                           {serviceCategories.map((c: any) => (
@@ -899,7 +899,7 @@ export default function RequirementFormView({
 
                 {/* Material or Service Name / Search */}
                 <div className="relative">
-                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                     {isView
                       ? "Material / Service Name *"
                       : (item.requirement_kind || "material") === "material"
@@ -916,19 +916,19 @@ export default function RequirementFormView({
                         ? "Type 'cement', 'steel', 'brick', 'sand', 'paint'..."
                         : "Type 'JCB', 'excavator', 'mason', 'scaffolding', 'electrical'..."
                     }
-                    className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black focus:outline-none focus:border-[#FF5500]"
+                    className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624] focus:outline-none focus:border-[#B94D24]"
                   />
 
                   {!isView && item.search_results && item.search_results.length > 0 && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border-3 border-black shadow-[4px_4px_0px_#000] max-h-48 overflow-y-auto">
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-h-48 overflow-y-auto">
                       {item.search_results.map((mat: any) => (
                         <div
                           key={mat.id}
                           onClick={() => handleSelectMaterial(idx, mat)}
-                          className="p-2 border-b border-black/20 hover:bg-[#FF5500]/20 cursor-pointer text-xs"
+                          className="p-2 border-b border-[#2C2624]/20 hover:bg-[#B94D24]/20 cursor-pointer text-xs"
                         >
-                          <div className="font-black uppercase text-black">{mat.name}</div>
-                          <div className="text-[10px] text-black/70 font-bold uppercase">
+                          <div className="font-black uppercase text-[#2C2624]">{mat.name}</div>
+                          <div className="text-[10px] text-[#2C2624]/70 font-bold uppercase">
                             {mat.subcategory_name || mat.category?.name || "Catalogue"} &bull; Unit: {mat.unit || mat.pricing_unit || "Unit"} &bull;{" "}
                             {mat.spec || mat.provider_type || "Standard Spec"}
                           </div>
@@ -941,8 +941,8 @@ export default function RequirementFormView({
                 {/* Quantity / Unit / Subcategory Tag */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
-                      Quantity <span className="text-[#FF5500]">*</span>
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
+                      Quantity <span className="text-[#B94D24]">*</span>
                     </label>
                     <input
                       type="number"
@@ -955,16 +955,16 @@ export default function RequirementFormView({
                         updated[idx].quantity = parseInt(e.target.value) || 0;
                         setReqItems(updated);
                       }}
-                      className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                      className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
-                      Unit <span className="text-[#FF5500]">*</span>
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
+                      Unit <span className="text-[#B94D24]">*</span>
                     </label>
                     {isView ? (
-                      <div className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black">
+                      <div className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]">
                         {item.unit}
                       </div>
                     ) : (
@@ -975,7 +975,7 @@ export default function RequirementFormView({
                           updated[idx].unit = e.target.value;
                           setReqItems(updated);
                         }}
-                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                        className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                       >
                         <option value="Bags">Bags</option>
                         <option value="Tonnes">Tonnes</option>
@@ -997,7 +997,7 @@ export default function RequirementFormView({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                    <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                       Subcategory Tag
                     </label>
                     <input
@@ -1010,7 +1010,7 @@ export default function RequirementFormView({
                         updated[idx].subcategory_name = e.target.value;
                         setReqItems(updated);
                       }}
-                      className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                      className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                     />
                   </div>
                 </div>
@@ -1019,7 +1019,7 @@ export default function RequirementFormView({
                 {((item.requirement_kind || "material") !== "material" || item.duration_text || item.capacity_or_workers) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                         Capacity / Equipment Model / Worker Count
                       </label>
                       <input
@@ -1033,11 +1033,11 @@ export default function RequirementFormView({
                           setReqItems(updated);
                         }}
                         placeholder="e.g. 20 Ton Crane / 1.2 Cu.M / 8 Masons + 4 Helpers"
-                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                        className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                      <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                         Required Duration / Schedule
                       </label>
                       <input
@@ -1051,7 +1051,7 @@ export default function RequirementFormView({
                           setReqItems(updated);
                         }}
                         placeholder="e.g. 5 Days / 8 Hours per shift"
-                        className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                        className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                       />
                     </div>
                   </div>
@@ -1059,7 +1059,7 @@ export default function RequirementFormView({
 
                 {/* Technical Specs & Notes */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-black">
+                  <label className="block text-[10px] font-black uppercase tracking-wider mb-0.5 text-[#2C2624]">
                     Technical Specifications & Notes (Optional)
                   </label>
                   <input
@@ -1077,7 +1077,7 @@ export default function RequirementFormView({
                         ? "No additional technical notes"
                         : "e.g. 53-grade OPC, Fe550D test-certified, 9-inch solid block"
                     }
-                    className="w-full bg-white border-2 border-black p-1.5 font-bold text-xs text-black"
+                    className="w-full bg-white border-2 border-[#2C2624] p-1.5 font-bold text-xs text-[#2C2624]"
                   />
                 </div>
               </div>
@@ -1087,15 +1087,15 @@ export default function RequirementFormView({
 
         {/* Distribution Mode & Builder Instructions */}
         {!isView && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50/50 border-3 border-black">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-[#FFE1C3]/50 border-3 border-[#2C2624]">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                 RFQ Distribution Mode
               </label>
               <select
                 value={eligibilityMode}
                 onChange={(e) => setEligibilityMode(e.target.value as any)}
-                className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
               >
                 <option value="invite_only">Targeted Individual Vendor Selection (Invite Links)</option>
                 <option value="all_eligible">All Eligible Verified Vendors (Auto-Match &amp; Location Filter)</option>
@@ -1106,12 +1106,12 @@ export default function RequirementFormView({
                   value={eligibilityLocation}
                   onChange={(e) => setEligibilityLocation(e.target.value)}
                   placeholder="Optional town filter (e.g. Nagercoil, Marthandam)"
-                  className="mt-2 w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                  className="mt-2 w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
                 />
               )}
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                 General Instructions for Suppliers / Contractors
               </label>
               <textarea
@@ -1119,7 +1119,7 @@ export default function RequirementFormView({
                 value={reqInstructions}
                 onChange={(e) => setReqInstructions(e.target.value)}
                 placeholder="Site access hours, unloading notes, operator fuel inclusion, GST invoice terms..."
-                className="w-full bg-white border-2 border-black p-2 font-bold text-xs text-black"
+                className="w-full bg-white border-2 border-[#2C2624] p-2 font-bold text-xs text-[#2C2624]"
               />
             </div>
           </div>
@@ -1127,18 +1127,18 @@ export default function RequirementFormView({
 
         {/* Shareable Vendor Form Link Box (Mode === View) */}
         {isView && vendorFormPath && (
-          <div className="p-4 bg-[#FFF7ED] border-3 border-black shadow-[4px_4px_0px_#000] space-y-3">
+          <div className="p-4 bg-[#FEF7EC] border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-[10px] font-black uppercase bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                <span className="text-[10px] font-black uppercase bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">
                   SHAREABLE VENDOR QUOTATION FORM LINK
                 </span>
-                <p className="text-xs font-bold text-black mt-1">
+                <p className="text-xs font-bold text-[#2C2624] mt-1">
                   Send this direct form link to any vendor/supplier. When clicked, it opens the quotation form to enter material rates &amp; details.
                 </p>
               </div>
               {requirementData?.rfq_number && (
-                <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+                <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">
                   {requirementData.rfq_number}
                 </span>
               )}
@@ -1150,19 +1150,19 @@ export default function RequirementFormView({
                 readOnly
                 value={fullVendorFormUrl}
                 onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="flex-1 bg-white border-2 border-black p-2 font-mono text-xs font-bold text-black"
+                className="flex-1 bg-white border-2 border-[#2C2624] p-2 font-mono text-xs font-bold text-[#2C2624]"
               />
               <button
                 type="button"
                 onClick={handleCopyVendorLink}
-                className="px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition whitespace-nowrap"
+                className="px-4 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition whitespace-nowrap"
               >
                 {copiedLink ? "✓ Link Copied!" : "📋 Copy Vendor Link"}
               </button>
               <Link
                 href={vendorFormPath}
                 target="_blank"
-                className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition text-center whitespace-nowrap"
+                className="px-4 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition text-center whitespace-nowrap"
               >
                 🔗 Open Form &rarr;
               </Link>
@@ -1182,18 +1182,18 @@ export default function RequirementFormView({
         )}
 
         {/* Bottom Notice */}
-        <div className="p-3 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/80">
+        <div className="p-3 bg-white border-2 border-[#2C2624] text-[11px] font-bold uppercase text-[#2C2624]/80">
           {isView ? (
             <>
               Permanent Requirement ID:{" "}
-              <span className="font-mono font-black text-black">
+              <span className="font-mono font-black text-[#2C2624]">
                 {requirementData?.requirement_code || requirementData?.id}
               </span>
               {requirementData?.rfq_number && (
                 <>
                   {" "}
                   &bull; Linked RFQ:{" "}
-                  <span className="font-mono font-black text-black">
+                  <span className="font-mono font-black text-[#2C2624]">
                     {requirementData.rfq_number}
                   </span>
                 </>
@@ -1202,8 +1202,8 @@ export default function RequirementFormView({
           ) : (
             <>
               Notice: A permanent requirement ID (e.g.{" "}
-              <span className="font-mono font-black text-black">REQ-YYYYMMDD-XXX</span>) and a shareable{" "}
-              <span className="font-mono font-black text-black">Vendor Quote Form Link</span> will be automatically created on submission.
+              <span className="font-mono font-black text-[#2C2624]">REQ-YYYYMMDD-XXX</span>) and a shareable{" "}
+              <span className="font-mono font-black text-[#2C2624]">Vendor Quote Form Link</span> will be automatically created on submission.
             </>
           )}
         </div>
@@ -1213,7 +1213,7 @@ export default function RequirementFormView({
           {isView && requirementData?.rfq_id ? (
             <Link
               href={`/portal/builder/rfqs/${requirementData.rfq_id}/compare`}
-              className="px-5 py-2.5 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+              className="px-5 py-2.5 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] transition"
             >
               ⚖️ View &amp; Compare Vendor Quotes ({requirementData.quotes_count || 0}) &rarr;
             </Link>
@@ -1226,7 +1226,7 @@ export default function RequirementFormView({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white"
+                className="px-4 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white"
               >
                 {isView ? "Close View" : "Cancel"}
               </button>
@@ -1235,7 +1235,7 @@ export default function RequirementFormView({
               <button
                 type="submit"
                 disabled={isCreatingReq}
-                className="px-6 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none disabled:opacity-50"
+                className="px-6 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none disabled:opacity-50"
               >
                 {isCreatingReq ? "Submitting..." : "Submit Purchase Requirement"}
               </button>

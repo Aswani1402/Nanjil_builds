@@ -114,8 +114,8 @@ export default function MaterialDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white py-20 text-center font-black uppercase text-black">
-        <div className="inline-block p-6 border-4 border-black shadow-[6px_6px_0px_#000]">
+      <div className="min-h-screen bg-white py-20 text-center font-black uppercase text-[#2C2624]">
+        <div className="inline-block p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
           Loading Material Specifications...
         </div>
       </div>
@@ -125,18 +125,18 @@ export default function MaterialDetailPage() {
   if (error || !material) {
     return (
       <div className="max-w-3xl mx-auto py-20 px-4 text-center">
-        <div className="border-4 border-black p-8 bg-white shadow-[8px_8px_0px_#000] space-y-4">
-          <span className="bg-[#FF5500] text-black px-3 py-1 font-black uppercase text-xs border-2 border-black">
+        <div className="border-4 border-[#2C2624] p-8 bg-white shadow-[8px_8px_0px_#2C2624] space-y-4">
+          <span className="bg-[#B94D24] text-white px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624]">
             404 NOT FOUND
           </span>
-          <h2 className="text-2xl font-black uppercase text-black">Material Not Found</h2>
-          <p className="text-xs font-bold text-black uppercase tracking-wide">
+          <h2 className="text-2xl font-black uppercase text-[#2C2624]">Material Not Found</h2>
+          <p className="text-xs font-bold text-[#2C2624] uppercase tracking-wide">
             {error || "The requested material ID does not exist in the catalogue."}
           </p>
           <div className="pt-4">
             <Link
               href="/catalogue"
-              className="inline-block px-5 py-3 bg-[#FF5500] text-black font-black uppercase text-xs border-3 border-black shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition"
+              className="inline-block px-5 py-3 bg-[#B94D24] text-white font-black uppercase text-xs border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition"
             >
               ← Back to Materials Catalogue
             </Link>
@@ -147,40 +147,40 @@ export default function MaterialDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-black py-10 px-4 sm:px-6 lg:px-8 font-sans selection:bg-[#FF5500] selection:text-white">
+    <div className="min-h-screen bg-white text-[#2C2624] py-10 px-4 sm:px-6 lg:px-8 font-sans selection:bg-[#B94D24] selection:text-white">
       <div className="max-w-5xl mx-auto space-y-8">
         
         {/* Navigation Breadcrumb */}
         <div className="flex justify-between items-center">
           <Link
             href="/catalogue"
-            className="inline-flex items-center px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:bg-[#FF5500] transition"
+            className="inline-flex items-center px-3 py-1.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:bg-[#B94D24] transition"
           >
             ← Back to Catalogue
           </Link>
-          <span className="font-mono text-xs font-black uppercase px-2 py-1 bg-white border-2 border-black">
+          <span className="font-mono text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624]">
             {material.material_code ? `${material.material_code} • ` : ""}ID: {material.id}
           </span>
         </div>
 
         {/* Material Specification Card (Neo-Brutalist) */}
-        <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#000] p-6 sm:p-8 space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8 space-y-6">
           <div>
-            <div className="inline-block bg-[#FF5500] text-black px-3 py-1 font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] mb-3">
+            <div className="inline-block bg-[#B94D24] text-white px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] mb-3">
               {material.category?.name || "General"} &bull; {material.subcategory?.name || "Standard"}
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-black">
+            <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-[#2C2624]">
               {material.name}
             </h1>
-            <p className="text-sm font-bold text-black/80 mt-2 uppercase tracking-wide">
+            <p className="text-sm font-bold text-[#2C2624]/80 mt-2 uppercase tracking-wide">
               {material.spec || "Standard Construction Grade Specification"}
               {material.grade_variant ? ` • Grade: ${material.grade_variant}` : ""}
             </p>
             {Array.isArray(material.aliases) && material.aliases.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5 items-center">
-                <span className="text-[10px] font-black uppercase text-black/60 mr-1">Also searched as:</span>
+                <span className="text-[10px] font-black uppercase text-[#2C2624]/60 mr-1">Also searched as:</span>
                 {material.aliases.map((al: string) => (
-                  <span key={al} className="text-[10px] font-bold uppercase px-2 py-0.5 bg-slate-100 border border-black">
+                  <span key={al} className="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#FEF7EC] border border-[#2C2624]">
                     {al}
                   </span>
                 ))}
@@ -189,21 +189,21 @@ export default function MaterialDetailPage() {
           </div>
 
           {/* Properties Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t-3 border-black">
-            <div className="bg-white p-4 border-3 border-black shadow-[4px_4px_0px_#000]">
-              <span className="text-xs font-black uppercase tracking-wider block text-black/70">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t-3 border-[#2C2624]">
+            <div className="bg-white p-4 border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
+              <span className="text-xs font-black uppercase tracking-wider block text-[#2C2624]/70">
                 Standard Unit
               </span>
               <div className="text-xl font-black uppercase mt-1">{material.unit}</div>
             </div>
-            <div className="bg-white p-4 border-3 border-black shadow-[4px_4px_0px_#000]">
-              <span className="text-xs font-black uppercase tracking-wider block text-black/70">
+            <div className="bg-white p-4 border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
+              <span className="text-xs font-black uppercase tracking-wider block text-[#2C2624]/70">
                 Regional Availability
               </span>
               <div className="text-base font-black uppercase mt-1">Kanyakumari District</div>
             </div>
-            <div className="bg-white p-4 border-3 border-black shadow-[4px_4px_0px_#000]">
-              <span className="text-xs font-black uppercase tracking-wider block text-black/70">
+            <div className="bg-white p-4 border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
+              <span className="text-xs font-black uppercase tracking-wider block text-[#2C2624]/70">
                 Procurement
               </span>
               <div className="text-base font-black uppercase mt-1">Digital RFQ Broadcast</div>
@@ -211,15 +211,15 @@ export default function MaterialDetailPage() {
           </div>
 
           {/* Call-to-Action Bar */}
-          <div className="pt-4 border-t-3 border-black flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-xs font-black uppercase text-black/70">
+          <div className="pt-4 border-t-3 border-[#2C2624] flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p className="text-xs font-black uppercase text-[#2C2624]/70">
               {cartNotice ? `✓ ${cartNotice}` : "Procuring for a project in Kanyakumari?"}
             </p>
             <div className="flex flex-wrap gap-3 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={addToRequisitionCart}
-                className="flex-1 sm:flex-initial px-5 py-3 bg-white text-black font-black uppercase tracking-wider text-xs border-3 border-black shadow-[4px_4px_0px_#000] hover:bg-slate-100 transition"
+                className="flex-1 sm:flex-initial px-5 py-3 bg-white text-[#2C2624] font-black uppercase tracking-wider text-xs border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] hover:bg-[#FEF7EC] transition"
               >
                 + Add to Cart
               </button>
@@ -230,7 +230,7 @@ export default function MaterialDetailPage() {
                     `/post-requirement?material_id=${encodeURIComponent(material.id)}&material_name=${encodeURIComponent(material.name)}&unit=${encodeURIComponent(material.unit || "Unit")}`
                   )
                 }
-                className="flex-1 sm:flex-initial px-6 py-3 bg-[#FF5500] text-black font-black uppercase tracking-wider text-xs sm:text-sm border-3 border-black shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0px_#000] active:translate-x-1.5 active:translate-y-1.5 active:shadow-none transition"
+                className="flex-1 sm:flex-initial px-6 py-3 bg-[#B94D24] text-white font-black uppercase tracking-wider text-xs sm:text-sm border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0px_#2C2624] active:translate-x-1.5 active:translate-y-1.5 active:shadow-none transition"
               >
                 Post Requirement for this Item
               </button>
@@ -240,17 +240,17 @@ export default function MaterialDetailPage() {
 
         {/* IN-PAGE RELATED VENDORS SECTION */}
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b-4 border-black pb-3">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b-4 border-[#2C2624] pb-3">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex flex-wrap items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#2C2624] flex flex-wrap items-center gap-2">
                 <span>Related Vendors in Kanyakumari</span>
                 {vendorsData && (
-                  <span className="text-xs font-black px-2 py-0.5 bg-black text-white border-2 border-black">
+                  <span className="text-xs font-black px-2 py-0.5 bg-[#2C2624] text-white border-2 border-[#2C2624]">
                     {vendorsData.total_matched} Matched ({vendorsData.verified_count ?? 0} Verified)
                   </span>
                 )}
               </h2>
-              <p className="text-xs font-bold uppercase tracking-wider text-black/70 mt-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#2C2624]/70 mt-1">
                 Local directory suppliers matching this material mapping, subcategory, or catalogued specialties
               </p>
             </div>
@@ -259,7 +259,7 @@ export default function MaterialDetailPage() {
                 type="checkbox"
                 checked={verifiedOnly}
                 onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="w-4 h-4 accent-black"
+                className="w-4 h-4 accent-[#2C2624]"
               />
               Verified Vendors Only
             </label>
@@ -268,31 +268,31 @@ export default function MaterialDetailPage() {
           {/* VERIFIED APPROVED SUPPLIER PRODUCT LISTINGS (SEPARATE FROM CANDIDATES) */}
           {vendorsData?.approved_listings && vendorsData.approved_listings.length > 0 && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
-                <h3 className="text-lg font-black uppercase text-black">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#2C2624] pb-2">
+                <h3 className="text-lg font-black uppercase text-[#2C2624]">
                   Verified Branded Product Listings ({vendorsData.approved_listings.length})
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#00E676] border border-black">
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#FFE1C3] border border-[#2C2624]">
                   Admin-Approved Listings
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {vendorsData.approved_listings.map((pl) => (
-                  <div key={pl.id} className="border-4 border-black bg-emerald-50/40 shadow-[4px_4px_0px_#000] p-5 space-y-2">
+                  <div key={pl.id} className="border-4 border-[#2C2624] bg-[#FFE1C3]/40 shadow-[4px_4px_0px_#2C2624] p-5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-black text-base uppercase text-black">{pl.product_name}</div>
-                        <div className="text-xs font-bold text-slate-700">
+                        <div className="font-black text-base uppercase text-[#2C2624]">{pl.product_name}</div>
+                        <div className="text-xs font-bold text-[#2C2624]">
                           {pl.vendor_name} ({pl.vendor_town})
                           {pl.brand ? ` • Brand: ${pl.brand}` : ""}
                         </div>
                       </div>
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-black">
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-white border border-[#2C2624]">
                         {pl.availability_status}
                       </span>
                     </div>
                     {pl.specification && (
-                      <p className="text-xs font-bold text-slate-600">{pl.specification}</p>
+                      <p className="text-xs font-bold text-[#2C2624]">{pl.specification}</p>
                     )}
                     <div className="flex flex-wrap gap-3 text-xs font-bold pt-1">
                       <span>Price: {pl.unit_price_inr ? `${pl.unit_price_inr} / ${pl.unit}` : "On RFQ"}</span>
@@ -302,11 +302,11 @@ export default function MaterialDetailPage() {
                       {pl.min_order_qty !== null && <span>MOQ: {pl.min_order_qty} {pl.unit}</span>}
                     </div>
                     {pl.delivery_locations?.length > 0 && (
-                      <div className="text-[11px] font-bold text-slate-600">
+                      <div className="text-[11px] font-bold text-[#2C2624]">
                         Delivers to: {pl.delivery_locations.join(", ")}
                       </div>
                     )}
-                    <div className="text-[10px] font-bold text-slate-500 flex justify-between items-center pt-2 border-t border-black/20">
+                    <div className="text-[10px] font-bold text-[#2C2624] flex justify-between items-center pt-2 border-t border-[#2C2624]/20">
                       <span>Updated: {pl.updated_at ? String(pl.updated_at).split("T")[0] : "—"}</span>
                       <button
                         type="button"
@@ -315,7 +315,7 @@ export default function MaterialDetailPage() {
                             `/post-requirement?material_id=${encodeURIComponent(material.id)}&material_name=${encodeURIComponent(pl.product_name)}&unit=${encodeURIComponent(pl.unit || material.unit || "Unit")}&vendor_id=${encodeURIComponent(pl.vendor_id)}&vendor_name=${encodeURIComponent(pl.vendor_name)}`
                           )
                         }
-                        className="px-3 py-1 bg-[#FF5500] text-black font-black uppercase border-2 border-black"
+                        className="px-3 py-1 bg-[#B94D24] text-white font-black uppercase border-2 border-[#2C2624]"
                       >
                         Request Quote
                       </button>
@@ -327,26 +327,26 @@ export default function MaterialDetailPage() {
           )}
 
           {loadingVendors ? (
-            <div className="p-8 border-4 border-black bg-white text-center font-black uppercase text-xs tracking-wider">
+            <div className="p-8 border-4 border-[#2C2624] bg-white text-center font-black uppercase text-xs tracking-wider">
               Finding matching suppliers in database...
             </div>
           ) : !vendorsData || vendorsData.vendors.length === 0 ? (
             /* EMPTY STATE */
-            <div className="border-4 border-black bg-white p-8 shadow-[6px_6px_0px_#000] text-center space-y-4">
-              <span className="inline-block bg-black text-white text-xs font-black uppercase px-3 py-1 border-2 border-black">
+            <div className="border-4 border-[#2C2624] bg-white p-8 shadow-[6px_6px_0px_#2C2624] text-center space-y-4">
+              <span className="inline-block bg-[#2C2624] text-white text-xs font-black uppercase px-3 py-1 border-2 border-[#2C2624]">
                 NO MATCHING SUPPLIERS LISTED
               </span>
-              <h3 className="text-lg font-black uppercase text-black">
+              <h3 className="text-lg font-black uppercase text-[#2C2624]">
                 No local suppliers are currently listed for this specific subcategory
               </h3>
-              <p className="text-xs font-bold uppercase text-black/70 max-w-xl mx-auto leading-relaxed">
+              <p className="text-xs font-bold uppercase text-[#2C2624]/70 max-w-xl mx-auto leading-relaxed">
                 The catalogue contains 6,319 construction items. While 53 subcategories have direct supplier mappings, this item currently has no verified suppliers in the local directory.
               </p>
               <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => router.push(`/portal/builder`)}
-                  className="px-5 py-2.5 bg-white text-black font-black uppercase text-xs border-3 border-black shadow-[3px_3px_0px_#000] hover:bg-[#FF5500] transition"
+                  className="px-5 py-2.5 bg-white text-[#2C2624] font-black uppercase text-xs border-3 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#B94D24] transition"
                 >
                   Create Custom RFQ in Builder Portal
                 </button>
@@ -365,21 +365,21 @@ export default function MaterialDetailPage() {
                 return (
                   <div
                     key={vendor.vendor_id}
-                    className="border-4 border-black bg-white shadow-[6px_6px_0px_#000] p-6 flex flex-col justify-between space-y-4"
+                    className="border-4 border-[#2C2624] bg-white shadow-[6px_6px_0px_#2C2624] p-6 flex flex-col justify-between space-y-4"
                   >
                     <div>
                       {/* Top Badges */}
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#FF5500] text-black border-2 border-black">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#B94D24] text-white border-2 border-[#2C2624]">
                           {matchLabel}
                         </span>
 
                         {vendor.is_verified ? (
-                          <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-black text-white border-2 border-black">
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#2C2624] text-white border-2 border-[#2C2624]">
                             ✓ VERIFIED VENDOR
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-white text-black border-2 border-black">
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-white text-[#2C2624] border-2 border-[#2C2624]">
                             UNVERIFIED DIRECTORY LISTING
                           </span>
                         )}
@@ -388,41 +388,41 @@ export default function MaterialDetailPage() {
                       {/* Vendor Name & Location */}
                       <Link
                         href={`/vendors/${vendor.vendor_id}`}
-                        className="text-lg font-black uppercase hover:text-[#FF5500] transition block"
+                        className="text-lg font-black uppercase hover:text-[#B94D24] transition block"
                       >
                         {vendor.name}
                       </Link>
                       
-                      <div className="mt-1 text-xs font-bold uppercase text-black/80 flex items-center gap-1.5">
+                      <div className="mt-1 text-xs font-bold uppercase text-[#2C2624]/80 flex items-center gap-1.5">
                         <span>📍 {vendor.town}, {vendor.district}</span>
                         <span>&bull;</span>
                         <span>PIN {vendor.pincode}</span>
                       </div>
 
                       {/* Match Explanation */}
-                      <div className="mt-3 p-2 bg-white border-2 border-black text-[11px] font-bold uppercase text-black/90">
-                        <span className="font-black text-black">Match: </span>
+                      <div className="mt-3 p-2 bg-white border-2 border-[#2C2624] text-[11px] font-bold uppercase text-[#2C2624]/90">
+                        <span className="font-black text-[#2C2624]">Match: </span>
                         {vendor.match_explanation}
                       </div>
 
                       {/* Products Summary */}
                       {vendor.products_summary && (
-                        <div className="mt-3 text-xs font-bold text-black/70 uppercase">
-                          <span className="text-black font-black">Specialties: </span>
+                        <div className="mt-3 text-xs font-bold text-[#2C2624]/70 uppercase">
+                          <span className="text-[#2C2624] font-black">Specialties: </span>
                           {vendor.products_summary}
                         </div>
                       )}
                     </div>
 
                     {/* Card Actions */}
-                    <div className="pt-4 border-t-3 border-black flex items-center justify-between gap-3">
+                    <div className="pt-4 border-t-3 border-[#2C2624] flex items-center justify-between gap-3">
                       <div className="text-xs font-black uppercase">
                         Price: <span className="underline">On RFQ</span>
                       </div>
                       <div className="flex gap-2">
                         <Link
                           href={`/vendors/${vendor.vendor_id}`}
-                          className="px-3 py-1.5 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-black hover:text-white transition"
+                          className="px-3 py-1.5 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#2C2624] hover:text-white transition"
                         >
                           View Profile
                         </Link>
@@ -433,7 +433,7 @@ export default function MaterialDetailPage() {
                               `/post-requirement?material_id=${encodeURIComponent(material.id)}&material_name=${encodeURIComponent(material.name)}&unit=${encodeURIComponent(material.unit || "Unit")}&vendor_id=${encodeURIComponent(vendor.vendor_id)}&vendor_name=${encodeURIComponent(vendor.name)}`
                             )
                           }
-                          className="px-3 py-1.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
+                          className="px-3 py-1.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
                         >
                           Request Quote
                         </button>

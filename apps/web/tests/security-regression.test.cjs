@@ -2027,4 +2027,60 @@ describe("Next.js signing secrets & security regression suite", () => {
     });
     assert.equal(denied.status, 403);
   });
+
+  it("Batch 13C: material-aware unit conversion requires confirmation and refuses invented factors", async () => {
+    activeMockDb = createMockDb({ lifecycleColumnsPresent: true });
+
+    // Cement 50 kg per bag: without confirmation the original is preserved.
+    const pending = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=100&from_unit=Bags&to_unit=Tonnes&material=cement"
+    );
+    assert.equal(pending.status, 200);
+    assert.equal(pending.body.confirmed, false);
+    assert.equal(pending.body.requires_confirmation, true);
+    assert.equal(pending.body.converted_quantity_value, 100); // untouched
+
+    // With explicit confirmation the 0.05 t/bag factor is applied.
+    const confirmed = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=200&from_unit=Bags&to_unit=Tonnes&material=cement&confirmed=true"
+    );
+    assert.equal(confirmed.status, 200);
+    assert.equal(confirmed.body.confirmed, true);
+    assert.equal(confirmed.body.converted_quantity_value, 10); // 200 x 0.05
+    assert.equal(confirmed.body.from_unit, "Bags");
+    assert.equal(confirmed.body.to_unit, "Tonnes");
+
+    // Steel mass conversion (same-dimension) works without confirmation.
+    const steel = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=2&from_unit=Tonnes&to_unit=Quintal&material=steel"
+    );
+    assert.equal(steel.status, 200);
+    assert.equal(steel.body.converted_quantity_value, 20);
+
+    // Bricks: explicit Thousand = 1000 pieces, confirmed.
+    const bricks = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=2000&from_unit=Nos&to_unit=Thousand&material=bricks&confirmed=true"
+    );
+    assert.equal(bricks.status, 200);
+    assert.equal(bricks.body.converted_quantity_value, 2);
+
+    // Sand Load: no invented tractor-load size -> hard 400 even when confirmed.
+    const sand = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=1&from_unit=Load&to_unit=Cft&material=sand&confirmed=true"
+    );
+    assert.equal(sand.status, 400);
+    assert.match(sand.body.detail, /No reliable conversion rule/);
+
+    // Unknown material conversion refused.
+    const unknown = await callRoute(
+      "GET",
+      "/api/v1/catalogue/units/convert?quantity=10&from_unit=Bags&to_unit=Tonnes&material=bauxite"
+    );
+    assert.equal(unknown.status, 400);
+  });
 });

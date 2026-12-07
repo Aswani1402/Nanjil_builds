@@ -209,14 +209,14 @@ export default function BuilderIntegrationsPage() {
   if (!token) {
     return (
       <div className="max-w-lg mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase">Builder Sign-In Required</h1>
-          <p className="text-xs font-bold text-slate-600">
+          <p className="text-xs font-bold text-[#2C2624]">
             Sign in as a Builder or Admin to manage API keys and outgoing webhooks for external apps like Amal.
           </p>
           <Link
             href="/portal/builder"
-            className="inline-block px-5 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000]"
+            className="inline-block px-5 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
           >
             Go to Builder Portal Sign-In →
           </Link>
@@ -226,35 +226,35 @@ export default function BuilderIntegrationsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 selection:bg-[#FF5500] selection:text-black">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 selection:bg-[#B94D24] selection:text-white">
       {/* Header & Breadcrumb */}
-      <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <div className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
+          <div className="text-[11px] font-black uppercase tracking-wider text-[#2C2624] mb-1">
             Builder Portal &rarr; Settings &rarr; Integrations &rarr; API &amp; Webhooks
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624]">
             Builder ERP Integration &amp; Webhooks
           </h1>
-          <p className="text-xs font-bold text-slate-600 mt-1">
+          <p className="text-xs font-bold text-[#2C2624] mt-1">
             Connect external builder apps (e.g. Amal) via API Key &amp; Idempotency-Key. Inbound requests create RFQs automatically; quotes dispatch immediately; Purchase Orders remain strictly manual.
           </p>
         </div>
         <Link
           href="/portal/builder"
-          className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-black hover:text-white transition"
+          className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#2C2624] hover:text-white transition"
         >
           ← Back to Builder Portal
         </Link>
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border-3 border-black text-rose-900 text-xs font-black uppercase">
+        <div className="p-4 bg-[#B94D24] border-3 border-[#2C2624] text-[#7D301A] text-xs font-black uppercase">
           ⚠ {error}
         </div>
       )}
       {notice && (
-        <div className="p-4 bg-[#00E676]/30 border-3 border-black text-black text-xs font-black uppercase">
+        <div className="p-4 bg-[#FFE1C3]/30 border-3 border-[#2C2624] text-[#2C2624] text-xs font-black uppercase">
           ✓ {notice}
         </div>
       )}
@@ -262,11 +262,11 @@ export default function BuilderIntegrationsPage() {
       {/* Integration Profile Card */}
       <form
         onSubmit={handleSaveIntegration}
-        className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-4"
+        className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-4"
       >
-        <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
+        <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#2C2624] pb-2">
           <h2 className="text-base font-black uppercase">1. Builder App Profile</h2>
-          <span className="text-[11px] font-mono font-bold px-2 py-0.5 bg-slate-100 border border-black">
+          <span className="text-[11px] font-mono font-bold px-2 py-0.5 bg-[#FEF7EC] border border-[#2C2624]">
             Org: {data?.organization?.name || "Builder"}
           </span>
         </div>
@@ -278,7 +278,7 @@ export default function BuilderIntegrationsPage() {
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full p-2.5 border-2 border-black text-xs font-bold"
+              className="w-full p-2.5 border-2 border-[#2C2624] text-xs font-bold"
             />
           </div>
           <div>
@@ -286,7 +286,7 @@ export default function BuilderIntegrationsPage() {
             <select
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="w-full p-2.5 border-2 border-black text-xs font-bold bg-white"
+              className="w-full p-2.5 border-2 border-[#2C2624] text-xs font-bold bg-white"
             >
               <option value="amal">Amal Builder ERP</option>
               <option value="generic">Generic Webhook / REST Client</option>
@@ -302,9 +302,9 @@ export default function BuilderIntegrationsPage() {
               max={1440}
               value={comparisonWindowMinutes}
               onChange={(e) => setComparisonWindowMinutes(Math.max(0, Math.min(1440, Number(e.target.value) || 0)))}
-              className="w-full p-2.5 border-2 border-black text-xs font-bold"
+              className="w-full p-2.5 border-2 border-[#2C2624] text-xs font-bold"
             />
-            <p className="text-[10px] font-bold text-slate-500 mt-1">
+            <p className="text-[10px] font-bold text-[#2C2624] mt-1">
               0 = immediate comparison notification. Max 1440 (24 hours).
             </p>
           </div>
@@ -314,13 +314,13 @@ export default function BuilderIntegrationsPage() {
                 type="checkbox"
                 checked={isEnabled}
                 onChange={(e) => setIsEnabled(e.target.checked)}
-                className="w-4 h-4 accent-black"
+                className="w-4 h-4 accent-[#2C2624]"
               />
               Integration Active
             </label>
             <button
               type="submit"
-              className="px-4 py-2.5 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black transition"
+              className="px-4 py-2.5 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white transition"
             >
               Save Profile
             </button>
@@ -331,10 +331,10 @@ export default function BuilderIntegrationsPage() {
       {/* API Keys + Webhook Configuration Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* API KEYS */}
-        <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-5">
-          <div className="border-b-2 border-black pb-2">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-5">
+          <div className="border-b-2 border-[#2C2624] pb-2">
             <h2 className="text-base font-black uppercase">2. API Keys (Bearer Token Auth)</h2>
-            <p className="text-xs font-bold text-slate-600 mt-0.5">
+            <p className="text-xs font-bold text-[#2C2624] mt-0.5">
               Hashed at rest with SHA-256. Keys can be rotated or revoked with zero downtime.
             </p>
           </div>
@@ -345,20 +345,20 @@ export default function BuilderIntegrationsPage() {
               value={newKeyLabel}
               onChange={(e) => setNewKeyLabel(e.target.value)}
               placeholder="Key label (e.g. Amal Production)"
-              className="flex-1 p-2.5 border-2 border-black text-xs font-bold"
+              className="flex-1 p-2.5 border-2 border-[#2C2624] text-xs font-bold"
             />
             <button
               type="button"
               onClick={handleGenerateApiKey}
-              className="px-4 py-2.5 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000]"
+              className="px-4 py-2.5 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
             >
               + Generate API Key
             </button>
           </div>
 
           {revealedApiKey && (
-            <div className="p-4 bg-[#FFF7ED] border-3 border-black space-y-2">
-              <div className="text-xs font-black uppercase text-black">
+            <div className="p-4 bg-[#FEF7EC] border-3 border-[#2C2624] space-y-2">
+              <div className="text-xs font-black uppercase text-[#2C2624]">
                 Copy API Key Now (Shown Once Only):
               </div>
               <input
@@ -366,7 +366,7 @@ export default function BuilderIntegrationsPage() {
                 readOnly
                 value={revealedApiKey}
                 onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="w-full p-2 bg-white border-2 border-black font-mono text-xs font-bold"
+                className="w-full p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
               />
             </div>
           )}
@@ -375,11 +375,11 @@ export default function BuilderIntegrationsPage() {
             {(data?.api_keys || []).map((k: any) => (
               <div
                 key={k.id}
-                className="p-3 border-2 border-black flex items-center justify-between gap-2 text-xs"
+                className="p-3 border-2 border-[#2C2624] flex items-center justify-between gap-2 text-xs"
               >
                 <div>
                   <span className="font-mono font-black">{k.key_prefix}...</span>
-                  <div className="text-[10px] font-bold text-slate-500">
+                  <div className="text-[10px] font-bold text-[#2C2624]">
                     Created: {k.created_at || "—"} {k.last_used_at ? `• Last used: ${k.last_used_at}` : ""}
                   </div>
                 </div>
@@ -387,12 +387,12 @@ export default function BuilderIntegrationsPage() {
                   <button
                     type="button"
                     onClick={() => handleRevokeKey(k.id)}
-                    className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                    className="px-2.5 py-1 bg-[#FFE1C3] text-[#7D301A] font-black uppercase text-[10px] border border-[#2C2624]"
                   >
                     Revoke Key
                   </button>
                 ) : (
-                  <span className="px-2 py-0.5 bg-slate-200 text-slate-600 font-black uppercase text-[10px] border border-black">
+                  <span className="px-2 py-0.5 bg-[#FEF7EC] text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624]">
                     Revoked
                   </span>
                 )}
@@ -402,10 +402,10 @@ export default function BuilderIntegrationsPage() {
         </div>
 
         {/* OUTGOING WEBHOOKS */}
-        <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-5">
-          <div className="border-b-2 border-black pb-2">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-5">
+          <div className="border-b-2 border-[#2C2624] pb-2">
             <h2 className="text-base font-black uppercase">3. Outgoing Webhooks (HMAC Signed)</h2>
-            <p className="text-xs font-bold text-slate-600 mt-0.5">
+            <p className="text-xs font-bold text-[#2C2624] mt-0.5">
               Retries automatically at 1m, 5m, 30m, 2h, and 12h. Header: <code>X-Nanjil-Signature</code>.
             </p>
           </div>
@@ -418,7 +418,7 @@ export default function BuilderIntegrationsPage() {
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder="https://erp.example.com/webhooks/nanjilbuilds"
-                className="w-full p-2.5 border-2 border-black font-mono text-xs font-bold"
+                className="w-full p-2.5 border-2 border-[#2C2624] font-mono text-xs font-bold"
               />
             </div>
 
@@ -434,7 +434,7 @@ export default function BuilderIntegrationsPage() {
                         e.target.checked ? Array.from(new Set([...prev, ev.id])) : prev.filter((x) => x !== ev.id)
                       );
                     }}
-                    className="w-4 h-4 accent-black"
+                    className="w-4 h-4 accent-[#2C2624]"
                   />
                   <span>{ev.label}</span>
                 </label>
@@ -446,20 +446,20 @@ export default function BuilderIntegrationsPage() {
                 type="checkbox"
                 checked={webhookEnabled}
                 onChange={(e) => setWebhookEnabled(e.target.checked)}
-                className="w-4 h-4 accent-black"
+                className="w-4 h-4 accent-[#2C2624]"
               />
               Deliveries Enabled
             </label>
 
             {revealedWebhookSecret && (
-              <div className="p-3 bg-[#00E5FF]/20 border-2 border-black space-y-1">
+              <div className="p-3 bg-[#FFE1C3]/20 border-2 border-[#2C2624] space-y-1">
                 <div className="text-xs font-black uppercase">Webhook HMAC Secret (Shown Once Only):</div>
                 <input
                   type="text"
                   readOnly
                   value={revealedWebhookSecret}
                   onClick={(e) => (e.target as HTMLInputElement).select()}
-                  className="w-full p-2 bg-white border-2 border-black font-mono text-xs font-bold"
+                  className="w-full p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
                 />
               </div>
             )}
@@ -468,28 +468,28 @@ export default function BuilderIntegrationsPage() {
               <button
                 type="button"
                 onClick={() => handleSaveWebhook(false)}
-                className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black"
+                className="px-4 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624]"
               >
                 Save Webhook
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveWebhook(true)}
-                className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+                className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
               >
                 Rotate Secret
               </button>
               <button
                 type="button"
                 onClick={handleTestWebhook}
-                className="px-4 py-2 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[2px_2px_0px_#000]"
+                className="px-4 py-2 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
               >
                 Send Test Webhook
               </button>
               <button
                 type="button"
                 onClick={handleDispatchDueComparisons}
-                className="px-4 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-slate-100"
+                className="px-4 py-2 bg-white text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
               >
                 Dispatch Due Comparisons
               </button>
@@ -499,56 +499,56 @@ export default function BuilderIntegrationsPage() {
       </div>
 
       {/* RECENT DELIVERIES LOG */}
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-4">
-        <div className="border-b-2 border-black pb-2 flex justify-between items-center">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-4">
+        <div className="border-b-2 border-[#2C2624] pb-2 flex justify-between items-center">
           <h2 className="text-base font-black uppercase">4. Webhook Delivery Logs &amp; Retries</h2>
-          <span className="text-xs font-black bg-black text-white px-2.5 py-1">
+          <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">
             {(data?.recent_deliveries || []).length} events
           </span>
         </div>
 
         {(data?.recent_deliveries || []).length === 0 ? (
-          <p className="text-xs font-bold text-slate-500">No webhook deliveries recorded yet.</p>
+          <p className="text-xs font-bold text-[#2C2624]">No webhook deliveries recorded yet.</p>
         ) : (
           <div className="overflow-x-auto max-h-[380px]">
             <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-slate-100 font-black uppercase sticky top-0">
+              <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                 <tr>
-                  <th className="px-3 py-2 border-r border-black">Event</th>
-                  <th className="px-3 py-2 border-r border-black">Status</th>
-                  <th className="px-3 py-2 border-r border-black">HTTP</th>
-                  <th className="px-3 py-2 border-r border-black">Attempts</th>
-                  <th className="px-3 py-2 border-r border-black">Error / Next Retry</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Event</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Status</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">HTTP</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Attempts</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Error / Next Retry</th>
                   <th className="px-3 py-2 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y border-black font-bold">
+              <tbody className="divide-y border-[#2C2624] font-bold">
                 {(data?.recent_deliveries || []).map((d: any) => (
                   <tr key={d.id}>
-                    <td className="px-3 py-2 border-r border-slate-200 font-mono">{d.event_type}</td>
-                    <td className="px-3 py-2 border-r border-slate-200 uppercase">
+                    <td className="px-3 py-2 border-r border-[#2C2624] font-mono">{d.event_type}</td>
+                    <td className="px-3 py-2 border-r border-[#2C2624] uppercase">
                       <span
-                        className={`px-2 py-0.5 border border-black text-[10px] ${
+                        className={`px-2 py-0.5 border border-[#2C2624] text-[10px] ${
                           d.status === "delivered"
-                            ? "bg-[#00E676]"
+                            ? "bg-[#FFE1C3]"
                             : d.status === "retrying"
-                            ? "bg-amber-200"
-                            : "bg-rose-200"
+                            ? "bg-[#FFE1C3]"
+                            : "bg-[#FFE1C3]"
                         }`}
                       >
                         {d.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2 border-r border-slate-200 font-mono">{d.last_http_status ?? "—"}</td>
-                    <td className="px-3 py-2 border-r border-slate-200">{d.attempt_count}</td>
-                    <td className="px-3 py-2 border-r border-slate-200 text-slate-600 max-w-xs truncate">
+                    <td className="px-3 py-2 border-r border-[#2C2624] font-mono">{d.last_http_status ?? "—"}</td>
+                    <td className="px-3 py-2 border-r border-[#2C2624]">{d.attempt_count}</td>
+                    <td className="px-3 py-2 border-r border-[#2C2624] text-[#2C2624] max-w-xs truncate">
                       {d.last_error || (d.delivered_at ? `Delivered ${d.delivered_at}` : "—")}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <button
                         type="button"
                         onClick={() => handleRetryDelivery(d.id)}
-                        className="px-2.5 py-1 bg-white text-black font-black uppercase text-[10px] border border-black hover:bg-[#FF5500]"
+                        className="px-2.5 py-1 bg-white text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624] hover:bg-[#B94D24]"
                       >
                         Retry Now
                       </button>
@@ -562,14 +562,14 @@ export default function BuilderIntegrationsPage() {
       </div>
 
       {/* AMAL QUICK START SNIPPET */}
-      <div className="bg-black text-white border-4 border-black p-6 shadow-[6px_6px_0px_#FF5500] space-y-3">
-        <h2 className="text-sm font-black uppercase text-[#FF5500]">
+      <div className="bg-[#2C2624] text-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#B94D24] space-y-3">
+        <h2 className="text-sm font-black uppercase text-[#B94D24]">
           Amal / External Builder ERP Integration Contract
         </h2>
-        <p className="text-xs text-slate-300 font-bold">
+        <p className="text-xs text-[#2C2624] font-bold">
           Send a Purchase Request (Indent) with your Bearer API Key and an Idempotency-Key. NanjilBuilds creates the Requirement + RFQ automatically and delivers vendor quote links and rates via webhook:
         </p>
-        <pre className="p-3 bg-neutral-900 border border-neutral-700 font-mono text-[11px] overflow-x-auto text-emerald-300">
+        <pre className="p-3 bg-[#2C2624] border border-[#2C2624] font-mono text-[11px] overflow-x-auto text-[#7D301A]">
 {`POST /api/v1/integrations/requirements
 Authorization: Bearer <API_KEY>
 Idempotency-Key: <UNIQUE_REQUEST_KEY>

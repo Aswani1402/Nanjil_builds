@@ -251,13 +251,13 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-3">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#2C2624] pb-3">
           <div>
-            <h2 className="text-lg font-black uppercase text-black">
+            <h2 className="text-lg font-black uppercase text-[#2C2624]">
               My Branded Product Listings ({listings.length})
             </h2>
-            <p className="text-xs font-bold text-slate-600">
+            <p className="text-xs font-bold text-[#2C2624]">
               Manage your actual products, brands, specifications, pricing, GST, MOQ, and delivery towns. Approved listings appear to builders.
             </p>
           </div>
@@ -265,14 +265,14 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
             <button
               type="button"
               onClick={() => setShowImportPanel(!showImportPanel)}
-              className="px-4 py-2 bg-[#00E5FF] text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000]"
+              className="px-4 py-2 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
             >
               📥 {showImportPanel ? "Hide Import Panel" : "Import CSV / Excel / PDF"}
             </button>
             <button
               type="button"
               onClick={openAddForm}
-              className="px-4 py-2 bg-[#FF5500] text-black font-black uppercase text-xs border-2 border-black shadow-[3px_3px_0px_#000]"
+              className="px-4 py-2 bg-[#B94D24] text-white font-black uppercase text-xs border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
             >
               + Add Product Listing
             </button>
@@ -280,15 +280,15 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
         </div>
 
         {showImportPanel && (
-          <div className="p-5 bg-cyan-50/40 border-3 border-black space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2">
+          <div className="p-5 bg-[#B94D24]/40 border-3 border-[#2C2624] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#2C2624] pb-2">
               <div>
                 <h3 className="text-sm font-black uppercase">Catalogue Bulk Import (CSV, XLSX, XLS, PDF)</h3>
-                <p className="text-[11px] font-bold text-slate-600">
+                <p className="text-[11px] font-bold text-[#2C2624]">
                   Max 5 MB. Columns: product_name, brand, unit, price, gst_rate, moq, delivery_locations. Rows require your confirmation before submission.
                 </p>
               </div>
-              <label className="px-4 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black cursor-pointer hover:bg-[#FF5500] hover:text-black">
+              <label className="px-4 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] cursor-pointer hover:bg-[#B94D24] hover:text-white">
                 {uploadingImport ? "Extracting Rows..." : "Choose File (.csv, .xlsx, .xls, .pdf)"}
                 <input
                   type="file"
@@ -310,28 +310,28 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                     type="button"
                     disabled={confirmingImport || activeBatch.valid_rows === 0}
                     onClick={handleConfirmImport}
-                    className="px-4 py-1.5 bg-[#00E676] text-black border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                    className="px-4 py-1.5 bg-[#FFE1C3] text-[#2C2624] border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
                   >
                     {confirmingImport ? "Confirming..." : `✓ Confirm & Submit Ready Rows (${activeBatch.valid_rows})`}
                   </button>
                 </div>
 
-                <div className="overflow-x-auto max-h-80 bg-white border-2 border-black">
+                <div className="overflow-x-auto max-h-80 bg-white border-2 border-[#2C2624]">
                   <table className="min-w-full divide-y divide-black text-left text-[11px]">
-                    <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                    <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                       <tr>
-                        <th className="px-2 py-1.5 border-r border-black">#</th>
-                        <th className="px-2 py-1.5 border-r border-black">Product / Match</th>
-                        <th className="px-2 py-1.5 border-r border-black">Brand / Unit / Price</th>
-                        <th className="px-2 py-1.5 border-r border-black">Validation &amp; Warnings</th>
+                        <th className="px-2 py-1.5 border-r border-[#2C2624]">#</th>
+                        <th className="px-2 py-1.5 border-r border-[#2C2624]">Product / Match</th>
+                        <th className="px-2 py-1.5 border-r border-[#2C2624]">Brand / Unit / Price</th>
+                        <th className="px-2 py-1.5 border-r border-[#2C2624]">Validation &amp; Warnings</th>
                         <th className="px-2 py-1.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y border-black font-bold">
+                    <tbody className="divide-y border-[#2C2624] font-bold">
                       {(activeBatch.rows || []).map((r: any) => (
-                        <tr key={r.id} className={r.row_status === "error" ? "bg-rose-50" : r.row_status === "rejected" ? "opacity-50" : ""}>
-                          <td className="px-2 py-1.5 border-r border-slate-200 font-mono">{r.row_number}</td>
-                          <td className="px-2 py-1.5 border-r border-slate-200">
+                        <tr key={r.id} className={r.row_status === "error" ? "bg-[#B94D24]" : r.row_status === "rejected" ? "opacity-50" : ""}>
+                          <td className="px-2 py-1.5 border-r border-[#2C2624] font-mono">{r.row_number}</td>
+                          <td className="px-2 py-1.5 border-r border-[#2C2624]">
                             <input
                               type="text"
                               defaultValue={r.product_name || ""}
@@ -340,20 +340,20 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                                   handleUpdateImportRow(r.id, { product_name: e.target.value });
                                 }
                               }}
-                              className="w-full border border-black px-1.5 py-0.5 text-[11px]"
+                              className="w-full border border-[#2C2624] px-1.5 py-0.5 text-[11px]"
                             />
-                            <div className="text-[10px] text-slate-600 mt-0.5">
+                            <div className="text-[10px] text-[#2C2624] mt-0.5">
                               {r.suggested_material_name ? `Match (${r.match_confidence}): ${r.suggested_material_name}` : "Unmatched"}
                             </div>
                           </td>
-                          <td className="px-2 py-1.5 border-r border-slate-200">
+                          <td className="px-2 py-1.5 border-r border-[#2C2624]">
                             {r.brand || "—"} &bull; {r.unit} &bull; {r.unit_price_inr || "On RFQ"}
                           </td>
-                          <td className="px-2 py-1.5 border-r border-slate-200">
-                            <span className="uppercase px-1.5 py-0.5 border border-black text-[9px] mr-1">{r.row_status}</span>
-                            {r.duplicate_flag && <span className="text-amber-800 mr-1">⚠ {r.duplicate_reason}</span>}
+                          <td className="px-2 py-1.5 border-r border-[#2C2624]">
+                            <span className="uppercase px-1.5 py-0.5 border border-[#2C2624] text-[9px] mr-1">{r.row_status}</span>
+                            {r.duplicate_flag && <span className="text-[#7D301A] mr-1">⚠ {r.duplicate_reason}</span>}
                             {Array.isArray(r.validation_errors) && r.validation_errors.length > 0 && (
-                              <span className="text-rose-800">{r.validation_errors.join("; ")}</span>
+                              <span className="text-[#7D301A]">{r.validation_errors.join("; ")}</span>
                             )}
                           </td>
                           <td className="px-2 py-1.5 text-right">
@@ -361,7 +361,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                               <button
                                 type="button"
                                 onClick={() => handleUpdateImportRow(r.id, { row_status: "rejected" })}
-                                className="px-2 py-0.5 bg-rose-100 text-rose-900 border border-black text-[10px] font-black uppercase"
+                                className="px-2 py-0.5 bg-[#FFE1C3] text-[#7D301A] border border-[#2C2624] text-[10px] font-black uppercase"
                               >
                                 Reject Row
                               </button>
@@ -376,7 +376,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
             )}
 
             {importHistory.length > 0 && (
-              <div className="pt-2 border-t border-black/20">
+              <div className="pt-2 border-t border-[#2C2624]/20">
                 <div className="text-[11px] font-black uppercase mb-1">Recent Imports</div>
                 <div className="flex flex-wrap gap-2">
                   {importHistory.slice(0, 5).map((b: any) => (
@@ -387,7 +387,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                         const detail = await fetchApi<any>(`/vendors/me/imports/${b.id}`, { headers: { Authorization: `Bearer ${token}` } });
                         setActiveBatch(detail);
                       }}
-                      className="px-2.5 py-1 bg-white border border-black text-[10px] font-bold hover:bg-amber-100"
+                      className="px-2.5 py-1 bg-white border border-[#2C2624] text-[10px] font-bold hover:bg-[#FFE1C3]"
                     >
                       {b.filename} ({b.file_type.toUpperCase()}) &bull; {b.status} ({b.confirmed_rows}/{b.total_rows})
                     </button>
@@ -399,26 +399,26 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
         )}
 
         {error && (
-          <div className="p-3 bg-rose-50 border-2 border-black text-xs font-black text-rose-800">
+          <div className="p-3 bg-[#B94D24] border-2 border-[#2C2624] text-xs font-black text-[#7D301A]">
             ⚠ {error}
           </div>
         )}
         {notice && (
-          <div className="p-3 bg-emerald-50 border-2 border-black text-xs font-black text-emerald-800">
+          <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-black text-[#7D301A]">
             ✓ {notice}
           </div>
         )}
 
         {showForm && (
-          <form onSubmit={handleSave} className="p-5 bg-slate-50 border-3 border-black space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-black pb-2">
+          <form onSubmit={handleSave} className="p-5 bg-[#FEF7EC] border-3 border-[#2C2624] space-y-4">
+            <div className="flex items-center justify-between border-b-2 border-[#2C2624] pb-2">
               <h3 className="text-sm font-black uppercase">
                 {editingId ? "Edit Product Listing" : "New Product Listing"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="text-xs font-black uppercase px-2 py-0.5 bg-white border border-black"
+                className="text-xs font-black uppercase px-2 py-0.5 bg-white border border-[#2C2624]"
               >
                 Cancel
               </button>
@@ -437,15 +437,15 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                     if (!e.target.value.trim()) setForm({ ...form, material_id: "", material_label: "" });
                   }}
                   placeholder="Search catalogue (e.g. OPC 53 Cement, TMT Bar)"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
                 {form.material_id && (
-                  <div className="mt-1 text-[10px] font-black text-emerald-800">
+                  <div className="mt-1 text-[10px] font-black text-[#7D301A]">
                     ✓ Linked: {form.material_label || form.material_id}
                   </div>
                 )}
                 {matResults.length > 0 && (
-                  <div className="absolute z-20 left-0 right-0 bg-white border-2 border-black max-h-48 overflow-y-auto shadow-[4px_4px_0px_#000]">
+                  <div className="absolute z-20 left-0 right-0 bg-white border-2 border-[#2C2624] max-h-48 overflow-y-auto shadow-[4px_4px_0px_#2C2624]">
                     {matResults.map((m) => (
                       <button
                         type="button"
@@ -461,10 +461,10 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                           setMatQuery(m.name);
                           setMatResults([]);
                         }}
-                        className="w-full text-left px-3 py-2 text-xs font-bold border-b border-slate-200 hover:bg-amber-100"
+                        className="w-full text-left px-3 py-2 text-xs font-bold border-b border-[#2C2624] hover:bg-[#FFE1C3]"
                       >
                         <div className="font-black">{m.name}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-[#2C2624]">
                           {m.material_code || m.id} &bull; Default Unit: {m.unit}
                         </div>
                       </button>
@@ -483,7 +483,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.product_name}
                   onChange={(e) => setForm({ ...form, product_name: e.target.value })}
                   placeholder="e.g. UltraTech OPC 53 Grade Cement"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
               </div>
 
@@ -494,7 +494,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.brand}
                   onChange={(e) => setForm({ ...form, brand: e.target.value })}
                   placeholder="e.g. UltraTech, Ramco, JSW"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
               </div>
 
@@ -506,7 +506,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.unit}
                   onChange={(e) => setForm({ ...form, unit: e.target.value })}
                   placeholder="Bags, Kg, Tonnes, Nos, Sq.Ft"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
               </div>
 
@@ -519,7 +519,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.unit_price_inr}
                   onChange={(e) => setForm({ ...form, unit_price_inr: e.target.value })}
                   placeholder="e.g. 385.00"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-mono font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-mono font-bold"
                 />
               </div>
 
@@ -529,7 +529,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   <select
                     value={form.gst_rate_bps}
                     onChange={(e) => setForm({ ...form, gst_rate_bps: e.target.value })}
-                    className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                    className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                   >
                     <option value="">Not specified</option>
                     <option value="0">0% Exempt</option>
@@ -545,7 +545,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                       type="checkbox"
                       checked={form.gst_included}
                       onChange={(e) => setForm({ ...form, gst_included: e.target.checked })}
-                      className="w-4 h-4 accent-[#FF5500]"
+                      className="w-4 h-4 accent-[#B94D24]"
                     />
                     <span>GST Included</span>
                   </label>
@@ -557,7 +557,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                 <select
                   value={form.availability_status}
                   onChange={(e) => setForm({ ...form, availability_status: e.target.value })}
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 >
                   <option value="in_stock">In Stock</option>
                   <option value="limited">Limited Stock</option>
@@ -573,7 +573,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   min="1"
                   value={form.min_order_qty}
                   onChange={(e) => setForm({ ...form, min_order_qty: e.target.value })}
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-mono font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-mono font-bold"
                 />
               </div>
 
@@ -584,7 +584,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.delivery_locations}
                   onChange={(e) => setForm({ ...form, delivery_locations: e.target.value })}
                   placeholder="Nagercoil, Marthandam, Thuckalay, Kanyakumari"
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
               </div>
 
@@ -595,7 +595,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                   value={form.specification}
                   onChange={(e) => setForm({ ...form, specification: e.target.value })}
                   placeholder="IS standard, grade, packaging weight, batch details..."
-                  className="w-full bg-white border-2 border-black p-2 text-xs font-bold"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2 text-xs font-bold"
                 />
               </div>
             </div>
@@ -604,7 +604,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-[#FF5500] hover:text-black"
+                className="px-5 py-2 bg-[#2C2624] text-white font-black uppercase text-xs border-2 border-[#2C2624] hover:bg-[#B94D24] hover:text-white"
               >
                 {saving ? "Saving..." : editingId ? "Update Listing" : "Save Product Listing"}
               </button>
@@ -613,69 +613,69 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
         )}
 
         {loading ? (
-          <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+          <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
             Loading your product catalogue...
           </div>
         ) : listings.length === 0 ? (
-          <div className="p-8 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+          <div className="p-8 bg-[#FEF7EC] border-2 border-dashed border-[#2C2624] text-center text-xs font-bold text-[#2C2624]">
             You have not added any product listings yet. Add products manually or import your CSV/Excel/PDF rate sheet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-slate-100 font-black uppercase">
+              <thead className="bg-[#FEF7EC] font-black uppercase">
                 <tr>
-                  <th className="px-3 py-2 border-r border-black">Product &amp; Brand</th>
-                  <th className="px-3 py-2 border-r border-black">Price / GST</th>
-                  <th className="px-3 py-2 border-r border-black">Availability / MOQ</th>
-                  <th className="px-3 py-2 border-r border-black">Delivery</th>
-                  <th className="px-3 py-2 border-r border-black">Review / State</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Product &amp; Brand</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Price / GST</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Availability / MOQ</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Delivery</th>
+                  <th className="px-3 py-2 border-r border-[#2C2624]">Review / State</th>
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y border-black font-bold">
+              <tbody className="divide-y border-[#2C2624] font-bold">
                 {listings.map((item) => (
-                  <tr key={item.id} className={!item.is_active ? "opacity-60 bg-slate-50" : "hover:bg-amber-50/40"}>
-                    <td className="px-3 py-2.5 border-r border-slate-200">
-                      <div className="font-black text-black">{item.product_name}</div>
-                      <div className="text-[11px] text-slate-600">
+                  <tr key={item.id} className={!item.is_active ? "opacity-60 bg-[#FEF7EC]" : "hover:bg-[#FFE1C3]/40"}>
+                    <td className="px-3 py-2.5 border-r border-[#2C2624]">
+                      <div className="font-black text-[#2C2624]">{item.product_name}</div>
+                      <div className="text-[11px] text-[#2C2624]">
                         {item.brand ? `Brand: ${item.brand}` : "Brand: Unspecified"}
                         {item.material_name ? ` • Material: ${item.material_name}` : ""}
                       </div>
                       {item.specification && (
-                        <div className="text-[10px] text-slate-500 max-w-xs truncate">{item.specification}</div>
+                        <div className="text-[10px] text-[#2C2624] max-w-xs truncate">{item.specification}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 border-r border-slate-200 font-mono">
+                    <td className="px-3 py-2.5 border-r border-[#2C2624] font-mono">
                       <div>{item.unit_price_inr ? `${item.unit_price_inr} / ${item.unit}` : `On RFQ (${item.unit})`}</div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-[#2C2624]">
                         {item.gst_rate_bps !== null && item.gst_rate_bps !== undefined
                           ? `GST ${item.gst_rate_bps / 100}% (${item.gst_included ? "Incl." : "Excl."})`
                           : "GST unspecified"}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 border-r border-slate-200 uppercase text-[11px]">
+                    <td className="px-3 py-2.5 border-r border-[#2C2624] uppercase text-[11px]">
                       <div>{item.availability_status}</div>
-                      <div className="text-[10px] text-slate-500">MOQ: {item.min_order_qty ?? "—"}</div>
+                      <div className="text-[10px] text-[#2C2624]">MOQ: {item.min_order_qty ?? "—"}</div>
                     </td>
-                    <td className="px-3 py-2.5 border-r border-slate-200 text-[11px] max-w-xs truncate">
+                    <td className="px-3 py-2.5 border-r border-[#2C2624] text-[11px] max-w-xs truncate">
                       {Array.isArray(item.delivery_locations) && item.delivery_locations.length > 0
                         ? item.delivery_locations.join(", ")
                         : "—"}
                     </td>
-                    <td className="px-3 py-2.5 border-r border-slate-200 uppercase text-[10px]">
+                    <td className="px-3 py-2.5 border-r border-[#2C2624] uppercase text-[10px]">
                       <span
-                        className={`inline-block px-2 py-0.5 border border-black ${
+                        className={`inline-block px-2 py-0.5 border border-[#2C2624] ${
                           item.listing_status === "approved"
-                            ? "bg-[#00E676]"
+                            ? "bg-[#FFE1C3]"
                             : item.listing_status === "rejected"
-                            ? "bg-rose-200"
-                            : "bg-amber-200"
+                            ? "bg-[#FFE1C3]"
+                            : "bg-[#FFE1C3]"
                         }`}
                       >
                         {item.listing_status}
                       </span>
-                      <div className="mt-1 text-slate-500">
+                      <div className="mt-1 text-[#2C2624]">
                         {item.is_active ? "Active" : "Inactive"} &bull; {item.updated_at ? String(item.updated_at).split("T")[0] : ""}
                       </div>
                     </td>
@@ -683,14 +683,14 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
-                        className="px-2 py-1 bg-white text-black font-black uppercase text-[10px] border border-black hover:bg-slate-100"
+                        className="px-2 py-1 bg-white text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624] hover:bg-[#FEF7EC]"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleToggleActive(item)}
-                        className="px-2 py-1 bg-black text-white font-black uppercase text-[10px] border border-black"
+                        className="px-2 py-1 bg-[#2C2624] text-white font-black uppercase text-[10px] border border-[#2C2624]"
                       >
                         {item.is_active ? "Deactivate" : "Activate"}
                       </button>

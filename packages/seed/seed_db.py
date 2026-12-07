@@ -65,21 +65,11 @@ def seed_database():
         db.commit()
 
         # 2. Seed Users
-        admin_user = db.query(User).filter(User.email == "admin@nanjilbuilds.in").first()
-        if not admin_user:
-            admin_user = User(
-                id="usr_admin_001",
-                org_id=admin_org.id,
-                email="admin@nanjilbuilds.in",
-                phone="9876543210",
-                hashed_password=hash_pw("Admin@Nanjil2026"),
-                full_name="Platform Administrator",
-                role="admin",
-                is_active=True,
-                is_verified=True
-            )
-            db.add(admin_user)
-
+        # NOTE: No admin account is seeded here. The platform admin must be
+        # provisioned explicitly via packages/seed/bootstrap_admin.py (which
+        # requires an explicit or generated password and refuses remote /
+        # reserved databases). Hardcoded default admin credentials are never
+        # created, so there is no known default password in the codebase.
         buyer_user = db.query(User).filter(User.email == "buyer@kbuilders.in").first()
         if not buyer_user:
             buyer_user = User(

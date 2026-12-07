@@ -16,6 +16,9 @@ interface AuthUser {
   org_name?: string;
 }
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1C3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#7D301A]";
+
 export default function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -23,7 +26,6 @@ export default function TopNav() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [currentLocation, setCurrentLocation] = useState("Kanyakumari, Tamil Nadu");
@@ -82,6 +84,13 @@ export default function TopNav() {
   const isVendorUser = Boolean(
     currentUser && (currentUser.org_type === "vendor" || currentUser.role === "vendor_admin")
   );
+  const rfqActive = Boolean(
+    pathname === "/portal/builder" ||
+      pathname === "/portal/vendor" ||
+      pathname.startsWith("/portal/builder/rfqs/") ||
+      pathname.startsWith("/portal/builder/rfqs")
+  );
+  const purchaseActive = pathname === "/purchase-management" || pathname.startsWith("/purchase-management/");
 
   const handleSelectLocation = (newLoc: string) => {
     setCurrentLocation(newLoc);
@@ -98,7 +107,6 @@ export default function TopNav() {
     localStorage.removeItem("nb_user");
     setCurrentUser(null);
     setUserMenuOpen(false);
-    setMobileMenuOpen(false);
     router.push("/");
   };
 
@@ -155,328 +163,190 @@ export default function TopNav() {
   };
 
   const navItemClass = (active: boolean) =>
-    `px-2.5 py-1.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap transition-colors ${
+    `inline-flex items-center border-b-4 px-2 py-2 text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-colors xl:px-3 xl:text-xs ${focusRing} ${
       active
-        ? "bg-[#B94E24] text-white border border-[#FDE7D2]/60"
-        : "text-white/90 hover:text-white hover:bg-[#B94E24]/55"
+        ? "border-[#FFE1C3] text-[#FFE1C3]"
+        : "border-transparent text-[#FEF7EC] hover:border-[#B94D24] hover:text-[#FFE1C3]"
     }`;
+
+  const primaryLinks = [
+    { href: "/", label: "Home" },
+    { href: "/catalogue", label: "Materials" },
+    { href: "/services", label: "Services" },
+    { href: "/vendors", label: "Vendors" },
+  ];
 
   return (
     <>
-      <header className="bg-[#7C2F12] text-white border-b-2 border-[#B94E24] sticky top-0 z-40 select-none">
+      <header className="sticky top-0 z-40 select-none border-b-4 border-[#2C2624] bg-[#7D301A] text-[#FEF7EC] shadow-[0_4px_0_0_#2C2624]">
         {notification && (
-          <div className="bg-[#FDE7D2] border-b border-[#B94E24] px-4 py-2 text-center text-xs font-semibold text-[#292522] flex items-center justify-between">
+          <div className="flex items-center justify-between border-b-2 border-[#2C2624] bg-[#FFE1C3] px-4 py-2 text-center text-xs font-black uppercase tracking-wide text-[#2C2624]">
             <span>{notification}</span>
             <button
+              type="button"
               onClick={() => setNotification(null)}
-              className="ml-2 font-bold border border-[#292522]/30 rounded px-1.5 bg-white text-xs hover:bg-[#292522] hover:text-white"
+              aria-label="Dismiss notification"
+              className={`ml-2 border-2 border-[#2C2624] bg-white px-1.5 text-xs font-black text-[#2C2624] hover:bg-[#B94D24] hover:text-white ${focusRing}`}
             >
               ✕
             </button>
           </div>
         )}
 
-        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
-          {/* Logo */}
-          <Link href="/" aria-label="NanjilBuilds home" className="shrink-0 focus-visible:outline-none">
-            <NanjilBuildsLogo showTagline={true} size="md" variant="onDark" />
-          </Link>
-
-          {/* Desktop Global Navigation */}
-          <nav className="hidden xl:flex items-center gap-1 2xl:gap-2">
-            <Link href="/" className={navItemClass(pathname === "/")}>
-              Home
+        <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
+          {/* Left: logo + primary navigation in the same horizontal bar */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 xl:gap-x-6">
+            <Link href="/" aria-label="NanjilBuilds home" className={`shrink-0 ${focusRing}`}>
+              <NanjilBuildsLogo showTagline={false} size="md" variant="onDark" />
             </Link>
-            <Link href="/catalogue" className={navItemClass(pathname.startsWith("/catalogue"))}>
-              Materials
-            </Link>
-            <Link href="/services" className={navItemClass(pathname.startsWith("/services"))}>
-              Services
-            </Link>
-            <Link href="/vendors" className={navItemClass(pathname.startsWith("/vendors"))}>
-              Vendors
-            </Link>
-            <button
-              type="button"
-              onClick={handleRfqsClick}
-              className={navItemClass(
-                pathname.startsWith("/portal/builder") && !pathname.startsWith("/portal/builder/integrations")
-              )}
-            >
-              RFQs
-            </button>
-            <button
-              type="button"
-              onClick={handlePurchaseManagementClick}
-              className={navItemClass(pathname.startsWith("/purchase-management"))}
-            >
-              Purchase Management
-            </button>
-            {!isAuthLoading && isAuthorizedBuilder && (
-              <Link
-                href="/portal/builder/integrations"
-                className={navItemClass(pathname.startsWith("/portal/builder/integrations"))}
-              >
-                API &amp; Integrations
-              </Link>
-            )}
-          </nav>
 
-          {/* Right Action Block (Desktop) */}
-          <div className="hidden xl:flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setLocationModalOpen(true)}
-              suppressHydrationWarning
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-[#64240C] text-[#FDE7D2] border border-[#EFA36B]/40 hover:bg-[#B94E24] hover:text-white transition whitespace-nowrap"
-              title="Click to detect or change region"
-            >
-              <span aria-hidden="true">📍</span>
-              <span className="max-w-[115px] truncate" suppressHydrationWarning>
-                {currentLocation.split(",")[0].trim()}
-              </span>
-              <span className="text-[10px]">▾</span>
-            </button>
-
-            {(!currentUser || isAuthorizedBuilder) && (
-              <button
-                onClick={handlePostRequirementClick}
-                className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-semibold rounded-md bg-[#FDE7D2] text-[#292522] border border-[#EFA36B] hover:bg-[#EFA36B] transition whitespace-nowrap"
-              >
-                + Post Requirement
-              </button>
-            )}
-
-            {!isAuthLoading && (
-              currentUser ? (
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <button
-                      onClick={() => setUserMenuOpen(!userMenuOpen)}
-                      className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-md bg-white text-[#292522] border border-[#FDE7D2] hover:bg-[#FDE7D2] transition whitespace-nowrap"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#B94E24] text-white font-bold flex items-center justify-center text-[10px]">
-                        {currentUser.full_name ? currentUser.full_name.charAt(0).toUpperCase() : "U"}
-                      </span>
-                      <span className="max-w-[100px] truncate">{currentUser.full_name || currentUser.email}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#FDE7D2] text-[#7C2F12] font-bold">
-                        {currentUser.role === "admin" ? "ADMIN" : currentUser.org_type?.toUpperCase() || "USER"}
-                      </span>
-                    </button>
-
-                    {userMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-64 bg-white text-[#292522] rounded-lg border border-[#292522]/20 shadow-lg py-2 z-50">
-                        <div className="px-4 py-2.5 border-b border-[#FDE7D2] text-xs">
-                          <div className="font-bold text-[#292522] truncate">{currentUser.full_name}</div>
-                          <div className="text-[11px] text-[#292522]/70 truncate">{currentUser.email}</div>
-                          <div className="mt-1 inline-block text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-[#FDE7D2] text-[#7C2F12]">
-                            {currentUser.role === "admin" ? "Platform Admin" : `${currentUser.org_type || "builder"} account`}
-                          </div>
-                        </div>
-
-                        {currentUser.role === "admin" ? (
-                          <>
-                            <Link
-                              href="/portal/admin"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              Platform Admin Console
-                            </Link>
-                            <Link
-                              href="/portal/builder"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              Builder Procurement Portal
-                            </Link>
-                            <Link
-                              href="/portal/builder/integrations"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              API &amp; Integrations
-                            </Link>
-                            <Link
-                              href="/portal/vendor"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              Supplier Quotation Portal
-                            </Link>
-                          </>
-                        ) : isVendorUser ? (
-                          <Link
-                            href="/portal/vendor"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                          >
-                            Supplier Workspace
-                          </Link>
-                        ) : (
-                          <>
-                            <Link
-                              href="/portal/builder"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              Builder Procurement Portal
-                            </Link>
-                            <Link
-                              href="/portal/builder/integrations"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="block px-4 py-2 text-xs font-semibold hover:bg-[#FFF7ED] border-b border-[#FDE7D2]"
-                            >
-                              API &amp; Integrations
-                            </Link>
-                          </>
-                        )}
-
-                        <button
-                          onClick={handleSignOut}
-                          className="w-full text-left px-4 py-2 text-xs font-semibold text-[#B94E24] hover:bg-[#FFF7ED]"
-                        >
-                          Sign Out
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={openSignInModal}
-                  className="inline-flex items-center justify-center px-4 py-1.5 text-xs font-semibold rounded-md bg-white text-[#7C2F12] border border-[#FDE7D2] hover:bg-[#FDE7D2] hover:text-[#292522] transition whitespace-nowrap"
-                >
-                  Sign In
-                </button>
-              )
-            )}
-          </div>
-
-          {/* Mobile Menu Controls */}
-          <div className="flex xl:hidden items-center gap-2">
-            <button
-              onClick={() => setLocationModalOpen(true)}
-              suppressHydrationWarning
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-[#64240C] text-[#FDE7D2] border border-[#EFA36B]/40"
-            >
-              📍 <span suppressHydrationWarning>{currentLocation.split(",")[0].trim()}</span>
-            </button>
-
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-              className="w-9 h-9 rounded-md flex items-center justify-center bg-[#B94E24] border border-[#FDE7D2]/50 font-bold text-base text-white hover:bg-[#EFA36B] hover:text-[#292522] transition"
-            >
-              {mobileMenuOpen ? "✕" : "☰"}
-            </button>
-          </div>
-        </div>
-
-        {/* Responsive Mobile Dropdown Drawer */}
-        {mobileMenuOpen && (
-          <div id="mobile-navigation" className="xl:hidden border-t border-[#B94E24] bg-[#64240C] text-white p-4 space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-white hover:bg-[#B94E24]"
-              >
-                Home
-              </Link>
-              <Link
-                href="/catalogue"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-white hover:bg-[#B94E24]"
-              >
-                Materials
-              </Link>
-              <Link
-                href="/services"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-white hover:bg-[#B94E24]"
-              >
-                Services
-              </Link>
-              <Link
-                href="/vendors"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-white hover:bg-[#B94E24]"
-              >
-                Vendors
-              </Link>
+            <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-0.5 xl:gap-1">
+              {primaryLinks.map((item) => {
+                const active =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href || pathname.startsWith(item.href + "/");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={navItemClass(active)}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               <button
                 type="button"
-                onClick={(e) => {
-                  setMobileMenuOpen(false);
-                  handleRfqsClick(e);
-                }}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-left text-white hover:bg-[#B94E24]"
+                onClick={handleRfqsClick}
+                aria-current={rfqActive ? "page" : undefined}
+                className={navItemClass(rfqActive)}
               >
                 RFQs
               </button>
               <button
                 type="button"
-                onClick={(e) => {
-                  setMobileMenuOpen(false);
-                  handlePurchaseManagementClick(e);
-                }}
-                className="px-3 py-2 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-left text-white hover:bg-[#B94E24]"
+                onClick={handlePurchaseManagementClick}
+                aria-current={purchaseActive ? "page" : undefined}
+                className={navItemClass(purchaseActive)}
               >
-                Purchase Mgmt
+                Purchase Management
               </button>
-              {isAuthorizedBuilder && (
-                <Link
-                  href="/portal/builder/integrations"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="col-span-2 sm:col-span-3 px-3 py-2 rounded-md bg-[#B94E24] border border-[#FDE7D2]/50 text-white text-center"
-                >
-                  API &amp; Integrations
-                </Link>
-              )}
-            </div>
+            </nav>
+          </div>
 
-            <div className="pt-2 border-t border-[#B94E24] flex flex-col gap-2">
-              {(!currentUser || isAuthorizedBuilder) && (
-                <button
-                  onClick={(e) => {
-                    setMobileMenuOpen(false);
-                    handlePostRequirementClick(e);
-                  }}
-                  className="w-full py-2.5 px-4 text-xs font-semibold rounded-md bg-[#FDE7D2] text-[#292522] border border-[#EFA36B]"
-                >
-                  + Post Requirement
-                </button>
-              )}
+          {/* Right: location, primary action, account */}
+          <div className="flex flex-wrap items-center justify-end gap-2 xl:gap-3">
+            <button
+              type="button"
+              onClick={() => setLocationModalOpen(true)}
+              suppressHydrationWarning
+              aria-haspopup="dialog"
+              className={`inline-flex items-center gap-1.5 border-2 border-[#2C2624] bg-[#FFE1C3] px-2.5 py-2 text-[11px] font-black uppercase tracking-wide text-[#2C2624] shadow-nb-sm transition hover:bg-white hover:shadow-nb-xs active:translate-x-[2px] active:translate-y-[2px] active:shadow-none xl:px-3 xl:text-xs ${focusRing}`}
+              title="Click to detect or change region"
+            >
+              <span aria-hidden="true">📍</span>
+              <span className="max-w-[96px] truncate" suppressHydrationWarning>
+                {currentLocation.split(",")[0].trim()}
+              </span>
+              <span aria-hidden="true" className="text-[9px]">▾</span>
+            </button>
 
-              {currentUser ? (
-                <div className="p-2.5 rounded-md bg-[#7C2F12] border border-[#EFA36B]/30 text-xs flex justify-between items-center gap-2">
-                  <div className="min-w-0">
-                    <div className="font-bold text-white truncate">{currentUser.full_name}</div>
-                    <div className="text-[11px] text-[#FDE7D2]/80 truncate">{currentUser.email}</div>
-                  </div>
+            <button
+              type="button"
+              onClick={handlePostRequirementClick}
+              className={`inline-flex items-center justify-center gap-1.5 border-2 border-[#2C2624] bg-[#B94D24] px-3 py-2 text-[11px] font-black uppercase tracking-wide text-white shadow-nb-sm transition hover:bg-[#7D301A] hover:shadow-nb-xs active:translate-x-[2px] active:translate-y-[2px] active:shadow-none xl:px-4 xl:text-xs ${focusRing}`}
+            >
+              <span aria-hidden="true">+</span>
+              <span>Post Requirement</span>
+            </button>
+
+            {!isAuthLoading &&
+              (currentUser ? (
+                <div className="relative">
                   <button
-                    onClick={handleSignOut}
-                    className="px-3 py-1.5 rounded bg-white text-[#7C2F12] text-xs font-semibold shrink-0"
+                    type="button"
+                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                    aria-expanded={userMenuOpen}
+                    aria-haspopup="menu"
+                    className={`inline-flex items-center gap-2 border-2 border-[#2C2624] bg-[#2C2624] px-2.5 py-2 text-[11px] font-black uppercase tracking-wide text-white shadow-nb-sm transition hover:bg-[#B94D24] xl:text-xs ${focusRing}`}
                   >
-                    Sign Out
+                    <span className="flex h-5 w-5 items-center justify-center border border-white bg-[#B94D24] text-[10px] font-black text-white">
+                      {currentUser.full_name ? currentUser.full_name.charAt(0).toUpperCase() : "U"}
+                    </span>
+                    <span className="hidden max-w-[92px] truncate xl:inline">
+                      {currentUser.full_name || currentUser.email}
+                    </span>
+                    <span aria-hidden="true" className="text-[9px]">▾</span>
                   </button>
+
+                  {userMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 z-50 mt-2 w-64 border-2 border-[#2C2624] bg-white py-1 text-[#2C2624] shadow-[5px_5px_0_0_#2C2624]"
+                    >
+                      <div className="border-b-2 border-[#2C2624] px-4 py-2.5 text-xs">
+                        <div className="truncate font-black uppercase">{currentUser.full_name}</div>
+                        <div className="truncate text-[11px] font-semibold text-[#2C2624]/70">{currentUser.email}</div>
+                        <div className="mt-1 inline-block border border-[#2C2624] bg-[#FFE1C3] px-2 py-0.5 text-[10px] font-black uppercase">
+                          {currentUser.role === "admin" ? "Platform Admin" : `${currentUser.org_type || "builder"} account`}
+                        </div>
+                      </div>
+
+                      {currentUser.role === "admin" ? (
+                        <>
+                          <Link role="menuitem" href="/portal/admin" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            Platform Admin Console
+                          </Link>
+                          <Link role="menuitem" href="/portal/builder" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            Builder Procurement Portal
+                          </Link>
+                          <Link role="menuitem" href="/portal/builder/integrations" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            API &amp; Integrations
+                          </Link>
+                          <Link role="menuitem" href="/portal/vendor" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            Supplier Quotation Portal
+                          </Link>
+                        </>
+                      ) : isVendorUser ? (
+                        <Link role="menuitem" href="/portal/vendor" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                          Supplier Workspace
+                        </Link>
+                      ) : (
+                        <>
+                          <Link role="menuitem" href="/portal/builder" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            Builder Procurement Portal
+                          </Link>
+                          <Link role="menuitem" href="/portal/builder/integrations" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                            API &amp; Integrations
+                          </Link>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleSignOut}
+                        className="w-full px-4 py-2 text-left text-xs font-black text-[#B94D24] hover:bg-[#FEF7EC]"
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    openSignInModal();
-                  }}
-                  className="w-full py-2.5 rounded-md text-xs font-semibold bg-white text-[#7C2F12]"
+                  type="button"
+                  onClick={openSignInModal}
+                  aria-haspopup="dialog"
+                  className={`inline-flex items-center justify-center border-2 border-[#2C2624] bg-[#2C2624] px-3 py-2 text-[11px] font-black uppercase tracking-wide text-white shadow-nb-sm transition hover:bg-[#B94D24] xl:px-4 xl:text-xs ${focusRing}`}
                 >
-                  Sign In / Register
+                  Sign In
                 </button>
-              )}
-            </div>
+              ))}
           </div>
-        )}
+        </div>
       </header>
 
       <LocationModal

@@ -2,33 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * NanjilBuilds screenshot-matched identity (Task 19).
+ * Central tokens only: terracotta header, warm cream page, burnt-orange
+ * primary actions, peach secondary surfaces, charcoal text/borders, white
+ * cards. Hard offset shadows use the charcoal token consistently.
+ */
 :root {
-  --nb-apricot: #fde7d2;
-  --nb-light-orange: #efa36b;
-  --nb-terracotta: #b94e24;
-  --nb-terracotta-dark: #7c2f12;
-  --nb-charcoal: #292522;
-  --nb-warm-bg: #fff7ed;
-  --nb-white: #ffffff;
-  --foreground-rgb: 41, 37, 34;
-  --background-rgb: 255, 247, 237;
+  --nb-terracotta: #7d301a;
+  --nb-terracotta-dark: #2C2624;
+  --nb-burnt: #b94d24;
+  --nb-burnt-dark: #7D301A;
+  --nb-cream: #fef7ec;
+  --nb-peach: #ffe1c3;
+  --nb-charcoal: #2c2624;
+  --nb-paper: #ffffff;
+  --nb-shadow-xs: 2px 2px 0 0 var(--nb-charcoal);
+  --nb-shadow-sm: 3px 3px 0 0 var(--nb-charcoal);
+  --nb-shadow: 4px 4px 0 0 var(--nb-charcoal);
+  --nb-shadow-md: 5px 5px 0 0 var(--nb-charcoal);
+  --nb-shadow-lg: 6px 6px 0 0 var(--nb-charcoal);
+  --nb-shadow-xl: 8px 8px 0 0 var(--nb-charcoal);
+  --foreground-rgb: 44, 38, 36;
+  --background-rgb: 254, 247, 236;
   color-scheme: light;
 }
 
 html {
   color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  overflow-x: hidden;
 }
 
 input,
 select,
 textarea {
-  color: #292522;
-  background-color: #ffffff;
+  color: var(--nb-charcoal);
+  background-color: var(--nb-paper);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #8a7f76;
+  color: rgb(44 38 36 / 52%);
   opacity: 1;
 }
 
@@ -37,70 +56,74 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #292522;
-  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
+  -webkit-text-fill-color: var(--nb-charcoal);
+  -webkit-box-shadow: 0 0 0 1000px var(--nb-paper) inset;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
   background: rgb(var(--background-rgb));
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
 }
 
 ::selection {
-  background-color: #fde7d2;
-  color: #292522;
+  background-color: var(--nb-burnt);
+  color: var(--nb-paper);
 }
 
 :focus-visible {
-  outline: 2px solid #b94e24;
+  outline: 3px solid var(--nb-terracotta);
   outline-offset: 2px;
 }
 
-/* The portal workflows pre-date the public-site redesign and intentionally
-   keep their utility classes for maintainability. This scoped layer brings
-   their visual language back to the NanjilBuilds system without changing
-   workflow state, API calls, or role boundaries. */
+/* Shared identity used by all portals without changing workflow behavior. */
 .portal-shell {
   --portal-ink: var(--nb-charcoal);
   --portal-accent: var(--nb-terracotta);
-  --portal-accent-soft: var(--nb-apricot);
-  --portal-border: #d9c6b7;
-  --portal-shadow: 0 12px 28px rgba(124, 47, 18, 0.12);
-  background: var(--nb-warm-bg);
+  --portal-accent-soft: var(--nb-peach);
+  --portal-border: var(--nb-charcoal);
+  background: var(--nb-cream);
   color: var(--portal-ink);
   overflow-x: hidden;
 }
 
-.portal-shell [class*="border-black"] {
-  border-color: var(--portal-border) !important;
+.portal-shell [class*="border-[#2C2624]"],
+.portal-shell [class*="border-[#2C2624]"],
+.portal-shell [class*="border-[#B94D24]"] {
+  border-color: var(--portal-border);
 }
 
-.portal-shell [class*="border-4"] {
-  border-width: 2px !important;
+.portal-shell [class*="bg-[#2C2624]"],
+.portal-shell [class*="bg-[#2C2624]"],
+.portal-shell [class*="bg-[#B94D24]"],
+.portal-shell [class*="bg-[#7D301A]"],
+.portal-shell [class*="bg-[#7D301A]"] {
+  background-color: var(--nb-burnt);
 }
 
-.portal-shell [class*="bg-black"] {
-  background-color: var(--portal-ink) !important;
+.portal-shell [class*="bg-[#FFE1C3]"],
+.portal-shell [class*="bg-[#FFE1C3]"] {
+  background-color: var(--nb-peach);
 }
 
-.portal-shell [class*="text-black"] {
-  color: var(--portal-ink) !important;
+.portal-shell [class*="bg-[#FEF7EC]"] {
+  background-color: var(--nb-cream);
 }
 
-.portal-shell [class*="bg-[#FF5500]"],
-.portal-shell [class*="bg-[#00E5FF]"] {
-  background-color: var(--portal-accent) !important;
+.portal-shell [class*="text-[#2C2624]"],
+.portal-shell [class*="text-[#2C2624]"],
+.portal-shell [class*="text-[#B94D24]"] {
+  color: var(--portal-ink);
 }
 
-.portal-shell [class*="text-[#FF5500]"],
-.portal-shell [class*="text-[#00E5FF]"] {
-  color: var(--portal-accent) !important;
+.portal-shell [class*="accent-[#B94D24]"] {
+  accent-color: var(--nb-burnt);
 }
 
 .portal-shell [class*="shadow-["] {
-  box-shadow: var(--portal-shadow) !important;
+  box-shadow: var(--nb-shadow) !important;
 }
 
 .portal-shell [class*="transition-all"] {
@@ -108,14 +131,15 @@ body {
 }
 
 .portal-shell :focus-visible {
-  outline-color: var(--portal-accent);
+  outline: 3px solid var(--portal-accent);
+  outline-offset: 2px;
 }
 
 .portal-shell input:focus,
 .portal-shell select:focus,
 .portal-shell textarea:focus {
   border-color: var(--portal-accent) !important;
-  box-shadow: 0 0 0 3px rgba(185, 78, 36, 0.18) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
 }
 
 @media (max-width: 640px) {
@@ -124,6 +148,6 @@ body {
   }
 
   .portal-shell [class*="shadow-["] {
-    box-shadow: 0 6px 18px rgba(124, 47, 18, 0.1) !important;
+    box-shadow: var(--nb-shadow-sm) !important;
   }
 }

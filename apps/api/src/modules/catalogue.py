@@ -13,6 +13,7 @@ from packages.db.models import (
 from apps.api.src.core.units import (
     CANONICAL_UNITS,
     convert_quantity,
+    convert_with_material,
     normalize_unit,
     round_quantity,
     unit_dimension,
@@ -293,21 +294,31 @@ def convert_material_unit(
     quantity: float = Query(..., ge=0),
     from_unit: str = Query(..., min_length=1),
     to_unit: str = Query(..., min_length=1),
+    material: Optional[str] = Query(None, description="Material name for material-aware conversions, e.g. cement, steel, bricks"),
+    confirmed: bool = Query(False, description="Explicitly confirm a material-specific cross-dimension conversion"),
 ):
-    """Convert a quantity between compatible units (e.g. kg -> Tonnes)."""
+    """Convert a quantity between units (e.g. kg -> Tonnes).
+
+    Same-dimension conversions always work. Cross-dimension conversions
+    (e.g. cement Bags -> Tonnes) are applied only when an explicit material
+    rule exists AND `confirmed=true`; otherwise the original quantity/unit
+    is returned untouched with `requires_confirmation=true`. Truly
+    incompatible, ambiguous, or unsupported conversions (e.g. invented sand
+    'Load' sizes) are rejected with a 400.
+    """
     try:
-        converted = convert_quantity(quantity, from_unit, to_unit)
+        result = convert_with_material(
+            quantity,
+            from_unit,
+            to_unit,
+            material=material,
+            confirmed=confirmed,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return {
-        "quantity": float(quantity),
-        "from_unit": normalize_unit(from_unit),
-        "to_unit": normalize_unit(to_unit),
-        "converted_quantity": str(round_quantity(converted)),
-        "converted_quantity_value": float(round_quantity(converted)),
-        "dimension": unit_dimension(to_unit),
-        "compatible": units_compatible(from_unit, to_unit),
-    }
+    if not result.get("compatible"):
+        raise HTTPException(status_code=400, detail=result.get("detail", "Incompatible unit conversion"))
+    return result
 
 @router.get("/service-categories")
 def list_service_categories(db: Session = Depends(get_db)):

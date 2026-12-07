@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="12" fill="#8C3616" />
-  <rect x="4" y="4" width="56" height="56" rx="9" stroke="#EFA36B" stroke-width="2" />
-  <path d="M16 48V18L26 14V48H16Z" fill="#FDE7D2" />
-  <path d="M26 14L42 40V48L26 24V14Z" fill="#EFA36B" />
-  <path d="M38 48V16L48 20V48H38Z" fill="#FFFFFF" />
-  <rect x="13" y="48" width="38" height="4" rx="1.5" fill="#FDE7D2" />
+  <rect width="64" height="64" fill="#FEF7EC" />
+  <rect x="2" y="2" width="60" height="60" stroke="#2C2624" stroke-width="4" />
+  <rect x="6" y="54" width="52" height="6" fill="#2C2624" />
+  <rect x="10" y="18" width="12" height="36" fill="#7D301A" stroke="#2C2624" stroke-width="3" />
+  <rect x="42" y="8" width="12" height="46" fill="#7D301A" stroke="#2C2624" stroke-width="3" />
+  <path d="M22 18H32L54 42V54H44L22 30V18Z" fill="#B94D24" stroke="#2C2624" stroke-width="3" stroke-linejoin="miter" />
+  <rect x="14" y="24" width="4" height="7" fill="#2C2624" />
+  <rect x="14" y="36" width="4" height="7" fill="#2C2624" />
+  <rect x="46" y="16" width="4" height="7" fill="#2C2624" />
+  <path d="M10 18V10H50V18H10Z" fill="#2C2624" />
 </svg>

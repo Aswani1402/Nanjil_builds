@@ -114,6 +114,20 @@ export default function AdminConsolePage() {
   const handleAdminLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
+
+    // The admin identifier is a registered email address; a bare username
+    // (e.g. "admin") can never authenticate. Reject it client-side with a
+    // clear, safe message rather than a misleading "incorrect password".
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.trim()) {
+      setLoginError("Enter the platform administrator email address.");
+      return;
+    }
+    if (!emailRe.test(email.trim())) {
+      setLoginError("Sign in with the admin email address (e.g. admin@company.com). A bare username is not recognised.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -330,58 +344,60 @@ export default function AdminConsolePage() {
   if (!isLoggedIn) {
     return (
       <div className="portal-shell max-w-md mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#000] p-6 sm:p-8">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8">
           <div className="text-center mb-6">
-            <span className="bg-black text-white px-2.5 py-1 text-xs font-black uppercase tracking-wider border border-black mb-2 inline-block">
+            <span className="bg-[#2C2624] text-white px-2.5 py-1 text-xs font-black uppercase tracking-wider border border-[#2C2624] mb-2 inline-block">
               RESTRICTED ACCESS
             </span>
-            <h1 className="text-2xl font-black uppercase text-black tracking-tight">
+            <h1 className="text-2xl font-black uppercase text-[#2C2624] tracking-tight">
               Platform Admin Console
             </h1>
-            <p className="text-xs font-bold text-slate-600 mt-1">
+            <p className="text-xs font-bold text-[#2C2624] mt-1">
               Authorized personnel only. Enter admin credentials below.
             </p>
           </div>
 
           {loginError && (
-            <div className="mb-4 p-3 bg-rose-50 border-2 border-black text-xs font-black text-rose-800">
+            <div role="alert" className="mb-4 p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-black text-[#7D301A]">
               ⚠️ {loginError}
             </div>
           )}
 
-          <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
+          <form onSubmit={handleAdminLoginSubmit} noValidate className="space-y-4">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
-                Admin Username or Email
+              <label htmlFor="admin-email" className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
+                Admin Email Address
               </label>
               <input
-                type="text"
+                id="admin-email"
+                type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@nanjilbuilds.in"
-                className="w-full p-2.5 text-xs font-bold border-2 border-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                className="w-full p-2.5 text-xs font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+              <label htmlFor="admin-password" className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                 Password
               </label>
               <input
+                id="admin-password"
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full p-2.5 text-xs font-bold border-2 border-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                className="w-full p-2.5 text-xs font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-black hover:bg-neutral-900 text-white font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition"
+              className="w-full py-2.5 px-4 bg-[#B94D24] hover:bg-[#7D301A] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Authenticating..." : "Sign In to Admin Console →"}
             </button>
@@ -394,15 +410,15 @@ export default function AdminConsolePage() {
   return (
     <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-in fade-in duration-150">
       {/* Header */}
-      <div className="bg-white border-4 border-black p-6 shadow-[6px_6px_0px_#000] flex flex-col md:flex-row justify-between md:items-center gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
-          <div className="inline-block bg-[#00E5FF] text-black px-2 py-0.5 text-xs font-black uppercase tracking-wider border border-black mb-1">
+          <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-2 py-0.5 text-xs font-black uppercase tracking-wider border border-[#2C2624] mb-1">
             GOVERNANCE & SYSTEM OPERATIONS
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624]">
             Platform Admin Console
           </h1>
-          <p className="text-xs font-bold text-slate-600">
+          <p className="text-xs font-bold text-[#2C2624]">
             Kanyakumari District B2B Construction Marketplace &bull; Full Catalog & User Oversight
           </p>
         </div>
@@ -411,21 +427,21 @@ export default function AdminConsolePage() {
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Link
             href="/portal/builder"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FF5500] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#B94D24] text-white font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] transition"
           >
             <span>🏗️</span>
             <span>Open Builder Portal &rarr;</span>
           </Link>
           <Link
             href="/portal/vendor"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#00E5FF] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:translate-x-[1px] hover:translate-y-[1px] transition"
           >
             <span>🚛</span>
             <span>Open Supplier Portal &rarr;</span>
           </Link>
           <button
             onClick={handleAdminSignOut}
-            className="px-3.5 py-2 text-xs font-black uppercase bg-white hover:bg-rose-50 text-rose-700 border-2 border-black shadow-[2px_2px_0px_#000]"
+            className="px-3.5 py-2 text-xs font-black uppercase bg-white hover:bg-[#B94D24] text-[#7D301A] border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
           >
             Sign Out
           </button>
@@ -433,7 +449,7 @@ export default function AdminConsolePage() {
       </div>
 
       {/* Admin Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b-4 border-black pb-3">
+      <div className="flex flex-wrap gap-2 border-b-4 border-[#2C2624] pb-3">
         {[
           { id: "overview", label: "📊 Overview & Metrics" },
           { id: "verifications", label: `🛡️ Verifications (${verifications.filter((v) => v.status === "pending").length})` },
@@ -451,10 +467,10 @@ export default function AdminConsolePage() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as AdminTab)}
-            className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-2 border-black transition-all ${
+            className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-2 border-[#2C2624] transition-all ${
               activeTab === tab.id
-                ? "bg-black text-white shadow-[4px_4px_0px_#FF5500] -translate-y-0.5"
-                : "bg-white text-black hover:bg-slate-100 shadow-[2px_2px_0px_#000]"
+                ? "bg-[#2C2624] text-white shadow-[4px_4px_0px_#B94D24] -translate-y-0.5"
+                : "bg-white text-[#2C2624] hover:bg-[#FEF7EC] shadow-[2px_2px_0px_#2C2624]"
             }`}
           >
             {tab.label}
@@ -466,44 +482,44 @@ export default function AdminConsolePage() {
       {activeTab === "overview" && overview && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="bg-white p-6 border-4 border-black shadow-[6px_6px_0px_#000] space-y-2">
-              <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Materials &amp; Services</h3>
-              <div className="text-4xl font-black text-black">{overview.catalogue.materials}</div>
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+              <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Materials &amp; Services</h3>
+              <div className="text-4xl font-black text-[#2C2624]">{overview.catalogue.materials}</div>
+              <p className="text-xs font-bold text-[#2C2624]">
                 Across {overview.catalogue.categories} categories, {overview.catalogue.subcategories} subcategories &amp; {overview.catalogue.services ?? 0} services
               </p>
             </div>
 
-            <div className="bg-white p-6 border-4 border-black shadow-[6px_6px_0px_#000] space-y-2">
-              <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Local Supplier Network</h3>
-              <div className="text-4xl font-black text-[#FF5500]">{overview.vendors.total_directory_records}</div>
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+              <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Local Supplier Network</h3>
+              <div className="text-4xl font-black text-[#B94D24]">{overview.vendors.total_directory_records}</div>
+              <p className="text-xs font-bold text-[#2C2624]">
                 {overview.vendors.verified_records} verified suppliers &bull; {overview.vendors.duplicate_review_flagged ?? 0} duplicate checks
               </p>
             </div>
 
-            <div className="bg-white p-6 border-4 border-black shadow-[6px_6px_0px_#000] space-y-2">
-              <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider">Procurement Activity</h3>
-              <div className="text-4xl font-black text-black">{overview.procurement.purchase_orders}</div>
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+              <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Procurement Activity</h3>
+              <div className="text-4xl font-black text-[#2C2624]">{overview.procurement.purchase_orders}</div>
+              <p className="text-xs font-bold text-[#2C2624]">
                 {overview.procurement.rfqs} RFQs &bull; {overview.procurement.quotes} quotations received
               </p>
             </div>
           </div>
 
-          <div className="bg-amber-50 p-6 border-4 border-black shadow-[6px_6px_0px_#000]">
-            <h3 className="text-sm font-black uppercase text-black mb-2">⚡ Quick Administrative Actions</h3>
-            <p className="text-xs text-slate-700 font-bold mb-4">
+          <div className="bg-[#FFE1C3] p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
+            <h3 className="text-sm font-black uppercase text-[#2C2624] mb-2">⚡ Quick Administrative Actions</h3>
+            <p className="text-xs text-[#2C2624] font-bold mb-4">
               As Super Administrator, you have unrestricted access to inspect both the Builder and Vendor portals in real-time, test requisition flows, verify local merchants, and expand the materials catalogue.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/portal/builder" className="px-4 py-2 bg-black text-white text-xs font-black uppercase border-2 border-black hover:bg-neutral-800">
+              <Link href="/portal/builder" className="px-4 py-2 bg-[#2C2624] text-white text-xs font-black uppercase border-2 border-[#2C2624] hover:bg-[#2C2624]">
                 🏗️ Test Post Requirement &amp; Projects &rarr;
               </Link>
-              <Link href="/portal/vendor" className="px-4 py-2 bg-[#FF5500] text-black text-xs font-black uppercase border-2 border-black hover:opacity-90">
+              <Link href="/portal/vendor" className="px-4 py-2 bg-[#B94D24] text-white text-xs font-black uppercase border-2 border-[#2C2624] hover:opacity-90">
                 🚛 Test Supplier Quotation Submission &rarr;
               </Link>
-              <button onClick={() => setActiveTab("materials")} className="px-4 py-2 bg-white text-black text-xs font-black uppercase border-2 border-black hover:bg-slate-100">
+              <button onClick={() => setActiveTab("materials")} className="px-4 py-2 bg-white text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] hover:bg-[#FEF7EC]">
                 ➕ Add New Material to Catalogue &rarr;
               </button>
             </div>
@@ -513,11 +529,11 @@ export default function AdminConsolePage() {
 
       {/* TAB 1B: VENDOR VERIFICATION REQUESTS QUEUE */}
       {activeTab === "verifications" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-3">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-3">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Vendor Verification Requests</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Vendor Verification Requests</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Review supplier onboarding &amp; profile claims with recorded reviewer identity, timestamp, and decision reason.
               </p>
             </div>
@@ -526,8 +542,8 @@ export default function AdminConsolePage() {
                 <button
                   key={st}
                   onClick={() => setVerifFilter(st)}
-                  className={`px-2.5 py-1 text-[11px] font-black uppercase border-2 border-black ${
-                    verifFilter === st ? "bg-black text-white" : "bg-white text-black hover:bg-slate-100"
+                  className={`px-2.5 py-1 text-[11px] font-black uppercase border-2 border-[#2C2624] ${
+                    verifFilter === st ? "bg-[#2C2624] text-white" : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
                   }`}
                 >
                   {st} ({st === "all" ? verifications.length : verifications.filter((v) => v.status === st).length})
@@ -537,64 +553,64 @@ export default function AdminConsolePage() {
           </div>
 
           {verifications.filter((v) => verifFilter === "all" || v.status === verifFilter).length === 0 ? (
-            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
               No verification requests match this filter.
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[520px]">
               <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                   <tr>
-                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
-                    <th className="px-4 py-2.5 border-r border-black">Type</th>
-                    <th className="px-4 py-2.5 border-r border-black">Status</th>
-                    <th className="px-4 py-2.5 border-r border-black">Reviewer &amp; Time</th>
-                    <th className="px-4 py-2.5 border-r border-black">Notes / Reason</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Type</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Status</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Reviewer &amp; Time</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Notes / Reason</th>
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y border-black font-bold">
+                <tbody className="divide-y border-[#2C2624] font-bold">
                   {verifications
                     .filter((v) => verifFilter === "all" || v.status === verifFilter)
                     .map((v) => (
-                      <tr key={v.id} className="hover:bg-amber-50/40">
-                        <td className="px-4 py-2.5 border-r border-slate-200">
-                          <div className="font-black text-black">{v.vendor_name}</div>
-                          <div className="text-[10px] text-slate-600">{v.vendor_town || "—"} &bull; {v.vendor_phone || "—"}</div>
+                      <tr key={v.id} className="hover:bg-[#FFE1C3]/40">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624]">
+                          <div className="font-black text-[#2C2624]">{v.vendor_name}</div>
+                          <div className="text-[10px] text-[#2C2624]">{v.vendor_town || "—"} &bull; {v.vendor_phone || "—"}</div>
                         </td>
-                        <td className="px-4 py-2.5 border-r border-slate-200 font-mono text-[11px]">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] font-mono text-[11px]">
                           {v.document_type || "onboarding"}
                         </td>
-                        <td className="px-4 py-2.5 border-r border-slate-200 uppercase">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] uppercase">
                           <span
-                            className={`px-2 py-0.5 border border-black text-[10px] ${
+                            className={`px-2 py-0.5 border border-[#2C2624] text-[10px] ${
                               v.status === "approved"
-                                ? "bg-[#00E676] text-black"
+                                ? "bg-[#FFE1C3] text-[#2C2624]"
                                 : v.status === "rejected"
-                                ? "bg-rose-200 text-rose-900"
-                                : "bg-amber-200 text-black"
+                                ? "bg-[#FFE1C3] text-[#7D301A]"
+                                : "bg-[#FFE1C3] text-[#2C2624]"
                             }`}
                           >
                             {v.status}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 border-r border-slate-200 text-[11px] text-slate-600">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] text-[11px] text-[#2C2624]">
                           {v.reviewer_name || v.reviewed_by || "—"}
                           {v.reviewed_at ? ` (${String(v.reviewed_at).split("T")[0]})` : ""}
                         </td>
-                        <td className="px-4 py-2.5 border-r border-slate-200 text-slate-700 max-w-xs truncate">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] text-[#2C2624] max-w-xs truncate">
                           {v.rejection_reason || v.reviewer_notes || "—"}
                         </td>
                         <td className="px-4 py-2.5 text-right space-x-2">
                           <button
                             onClick={() => handleReviewVerification(v.id, "approve")}
-                            className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                            className="px-2.5 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624]"
                           >
                             Approve
                           </button>
                           <button
                             onClick={() => handleReviewVerification(v.id, "reject")}
-                            className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                            className="px-2.5 py-1 bg-[#FFE1C3] text-[#7D301A] font-black uppercase text-[10px] border border-[#2C2624]"
                           >
                             Reject
                           </button>
@@ -610,54 +626,54 @@ export default function AdminConsolePage() {
 
       {/* TAB 1C: VENDOR PRODUCT LISTINGS REVIEW */}
       {activeTab === "listings" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Vendor Product Listings Review</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Vendor Product Listings Review</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Approve vendor-submitted product listings, brands, pricing, and delivery locations before showing to builders.
               </p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               {productListings.length} pending
             </span>
           </div>
           {productListings.length === 0 ? (
-            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
               No pending vendor product listings to review.
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[520px]">
               <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                   <tr>
-                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
-                    <th className="px-4 py-2.5 border-r border-black">Product &amp; Brand</th>
-                    <th className="px-4 py-2.5 border-r border-black">Price / Unit / MOQ</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Product &amp; Brand</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Price / Unit / MOQ</th>
                     <th className="px-4 py-2.5 text-right">Review</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y border-black font-bold">
+                <tbody className="divide-y border-[#2C2624] font-bold">
                   {productListings.map((pl) => (
-                    <tr key={pl.id} className="hover:bg-amber-50/40">
-                      <td className="px-4 py-2.5 border-r border-slate-200">{pl.vendor_name}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">
+                    <tr key={pl.id} className="hover:bg-[#FFE1C3]/40">
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{pl.vendor_name}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">
                         <div>{pl.product_name}</div>
-                        <div className="text-[10px] text-slate-600">{pl.brand ? `Brand: ${pl.brand}` : "No brand"}</div>
+                        <div className="text-[10px] text-[#2C2624]">{pl.brand ? `Brand: ${pl.brand}` : "No brand"}</div>
                       </td>
-                      <td className="px-4 py-2.5 border-r border-slate-200 font-mono text-[11px]">
+                      <td className="px-4 py-2.5 border-r border-[#2C2624] font-mono text-[11px]">
                         {pl.unit_price_paise != null ? `₹${(pl.unit_price_paise / 100).toFixed(2)}` : "On RFQ"} / {pl.unit} &bull; MOQ {pl.min_order_qty ?? "—"}
                       </td>
                       <td className="px-4 py-2.5 text-right space-x-2">
                         <button
                           onClick={() => handleReviewProductListing(pl.id, "approved")}
-                          className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                          className="px-2.5 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624]"
                         >
                           Approve
                         </button>
                         <button
                           onClick={() => handleReviewProductListing(pl.id, "rejected")}
-                          className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                          className="px-2.5 py-1 bg-[#FFE1C3] text-[#7D301A] font-black uppercase text-[10px] border border-[#2C2624]"
                         >
                           Reject
                         </button>
@@ -673,48 +689,48 @@ export default function AdminConsolePage() {
 
       {/* TAB 2: VENDORS DIRECTORY & VERIFICATION */}
       {activeTab === "vendors" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] overflow-hidden space-y-4 p-6">
-          <div className="flex justify-between items-center border-b-2 border-black pb-3">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden space-y-4 p-6">
+          <div className="flex justify-between items-center border-b-2 border-[#2C2624] pb-3">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Local Supplier Directory &amp; Verification</h3>
-              <p className="text-xs text-slate-600 font-bold">Manage vendor verification status across Kanyakumari District towns</p>
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Local Supplier Directory &amp; Verification</h3>
+              <p className="text-xs text-[#2C2624] font-bold">Manage vendor verification status across Kanyakumari District towns</p>
             </div>
-            <span className="text-xs font-black bg-[#FF5500] text-black px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#B94D24] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               Total: {vendorsList.length}
             </span>
           </div>
 
           <div className="overflow-x-auto max-h-[500px]">
             <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-slate-100 text-black font-black uppercase tracking-wider sticky top-0">
+              <thead className="bg-[#FEF7EC] text-[#2C2624] font-black uppercase tracking-wider sticky top-0">
                 <tr>
-                  <th className="px-4 py-2.5 border-r border-black">Supplier Name</th>
-                  <th className="px-4 py-2.5 border-r border-black">Town</th>
-                  <th className="px-4 py-2.5 border-r border-black">Phone</th>
-                  <th className="px-4 py-2.5 border-r border-black">Status</th>
-                  <th className="px-4 py-2.5 border-r border-black">Trust Level</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Supplier Name</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Town</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Phone</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Status</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Trust Level</th>
                   <th className="px-4 py-2.5 text-right">Verification Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y border-black font-bold text-black">
+              <tbody className="divide-y border-[#2C2624] font-bold text-[#2C2624]">
                 {vendorsList.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-black border-r border-slate-200">{v.name}</td>
-                    <td className="px-4 py-3 border-r border-slate-200">{v.town}</td>
-                    <td className="px-4 py-3 font-mono border-r border-slate-200">{v.phone || "—"}</td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                  <tr key={v.id} className="hover:bg-[#FEF7EC]">
+                    <td className="px-4 py-3 font-black border-r border-[#2C2624]">{v.name}</td>
+                    <td className="px-4 py-3 border-r border-[#2C2624]">{v.town}</td>
+                    <td className="px-4 py-3 font-mono border-r border-[#2C2624]">{v.phone || "—"}</td>
+                    <td className="px-4 py-3 border-r border-[#2C2624]">
                       <span className={`px-2 py-0.5 border text-[11px] font-black ${
-                        v.is_verified ? "bg-emerald-100 text-emerald-800 border-emerald-600" : "bg-amber-100 text-amber-800 border-amber-600"
+                        v.is_verified ? "bg-[#FFE1C3] text-[#7D301A] border-[#2C2624]" : "bg-[#FFE1C3] text-[#7D301A] border-[#2C2624]"
                       }`}>
                         {v.is_verified ? "✓ Verified" : "⏳ Pending"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-4 py-3 border-r border-[#2C2624]">
                       <select
                         value={v.trust_level || "unverified"}
                         disabled={adminBusy}
                         onChange={(e) => handleSetTrustLevel(v.id, e.target.value)}
-                        className="p-1 border-2 border-black text-[11px] font-black bg-white uppercase"
+                        className="p-1 border-2 border-[#2C2624] text-[11px] font-black bg-white uppercase"
                       >
                         <option value="unverified">Unverified</option>
                         <option value="basic">Basic</option>
@@ -725,8 +741,8 @@ export default function AdminConsolePage() {
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => handleToggleVerifyVendor(v.id)}
-                        className={`px-3 py-1 text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] transition ${
-                          v.is_verified ? "bg-rose-100 hover:bg-rose-200 text-rose-800" : "bg-[#00E676] hover:bg-emerald-400 text-black"
+                        className={`px-3 py-1 text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] transition ${
+                          v.is_verified ? "bg-[#FFE1C3] hover:bg-[#FFE1C3] text-[#7D301A]" : "bg-[#FFE1C3] hover:bg-[#FFE1C3] text-[#2C2624]"
                         }`}
                       >
                         {v.is_verified ? "Revoke Verification" : "Mark Verified ✓"}
@@ -742,36 +758,36 @@ export default function AdminConsolePage() {
 
       {/* TAB 3: BUILDERS DIRECTORY */}
       {activeTab === "builders" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] overflow-hidden p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Registered Builders &amp; Contractors</h3>
-              <p className="text-xs text-slate-600 font-bold">Inspect builder accounts, project counts, and active procurement requirements</p>
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Registered Builders &amp; Contractors</h3>
+              <p className="text-xs text-[#2C2624] font-bold">Inspect builder accounts, project counts, and active procurement requirements</p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               Total: {buildersList.length}
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-slate-100 text-black font-black uppercase tracking-wider">
+              <thead className="bg-[#FEF7EC] text-[#2C2624] font-black uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-2.5 border-r border-black">Builder Name</th>
-                  <th className="px-4 py-2.5 border-r border-black">Email</th>
-                  <th className="px-4 py-2.5 border-r border-black">Role</th>
-                  <th className="px-4 py-2.5 border-r border-black">Projects Count</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Builder Name</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Email</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Role</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Projects Count</th>
                   <th className="px-4 py-2.5">Requirements Count</th>
                 </tr>
               </thead>
-              <tbody className="divide-y border-black font-bold text-black">
+              <tbody className="divide-y border-[#2C2624] font-bold text-[#2C2624]">
                 {buildersList.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-black border-r border-slate-200">{b.full_name || "Builder Organization"}</td>
-                    <td className="px-4 py-3 font-mono border-r border-slate-200">{b.email}</td>
-                    <td className="px-4 py-3 uppercase border-r border-slate-200">{b.role}</td>
-                    <td className="px-4 py-3 font-black text-black border-r border-slate-200">{b.projects_count} Projects</td>
-                    <td className="px-4 py-3 font-black text-[#FF5500]">{b.requirements_count} Requirements</td>
+                  <tr key={b.id} className="hover:bg-[#FEF7EC]">
+                    <td className="px-4 py-3 font-black border-r border-[#2C2624]">{b.full_name || "Builder Organization"}</td>
+                    <td className="px-4 py-3 font-mono border-r border-[#2C2624]">{b.email}</td>
+                    <td className="px-4 py-3 uppercase border-r border-[#2C2624]">{b.role}</td>
+                    <td className="px-4 py-3 font-black text-[#2C2624] border-r border-[#2C2624]">{b.projects_count} Projects</td>
+                    <td className="px-4 py-3 font-black text-[#B94D24]">{b.requirements_count} Requirements</td>
                   </tr>
                 ))}
               </tbody>
@@ -782,29 +798,29 @@ export default function AdminConsolePage() {
 
       {/* TAB 4: ADD MATERIAL TO CATALOGUE */}
       {activeTab === "materials" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-6">
-          <div className="border-b-2 border-black pb-3">
-            <h3 className="text-base font-black uppercase text-black">Add New Material Item to Platform Catalogue</h3>
-            <p className="text-xs text-slate-600 font-bold">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-6">
+          <div className="border-b-2 border-[#2C2624] pb-3">
+            <h3 className="text-base font-black uppercase text-[#2C2624]">Add New Material Item to Platform Catalogue</h3>
+            <p className="text-xs text-[#2C2624] font-bold">
               Expand the 6,319 verified catalogue items with new materials, trade specifications, and standardized units.
             </p>
           </div>
 
           {addMatSuccess && (
-            <div className="p-3 bg-emerald-50 border-2 border-emerald-600 text-emerald-800 text-xs font-black">
+            <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-[#7D301A] text-xs font-black">
               ✓ {addMatSuccess}
             </div>
           )}
           {addMatError && (
-            <div className="p-3 bg-rose-50 border-2 border-rose-600 text-rose-800 text-xs font-black">
+            <div className="p-3 bg-[#B94D24] border-2 border-[#2C2624] text-[#7D301A] text-xs font-black">
               ⚠ {addMatError}
             </div>
           )}
 
           <form onSubmit={handleAddMaterial} className="space-y-4 max-w-2xl">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-                Material Name <span className="text-[#FF5500]">*</span>
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+                Material Name <span className="text-[#B94D24]">*</span>
               </label>
               <input
                 type="text"
@@ -812,19 +828,19 @@ export default function AdminConsolePage() {
                 value={newMatName}
                 onChange={(e) => setNewMatName(e.target.value)}
                 placeholder="e.g. Rapid Hardening Portland Cement 53 Grade"
-                className="w-full bg-white border-2 border-black p-2.5 font-bold text-xs text-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
-                  Target Category <span className="text-[#FF5500]">*</span>
+                <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
+                  Target Category <span className="text-[#B94D24]">*</span>
                 </label>
                 <select
                   value={newMatCatId}
                   onChange={(e) => setNewMatCatId(e.target.value)}
-                  className="w-full bg-white border-2 border-black p-2.5 font-bold text-xs text-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
                 >
                   {categoriesList.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -835,7 +851,7 @@ export default function AdminConsolePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+                <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                   Standard Unit
                 </label>
                 <input
@@ -843,13 +859,13 @@ export default function AdminConsolePage() {
                   value={newMatUnit}
                   onChange={(e) => setNewMatUnit(e.target.value)}
                   placeholder="e.g. Bags, MT, Sq.Ft, Nos"
-                  className="w-full bg-white border-2 border-black p-2.5 font-bold text-xs text-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                  className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-black">
+              <label className="block text-xs font-black uppercase tracking-wider mb-1 text-[#2C2624]">
                 Specification / Standard Notes
               </label>
               <textarea
@@ -857,14 +873,14 @@ export default function AdminConsolePage() {
                 onChange={(e) => setNewMatSpec(e.target.value)}
                 rows={2}
                 placeholder="e.g. Conforming to IS 12269; 50 kg moisture-proof HDPE packaging"
-                className="w-full bg-white border-2 border-black p-2.5 font-bold text-xs text-black shadow-[2px_2px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#FF5500]"
+                className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-xs text-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isAddingMat}
-              className="px-6 py-2.5 bg-[#FF5500] hover:bg-[#e04b00] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition"
+              className="px-6 py-2.5 bg-[#B94D24] hover:bg-[#7D301A] text-white font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] active:translate-x-[1px] active:translate-y-[1px] transition"
             >
               {isAddingMat ? "Publishing Material..." : "+ Add Material to Catalogue →"}
             </button>
@@ -874,52 +890,52 @@ export default function AdminConsolePage() {
 
       {/* TAB 2B: CANDIDATE MATERIAL/SERVICE MAPPINGS QUEUE */}
       {activeTab === "mappings" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Candidate Vendor Mappings Queue</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Candidate Vendor Mappings Queue</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Approve or reject automated directory-imported material and service mappings.
               </p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               {mappingsList.length} pending
             </span>
           </div>
 
           {mappingsList.length === 0 ? (
-            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
               All candidate mappings have been reviewed.
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[520px]">
               <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                   <tr>
-                    <th className="px-4 py-2.5 border-r border-black">Type</th>
-                    <th className="px-4 py-2.5 border-r border-black">Vendor</th>
-                    <th className="px-4 py-2.5 border-r border-black">Target Material / Service</th>
-                    <th className="px-4 py-2.5 border-r border-black">Source</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Type</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Vendor</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Target Material / Service</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Source</th>
                     <th className="px-4 py-2.5 text-right">Review</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y border-black font-bold">
+                <tbody className="divide-y border-[#2C2624] font-bold">
                   {mappingsList.map((m) => (
-                    <tr key={m.id} className="hover:bg-amber-50/40">
-                      <td className="px-4 py-2.5 uppercase border-r border-slate-200">{m.mapping_type}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">{m.vendor_name}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">{m.target_name}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">{m.mapping_source || "directory_import"}</td>
+                    <tr key={m.id} className="hover:bg-[#FFE1C3]/40">
+                      <td className="px-4 py-2.5 uppercase border-r border-[#2C2624]">{m.mapping_type}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{m.vendor_name}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{m.target_name}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{m.mapping_source || "directory_import"}</td>
                       <td className="px-4 py-2.5 text-right space-x-2">
                         <button
                           onClick={() => handleReviewMapping(m.mapping_type, m.id, "verified")}
-                          className="px-2.5 py-1 bg-[#00E676] text-black font-black uppercase text-[10px] border border-black"
+                          className="px-2.5 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624]"
                         >
                           Verify
                         </button>
                         <button
                           onClick={() => handleReviewMapping(m.mapping_type, m.id, "rejected")}
-                          className="px-2.5 py-1 bg-rose-100 text-rose-900 font-black uppercase text-[10px] border border-black"
+                          className="px-2.5 py-1 bg-[#FFE1C3] text-[#7D301A] font-black uppercase text-[10px] border border-[#2C2624]"
                         >
                           Reject
                         </button>
@@ -935,43 +951,43 @@ export default function AdminConsolePage() {
 
       {/* TAB 2C: DUPLICATE VENDORS REVIEW */}
       {activeTab === "duplicates" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Possible Duplicate Vendors Review Queue</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Possible Duplicate Vendors Review Queue</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Directory records flagged during CSV &amp; Web Research Leads ingestion for manual merge review.
               </p>
             </div>
-            <span className="text-xs font-black bg-[#FF5500] text-black px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#B94D24] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               {duplicatesList.length} flagged
             </span>
           </div>
 
           {duplicatesList.length === 0 ? (
-            <div className="p-8 text-center text-xs font-black uppercase text-slate-500">
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
               No pending duplicate reviews.
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[520px]">
               <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-                <thead className="bg-slate-100 font-black uppercase sticky top-0">
+                <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
                   <tr>
-                    <th className="px-4 py-2.5 border-r border-black">Vendor Name</th>
-                    <th className="px-4 py-2.5 border-r border-black">Town</th>
-                    <th className="px-4 py-2.5 border-r border-black">Phone</th>
-                    <th className="px-4 py-2.5 border-r border-black">Lead Origin</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Vendor Name</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Town</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Phone</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Lead Origin</th>
                     <th className="px-4 py-2.5">Products / Specialties</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y border-black font-bold">
+                <tbody className="divide-y border-[#2C2624] font-bold">
                   {duplicatesList.map((v) => (
-                    <tr key={v.id} className="hover:bg-amber-50/40">
-                      <td className="px-4 py-2.5 border-r border-slate-200">{v.name}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">{v.town}</td>
-                      <td className="px-4 py-2.5 font-mono border-r border-slate-200">{v.phone}</td>
-                      <td className="px-4 py-2.5 border-r border-slate-200">{v.lead_origin}</td>
-                      <td className="px-4 py-2.5 text-slate-600 max-w-sm truncate">{v.products_summary || "—"}</td>
+                    <tr key={v.id} className="hover:bg-[#FFE1C3]/40">
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{v.name}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{v.town}</td>
+                      <td className="px-4 py-2.5 font-mono border-r border-[#2C2624]">{v.phone}</td>
+                      <td className="px-4 py-2.5 border-r border-[#2C2624]">{v.lead_origin}</td>
+                      <td className="px-4 py-2.5 text-[#2C2624] max-w-sm truncate">{v.products_summary || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -983,36 +999,36 @@ export default function AdminConsolePage() {
 
       {/* TAB 5: AUDIT LOGS */}
       {activeTab === "audit_logs" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] overflow-hidden p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex justify-between items-center">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
-              <h3 className="text-base font-black uppercase text-black">System Audit Trail</h3>
-              <p className="text-xs text-slate-600 font-bold">Tamper-evident logs of logins, registrations, RFQs, quotes, and approvals</p>
+              <h3 className="text-base font-black uppercase text-[#2C2624]">System Audit Trail</h3>
+              <p className="text-xs text-[#2C2624] font-bold">Tamper-evident logs of logins, registrations, RFQs, quotes, and approvals</p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1 border-2 border-black">
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1 border-2 border-[#2C2624]">
               Showing {auditLogs.length} events
             </span>
           </div>
 
           <div className="overflow-x-auto max-h-[500px]">
             <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-slate-100 text-black font-black uppercase tracking-wider sticky top-0">
+              <thead className="bg-[#FEF7EC] text-[#2C2624] font-black uppercase tracking-wider sticky top-0">
                 <tr>
-                  <th className="px-4 py-2.5 border-r border-black">Timestamp</th>
-                  <th className="px-4 py-2.5 border-r border-black">Action</th>
-                  <th className="px-4 py-2.5 border-r border-black">Entity Type</th>
-                  <th className="px-4 py-2.5 border-r border-black">Entity ID</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Timestamp</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Action</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Entity Type</th>
+                  <th className="px-4 py-2.5 border-r border-[#2C2624]">Entity ID</th>
                   <th className="px-4 py-2.5">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y border-black font-bold text-black">
+              <tbody className="divide-y border-[#2C2624] font-bold text-[#2C2624]">
                 {auditLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-2.5 font-mono text-slate-600 border-r border-slate-200">{log.created_at}</td>
-                    <td className="px-4 py-2.5 font-black text-black border-r border-slate-200">{log.action}</td>
-                    <td className="px-4 py-2.5 border-r border-slate-200">{log.entity_type}</td>
-                    <td className="px-4 py-2.5 font-mono text-slate-600 border-r border-slate-200">{log.entity_id}</td>
-                    <td className="px-4 py-2.5 text-slate-700 max-w-xs truncate">{log.details ? JSON.stringify(log.details) : "—"}</td>
+                  <tr key={log.id} className="hover:bg-[#FEF7EC]">
+                    <td className="px-4 py-2.5 font-mono text-[#2C2624] border-r border-[#2C2624]">{log.created_at}</td>
+                    <td className="px-4 py-2.5 font-black text-[#2C2624] border-r border-[#2C2624]">{log.action}</td>
+                    <td className="px-4 py-2.5 border-r border-[#2C2624]">{log.entity_type}</td>
+                    <td className="px-4 py-2.5 font-mono text-[#2C2624] border-r border-[#2C2624]">{log.entity_id}</td>
+                    <td className="px-4 py-2.5 text-[#2C2624] max-w-xs truncate">{log.details ? JSON.stringify(log.details) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1022,20 +1038,20 @@ export default function AdminConsolePage() {
       )}
       {/* TAB 7: USER MANAGEMENT */}
       {activeTab === "users" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 className="text-base font-black uppercase text-black">User &amp; Role Administration</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">User &amp; Role Administration</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Change roles and deactivate accounts. The last active administrator cannot be removed.
               </p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1">{usersList.length} users</span>
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">{usersList.length} users</span>
           </div>
-          {adminError && <div className="border-2 border-black bg-rose-100 p-2 text-xs font-black">{adminError}</div>}
+          {adminError && <div className="border-2 border-[#2C2624] bg-[#FFE1C3] p-2 text-xs font-black">{adminError}</div>}
           <div className="overflow-x-auto max-h-[520px]">
-            <table className="w-full text-xs border-2 border-black">
-              <thead className="bg-black text-white uppercase text-[10px] sticky top-0">
+            <table className="w-full text-xs border-2 border-[#2C2624]">
+              <thead className="bg-[#2C2624] text-white uppercase text-[10px] sticky top-0">
                 <tr>
                   <th className="p-2 text-left">User</th>
                   <th className="p-2 text-left">Organisation</th>
@@ -1045,21 +1061,21 @@ export default function AdminConsolePage() {
               </thead>
               <tbody>
                 {usersList.map((u) => (
-                  <tr key={u.id} className="border-t border-black font-bold">
+                  <tr key={u.id} className="border-t border-[#2C2624] font-bold">
                     <td className="p-2">
                       <div className="font-black">{u.full_name}</div>
-                      <div className="font-mono text-[10px] text-slate-600">{u.email}</div>
+                      <div className="font-mono text-[10px] text-[#2C2624]">{u.email}</div>
                     </td>
                     <td className="p-2">
                       <div>{u.org_name || "—"}</div>
-                      <div className="text-[10px] uppercase text-slate-500">{u.org_type || ""}</div>
+                      <div className="text-[10px] uppercase text-[#2C2624]">{u.org_type || ""}</div>
                     </td>
                     <td className="p-2">
                       <select
                         value={u.role}
                         disabled={adminBusy}
                         onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
-                        className="p-1 border-2 border-black text-[11px] font-black bg-white uppercase"
+                        className="p-1 border-2 border-[#2C2624] text-[11px] font-black bg-white uppercase"
                       >
                         {["admin", "buyer", "approver", "vendor", "vendor_admin", "viewer"].map((r) => (
                           <option key={r} value={r}>{r}</option>
@@ -1071,8 +1087,8 @@ export default function AdminConsolePage() {
                         type="button"
                         disabled={adminBusy}
                         onClick={() => handleUpdateUser(u.id, { is_active: !u.is_active })}
-                        className={`px-2 py-1 border-2 border-black text-[10px] font-black uppercase ${
-                          u.is_active ? "bg-emerald-100" : "bg-rose-100"
+                        className={`px-2 py-1 border-2 border-[#2C2624] text-[10px] font-black uppercase ${
+                          u.is_active ? "bg-[#FFE1C3]" : "bg-[#FFE1C3]"
                         }`}
                       >
                         {u.is_active ? "Active" : "Inactive"}
@@ -1081,7 +1097,7 @@ export default function AdminConsolePage() {
                   </tr>
                 ))}
                 {usersList.length === 0 && (
-                  <tr><td className="p-3 text-slate-500" colSpan={4}>No users found.</td></tr>
+                  <tr><td className="p-3 text-[#2C2624]" colSpan={4}>No users found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -1091,17 +1107,17 @@ export default function AdminConsolePage() {
 
       {/* TAB 8: ORGANISATION MANAGEMENT */}
       {activeTab === "orgs" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-4">
-          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 className="text-base font-black uppercase text-black">Organisation &amp; Approval Policy</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Organisation &amp; Approval Policy</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Set per-organisation approval tiers. Values are captured in ₹ and stored as integer paise.
               </p>
             </div>
-            <span className="text-xs font-black bg-black text-white px-2.5 py-1">{orgsList.length} organisations</span>
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">{orgsList.length} organisations</span>
           </div>
-          {adminError && <div className="border-2 border-black bg-rose-100 p-2 text-xs font-black">{adminError}</div>}
+          {adminError && <div className="border-2 border-[#2C2624] bg-[#FFE1C3] p-2 text-xs font-black">{adminError}</div>}
           <div className="space-y-3">
             {orgsList.map((o) => (
               <OrgPolicyRow
@@ -1112,41 +1128,41 @@ export default function AdminConsolePage() {
                 onSave={(auto: string, second: string) => handleUpdateOrganization(o, auto, second)}
               />
             ))}
-            {orgsList.length === 0 && <p className="text-xs font-bold text-slate-500">No organisations found.</p>}
+            {orgsList.length === 0 && <p className="text-xs font-bold text-[#2C2624]">No organisations found.</p>}
           </div>
         </div>
       )}
 
       {/* TAB 6: WHATSAPP OPERATIONS */}
       {activeTab === "whatsapp" && (
-        <div className="bg-white border-4 border-black shadow-[6px_6px_0px_#000] p-6 space-y-5">
-          <div className="border-b-2 border-black pb-3 flex flex-wrap justify-between items-center gap-2">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-5">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 className="text-base font-black uppercase text-black">WhatsApp Cloud API Operations</h3>
-              <p className="text-xs text-slate-600 font-bold">
+              <h3 className="text-base font-black uppercase text-[#2C2624]">WhatsApp Cloud API Operations</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
                 Provider status, approved templates, and delivery logs. Consent is managed per vendor under DPDP Act 2023.
               </p>
             </div>
             <button
               type="button"
               onClick={() => adminToken && loadAdminData(adminToken)}
-              className="px-3 py-2 bg-black text-white text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#FF5500]"
+              className="px-3 py-2 bg-[#2C2624] text-white text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#B94D24]"
             >
               ↻ Refresh
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 border-2 border-black bg-slate-50">
-              <div className="text-[10px] font-black uppercase text-slate-600">Provider</div>
+            <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+              <div className="text-[10px] font-black uppercase text-[#2C2624]">Provider</div>
               <div className="font-black uppercase">{waProvider?.provider || "—"}</div>
             </div>
-            <div className="p-3 border-2 border-black bg-slate-50">
-              <div className="text-[10px] font-black uppercase text-slate-600">Delivery Mode</div>
+            <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+              <div className="text-[10px] font-black uppercase text-[#2C2624]">Delivery Mode</div>
               <div className="font-black uppercase">{waProvider?.mock ? "Mock (no real sends)" : "Live Meta Cloud API"}</div>
             </div>
-            <div className="p-3 border-2 border-black bg-slate-50">
-              <div className="text-[10px] font-black uppercase text-slate-600">Consent Text Version</div>
+            <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC]">
+              <div className="text-[10px] font-black uppercase text-[#2C2624]">Consent Text Version</div>
               <div className="font-black uppercase">{waProvider?.consent_text_version || "—"}</div>
             </div>
           </div>
@@ -1154,8 +1170,8 @@ export default function AdminConsolePage() {
           <div>
             <h4 className="text-sm font-black uppercase mb-2">Active Templates ({waTemplates.length})</h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs border-2 border-black">
-                <thead className="bg-black text-white uppercase text-[10px]">
+              <table className="w-full text-xs border-2 border-[#2C2624]">
+                <thead className="bg-[#2C2624] text-white uppercase text-[10px]">
                   <tr>
                     <th className="p-2 text-left">Name</th>
                     <th className="p-2 text-left">Category</th>
@@ -1165,7 +1181,7 @@ export default function AdminConsolePage() {
                 </thead>
                 <tbody>
                   {waTemplates.map((t) => (
-                    <tr key={t.id} className="border-t border-black font-bold">
+                    <tr key={t.id} className="border-t border-[#2C2624] font-bold">
                       <td className="p-2 font-mono">{t.name}</td>
                       <td className="p-2">{t.category || "—"}</td>
                       <td className="p-2">{t.language || "en"}</td>
@@ -1173,7 +1189,7 @@ export default function AdminConsolePage() {
                     </tr>
                   ))}
                   {waTemplates.length === 0 && (
-                    <tr><td className="p-3 text-slate-500" colSpan={4}>No templates found.</td></tr>
+                    <tr><td className="p-3 text-[#2C2624]" colSpan={4}>No templates found.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1185,7 +1201,7 @@ export default function AdminConsolePage() {
             <select
               value={waStatusFilter}
               onChange={(e) => setWaStatusFilter(e.target.value)}
-              className="p-2 border-2 border-black text-xs font-bold bg-white"
+              className="p-2 border-2 border-[#2C2624] text-xs font-bold bg-white"
             >
               <option value="">All statuses</option>
               <option value="queued">Queued</option>
@@ -1196,8 +1212,8 @@ export default function AdminConsolePage() {
             </select>
           </div>
           <div className="overflow-x-auto max-h-[420px]">
-            <table className="w-full text-xs border-2 border-black">
-              <thead className="bg-black text-white uppercase text-[10px] sticky top-0">
+            <table className="w-full text-xs border-2 border-[#2C2624]">
+              <thead className="bg-[#2C2624] text-white uppercase text-[10px] sticky top-0">
                 <tr>
                   <th className="p-2 text-left">Recipient</th>
                   <th className="p-2 text-left">Template / Event</th>
@@ -1210,16 +1226,16 @@ export default function AdminConsolePage() {
                 {waMessages
                   .filter((m) => !waStatusFilter || String(m.status).toLowerCase() === waStatusFilter)
                   .map((m) => (
-                    <tr key={m.id} className="border-t border-black font-bold">
+                    <tr key={m.id} className="border-t border-[#2C2624] font-bold">
                       <td className="p-2 font-mono">{m.recipient_phone || m.phone || "—"}</td>
                       <td className="p-2">{m.template_name || m.event_type || m.message_type || "—"}</td>
                       <td className="p-2 uppercase">{m.status || "—"}</td>
-                      <td className="p-2 font-mono text-slate-600">{m.provider_message_id || "—"}</td>
-                      <td className="p-2 font-mono text-slate-600">{m.created_at || "—"}</td>
+                      <td className="p-2 font-mono text-[#2C2624]">{m.provider_message_id || "—"}</td>
+                      <td className="p-2 font-mono text-[#2C2624]">{m.created_at || "—"}</td>
                     </tr>
                   ))}
                 {waMessages.filter((m) => !waStatusFilter || String(m.status).toLowerCase() === waStatusFilter).length === 0 && (
-                  <tr><td className="p-3 text-slate-500" colSpan={5}>No WhatsApp messages recorded.</td></tr>
+                  <tr><td className="p-3 text-[#2C2624]" colSpan={5}>No WhatsApp messages recorded.</td></tr>
                 )}
               </tbody>
             </table>
@@ -1244,12 +1260,12 @@ function OrgPolicyRow({
   const [autoInr, setAutoInr] = React.useState(String(Math.trunc((org.auto_approve_under_paise || 0) / 100)));
   const [secondInr, setSecondInr] = React.useState(String(Math.trunc((org.second_approval_above_paise || 0) / 100)));
   return (
-    <div className="border-2 border-black p-3 grid grid-cols-1 lg:grid-cols-6 gap-2 items-end">
+    <div className="border-2 border-[#2C2624] p-3 grid grid-cols-1 lg:grid-cols-6 gap-2 items-end">
       <div className="lg:col-span-2">
         <div className="font-black text-sm">{org.name}</div>
-        <div className="text-[10px] font-bold uppercase text-slate-600">
+        <div className="text-[10px] font-bold uppercase text-[#2C2624]">
           {org.org_type} · {org.users_count} users · {org.vendors_count} vendors ·{" "}
-          <span className={org.is_active ? "text-emerald-700" : "text-rose-700"}>
+          <span className={org.is_active ? "text-[#7D301A]" : "text-[#7D301A]"}>
             {org.is_active ? "active" : "inactive"}
           </span>
         </div>
@@ -1259,7 +1275,7 @@ function OrgPolicyRow({
         <input
           value={autoInr}
           onChange={(e) => setAutoInr(e.target.value)}
-          className="mt-1 w-full p-1.5 border-2 border-black text-xs font-bold bg-white"
+          className="mt-1 w-full p-1.5 border-2 border-[#2C2624] text-xs font-bold bg-white"
         />
       </label>
       <label className="text-[10px] font-black uppercase">
@@ -1267,14 +1283,14 @@ function OrgPolicyRow({
         <input
           value={secondInr}
           onChange={(e) => setSecondInr(e.target.value)}
-          className="mt-1 w-full p-1.5 border-2 border-black text-xs font-bold bg-white"
+          className="mt-1 w-full p-1.5 border-2 border-[#2C2624] text-xs font-bold bg-white"
         />
       </label>
       <button
         type="button"
         disabled={busy}
         onClick={() => onSave(autoInr, secondInr)}
-        className="px-3 py-2 bg-[#FF5500] text-black text-[10px] font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+        className="px-3 py-2 bg-[#B94D24] text-white text-[10px] font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
       >
         Save tiers
       </button>
@@ -1282,8 +1298,8 @@ function OrgPolicyRow({
         type="button"
         disabled={busy}
         onClick={onToggle}
-        className={`px-3 py-2 text-[10px] font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50 ${
-          org.is_active ? "bg-rose-100" : "bg-[#00E676]"
+        className={`px-3 py-2 text-[10px] font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50 ${
+          org.is_active ? "bg-[#FFE1C3]" : "bg-[#FFE1C3]"
         }`}
       >
         {org.is_active ? "Deactivate" : "Activate"}

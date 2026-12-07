@@ -436,14 +436,14 @@ export default function VendorPortalPage() {
   if (authRequired) {
     return (
       <div className="portal-shell min-h-[70vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center space-y-5">
-          <div className="w-14 h-14 bg-[#00E5FF] text-black border-2 border-black flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#000]">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+          <div className="w-14 h-14 bg-[#FFE1C3] text-[#2C2624] border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🚛
           </div>
-          <h1 className="text-2xl font-black uppercase text-black">
+          <h1 className="text-2xl font-black uppercase text-[#2C2624]">
             {authUser ? "Supplier Account Required" : "Supplier Sign In Required"}
           </h1>
-          <p className="text-xs font-bold text-slate-600">
+          <p className="text-xs font-bold text-[#2C2624]">
             {authUser
               ? `You are currently signed in as ${authUser.email} (${authUser.org_type || authUser.role}). Sign in with a Vendor account to manage your supplier profile and RFQ quotes.`
               : "Sign in with your Supplier / Vendor account to view invited RFQs, submit rates, and manage your Kanyakumari store profile."}
@@ -451,13 +451,13 @@ export default function VendorPortalPage() {
           <div className="space-y-2.5">
             <Link
               href="/auth?role=vendor&mode=login&next=/portal/vendor"
-              className="block w-full py-3 bg-[#00E5FF] text-black font-black text-xs uppercase border-2 border-black shadow-[3px_3px_0px_#000]"
+              className="block w-full py-3 bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624]"
             >
               Sign In as Supplier &rarr;
             </Link>
             <Link
               href="/auth?role=vendor&mode=register&next=/portal/vendor"
-              className="block w-full py-2.5 bg-white text-black font-black text-xs uppercase border-2 border-black"
+              className="block w-full py-2.5 bg-white text-[#2C2624] font-black text-xs uppercase border-2 border-[#2C2624]"
             >
               Register Your Supply Store
             </Link>
@@ -468,47 +468,47 @@ export default function VendorPortalPage() {
   }
 
   return (
-    <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#FDE7D2] selection:text-[#292522]">
+    <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#FEF7EC] selection:text-[#2C2624]">
       {/* Top Header Banner */}
-      <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-[#00E5FF] text-black px-3 py-1 text-xs font-black uppercase tracking-wider border-2 border-black mb-2 shadow-[2px_2px_0px_#000]">
+          <div className="inline-flex items-center gap-2 bg-[#FFE1C3] text-[#2C2624] px-3 py-1 text-xs font-black uppercase tracking-wider border-2 border-[#2C2624] mb-2 shadow-[2px_2px_0px_#2C2624]">
             <span>🚛 SUPPLIER & VENDOR WORKSPACE</span>
             <span>•</span>
             <span>KANYAKUMARI B2B</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#2C2624]">
             Vendor Quotations & Store Management
           </h1>
-          <p className="text-xs sm:text-sm font-bold text-slate-700 mt-1">
+          <p className="text-xs sm:text-sm font-bold text-[#2C2624] mt-1">
             Browse open builder RFQs, submit transparent integer-paise quotations, and manage your verified supplier store.
           </p>
         </div>
 
         {/* Store Profile Badge / Quick Switcher */}
-        <div className="bg-amber-50 border-2 border-black p-3 shadow-[3px_3px_0px_#000] text-xs">
-          <div className="font-black text-black uppercase flex items-center gap-1.5">
+        <div className="bg-[#FFE1C3] border-2 border-[#2C2624] p-3 shadow-[3px_3px_0px_#2C2624] text-xs">
+          <div className="font-black text-[#2C2624] uppercase flex items-center gap-1.5">
             <span>🏪 {storeData.name}</span>
             {storeData.is_verified && (
-              <span className="bg-emerald-400 text-black text-[10px] px-1 py-0.2 border border-black font-black">
+              <span className="bg-[#FFE1C3] text-[#2C2624] text-[10px] px-1 py-0.2 border border-[#2C2624] font-black">
                 VERIFIED
               </span>
             )}
           </div>
-          <div className="text-slate-600 font-bold text-[11px] mt-0.5">
+          <div className="text-[#2C2624] font-bold text-[11px] mt-0.5">
             📍 {storeData.town} • Phone: {storeData.phone}
           </div>
         </div>
       </div>
 
       {/* Main Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b-4 border-black pb-3">
+      <div className="flex flex-wrap gap-2 border-b-4 border-[#2C2624] pb-3">
         <button
           onClick={() => setActiveTab("rfqs")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "rfqs"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           📥 Active RFQs & Direct Quoting ({rfqList.length})
@@ -516,10 +516,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("products")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "products"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           📦 My Product Listings
@@ -527,10 +527,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("services")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "services"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           🛠️ My Service Listings
@@ -538,10 +538,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("store")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "store"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           🏪 My Store Listing & Products
@@ -549,10 +549,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("quotes")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "quotes"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           📄 My Submitted Quotes ({myQuotes.length})
@@ -560,10 +560,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("orders")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "orders"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           🚚 Purchase Orders ({myOrders.length})
@@ -571,10 +571,10 @@ export default function VendorPortalPage() {
 
         <button
           onClick={() => setActiveTab("whatsapp")}
-          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition ${
+          className={`px-5 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition ${
             activeTab === "whatsapp"
-              ? "bg-[#00E5FF] text-black translate-x-[1px] translate-y-[1px]"
-              : "bg-white text-black hover:bg-slate-100"
+              ? "bg-[#FFE1C3] text-[#2C2624] translate-x-[1px] translate-y-[1px]"
+              : "bg-white text-[#2C2624] hover:bg-[#FEF7EC]"
           }`}
         >
           💬 WhatsApp Notifications
@@ -582,7 +582,7 @@ export default function VendorPortalPage() {
 
         <Link
           href="/portal/builder"
-          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 font-black text-xs uppercase tracking-wider bg-black text-white border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-neutral-800 transition"
+          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 font-black text-xs uppercase tracking-wider bg-[#2C2624] text-white border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#2C2624] transition"
         >
           🏗️ Open Builder Procurement →
         </Link>
@@ -593,22 +593,22 @@ export default function VendorPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: RFQ Feed */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white border-4 border-black p-4 shadow-[6px_6px_0px_#000]">
-              <div className="flex items-center justify-between mb-3 border-b-2 border-black pb-2">
-                <h2 className="text-sm font-black uppercase tracking-wider text-black">
+            <div className="bg-white border-4 border-[#2C2624] p-4 shadow-[6px_6px_0px_#2C2624]">
+              <div className="flex items-center justify-between mb-3 border-b-2 border-[#2C2624] pb-2">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#2C2624]">
                   Open Requests For Quote (RFQs)
                 </h2>
-                <span className="text-[10px] font-black bg-slate-100 border border-black px-1.5 py-0.5">
+                <span className="text-[10px] font-black bg-[#FEF7EC] border border-[#2C2624] px-1.5 py-0.5">
                   {rfqList.length} Active
                 </span>
               </div>
 
               {isLoading ? (
-                <div className="p-6 text-center text-xs font-black text-slate-500 animate-pulse">
+                <div className="p-6 text-center text-xs font-black text-[#2C2624] animate-pulse">
                   Loading marketplace RFQs...
                 </div>
               ) : rfqList.length === 0 ? (
-                <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+                <div className="p-6 bg-[#FEF7EC] border-2 border-dashed border-[#2C2624] text-center text-xs font-bold text-[#2C2624]">
                   No active RFQs available at this moment. When builders post requirements, they will appear here immediately.
                 </div>
               ) : (
@@ -619,38 +619,38 @@ export default function VendorPortalPage() {
                       <div
                         key={rfq.id}
                         onClick={() => selectRfqForQuoting(rfq)}
-                        className={`p-3.5 border-2 border-black cursor-pointer transition ${
+                        className={`p-3.5 border-2 border-[#2C2624] cursor-pointer transition ${
                           isSelected
-                            ? "bg-amber-100 shadow-[4px_4px_0px_#000] border-black"
-                            : "bg-white hover:bg-slate-50 shadow-[2px_2px_0px_#000]"
+                            ? "bg-[#FFE1C3] shadow-[4px_4px_0px_#2C2624] border-[#2C2624]"
+                            : "bg-white hover:bg-[#FEF7EC] shadow-[2px_2px_0px_#2C2624]"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="font-mono text-xs font-black text-black">
+                            <div className="font-mono text-xs font-black text-[#2C2624]">
                               {rfq.rfq_number || rfq.id}
                             </div>
-                            <div className="text-xs font-black text-slate-900 mt-0.5">
+                            <div className="text-xs font-black text-[#2C2624] mt-0.5">
                               {rfq.title || "Material Procurement"}
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-1">
-                            <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-emerald-300 border border-black text-black">
+                            <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-[#FFE1C3] border border-[#2C2624] text-[#2C2624]">
                               {rfq.status}
                             </span>
                             {rfq.eligibility_mode === "all_eligible" ? (
-                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-[#00E5FF] border border-black text-black">
+                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-[#FFE1C3] border border-[#2C2624] text-[#2C2624]">
                                 {rfq.eligibility_location ? `ELIGIBLE (${rfq.eligibility_location})` : "ALL ELIGIBLE"}
                               </span>
                             ) : (
-                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-white border border-black text-black">
+                              <span className="text-[9px] uppercase font-black px-1.5 py-0.5 bg-white border border-[#2C2624] text-[#2C2624]">
                                 INVITED
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <div className="text-[11px] font-bold text-slate-600 mt-2 space-y-0.5">
+                        <div className="text-[11px] font-bold text-[#2C2624] mt-2 space-y-0.5">
                           <div>📍 {rfq.delivery_address || "Kanyakumari Site"}</div>
                           {rfq.project_name && <div>🏗️ Project: {rfq.project_name}</div>}
                           {rfq.requirement_code && (
@@ -658,9 +658,9 @@ export default function VendorPortalPage() {
                           )}
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between text-[11px] font-black border-t border-slate-300 pt-2">
-                          <span className="text-slate-700">📦 {rfq.line_items_count || 1} items requested</span>
-                          <span className="text-[#FF5500] hover:underline">
+                        <div className="mt-3 flex items-center justify-between text-[11px] font-black border-t border-[#2C2624] pt-2">
+                          <span className="text-[#2C2624]">📦 {rfq.line_items_count || 1} items requested</span>
+                          <span className="text-[#B94D24] hover:underline">
                             {isSelected ? "● Quoting Now" : "Quote This →"}
                           </span>
                         </div>
@@ -675,28 +675,28 @@ export default function VendorPortalPage() {
           {/* Right Column: Detailed RFQ Line Items & Quotation Form */}
           <div className="lg:col-span-7">
             {submittedQuoteResult ? (
-              <div className="bg-emerald-50 border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-4 text-black">
-                <div className="inline-block bg-emerald-400 text-black px-2.5 py-1 text-xs font-black uppercase border border-black">
+              <div className="bg-[#FFE1C3] border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-4 text-[#2C2624]">
+                <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-2.5 py-1 text-xs font-black uppercase border border-[#2C2624]">
                   SUCCESSFUL SUBMISSION
                 </div>
-                <h2 className="text-2xl font-black uppercase text-emerald-950">
+                <h2 className="text-2xl font-black uppercase text-[#7D301A]">
                   Quotation Sent to Builder!
                 </h2>
-                <div className="bg-white border-2 border-black p-4 space-y-2 text-xs font-bold">
-                  <div>Quotation Code: <span className="font-mono font-black text-[#FF5500] text-sm">{submittedQuoteResult.quote_number}</span></div>
+                <div className="bg-white border-2 border-[#2C2624] p-4 space-y-2 text-xs font-bold">
+                  <div>Quotation Code: <span className="font-mono font-black text-[#B94D24] text-sm">{submittedQuoteResult.quote_number}</span></div>
                   <div>Calculated Landed Value: <span className="font-black text-base">{submittedQuoteResult.total_inr}</span></div>
                   <div>Target RFQ: <span className="font-mono font-bold">{selectedRfq?.rfq_number}</span></div>
                   <div>Payment Terms: <span className="font-bold">{submittedQuoteResult.payment_terms}</span></div>
                 </div>
 
-                <p className="text-xs font-bold text-slate-700">
+                <p className="text-xs font-bold text-[#2C2624]">
                   The requisitioning builder has received your price breakdown. Once approved, you will receive a digital Purchase Order (PO).
                 </p>
 
                 <div className="flex flex-wrap gap-3 pt-2">
                   <button
                     onClick={() => setSubmittedQuoteResult(null)}
-                    className="px-5 py-2.5 bg-black text-white font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-neutral-800 transition"
+                    className="px-5 py-2.5 bg-[#2C2624] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#2C2624] transition"
                   >
                     Edit / Submit Another Quote
                   </button>
@@ -704,75 +704,75 @@ export default function VendorPortalPage() {
                     href={getWhatsAppShareLink(selectedRfq)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#25D366] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] hover:bg-emerald-500 transition"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#B94D24] text-[#2C2624] font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#FFE1C3] transition"
                   >
                     📲 Share on WhatsApp
                   </a>
                 </div>
               </div>
             ) : selectedRfq ? (
-              <form onSubmit={handleSubmitQuotation} className="bg-white border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-6 text-black">
+              <form onSubmit={handleSubmitQuotation} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-6 text-[#2C2624]">
                 {/* RFQ Meta Card */}
-                <div className="border-b-2 border-black pb-4">
+                <div className="border-b-2 border-[#2C2624] pb-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-mono text-sm font-black text-[#FF5500]">
+                    <div className="font-mono text-sm font-black text-[#B94D24]">
                       {selectedRfq.rfq_number}
                     </div>
                     <a
                       href={getWhatsAppShareLink(selectedRfq)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#25D366] hover:bg-emerald-400 text-black text-xs font-black uppercase border border-black shadow-[2px_2px_0px_#000]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#B94D24] hover:bg-[#FFE1C3] text-[#2C2624] text-xs font-black uppercase border border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
                       title="Share RFQ link via WhatsApp"
                     >
                       📲 Share RFQ Link
                     </a>
                   </div>
 
-                  <h2 className="text-xl font-black uppercase tracking-tight text-black mt-1">
+                  <h2 className="text-xl font-black uppercase tracking-tight text-[#2C2624] mt-1">
                     {selectedRfq.title}
                   </h2>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-700 mt-2">
-                    <div>📍 <span className="font-black text-black">Delivery:</span> {selectedRfq.delivery_address}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-[#2C2624] mt-2">
+                    <div>📍 <span className="font-black text-[#2C2624]">Delivery:</span> {selectedRfq.delivery_address}</div>
                     {selectedRfq.project_name && (
-                      <div>🏗️ <span className="font-black text-black">Project:</span> {selectedRfq.project_name}</div>
+                      <div>🏗️ <span className="font-black text-[#2C2624]">Project:</span> {selectedRfq.project_name}</div>
                     )}
                     {selectedRfq.requirement_code && (
-                      <div>🔖 <span className="font-black text-black">Requisition:</span> {selectedRfq.requirement_code}</div>
+                      <div>🔖 <span className="font-black text-[#2C2624]">Requisition:</span> {selectedRfq.requirement_code}</div>
                     )}
                   </div>
                 </div>
 
                 {/* Requested Line Items with REAL quantities */}
                 <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider text-black mb-3">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#2C2624] mb-3">
                     Requested Materials & Quantities (Specify Unit Prices)
                   </h3>
 
                   {quoteItems.length === 0 ? (
-                    <div className="p-4 bg-slate-50 border-2 border-black text-xs font-bold text-slate-600">
+                    <div className="p-4 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-bold text-[#2C2624]">
                       No material line items found for this RFQ.
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {quoteItems.map((item, idx) => (
-                        <div key={idx} className="bg-slate-50 border-2 border-black p-4 shadow-[2px_2px_0px_#000]">
+                        <div key={idx} className="bg-[#FEF7EC] border-2 border-[#2C2624] p-4 shadow-[2px_2px_0px_#2C2624]">
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <div>
-                              <div className="font-black text-xs text-black uppercase">{item.material_name}</div>
-                              <div className="text-[11px] font-bold text-slate-600">
-                                Requested Quantity: <span className="font-black text-black">{item.quantity} {item.unit}</span>
+                              <div className="font-black text-xs text-[#2C2624] uppercase">{item.material_name}</div>
+                              <div className="text-[11px] font-bold text-[#2C2624]">
+                                Requested Quantity: <span className="font-black text-[#2C2624]">{item.quantity} {item.unit}</span>
                               </div>
                             </div>
-                            <span className="text-[10px] bg-slate-200 border border-black px-1.5 py-0.5 font-black">
+                            <span className="text-[10px] bg-[#FEF7EC] border border-[#2C2624] px-1.5 py-0.5 font-black">
                               ITEM #{idx + 1}
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-300">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#2C2624]">
                             <div>
-                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                              <label className="block text-[10px] font-black uppercase text-[#2C2624] mb-1">
                                 Unit Price (₹ INR / {item.unit}) *
                               </label>
                               <input
@@ -784,12 +784,12 @@ export default function VendorPortalPage() {
                                   const val = Number(e.target.value);
                                   setQuoteItems(quoteItems.map((q, i) => i === idx ? { ...q, unit_price_inr: val } : q));
                                 }}
-                                className="w-full px-2.5 py-1.5 bg-white text-black font-black border-2 border-black text-xs shadow-[1px_1px_0px_#000]"
+                                className="w-full px-2.5 py-1.5 bg-white text-[#2C2624] font-black border-2 border-[#2C2624] text-xs shadow-[1px_1px_0px_#2C2624]"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                              <label className="block text-[10px] font-black uppercase text-[#2C2624] mb-1">
                                 GST Tax Rate
                               </label>
                               <select
@@ -798,7 +798,7 @@ export default function VendorPortalPage() {
                                   const val = Number(e.target.value);
                                   setQuoteItems(quoteItems.map((q, i) => i === idx ? { ...q, tax_rate_bps: val } : q));
                                 }}
-                                className="w-full px-2.5 py-1.5 bg-white text-black font-bold border-2 border-black text-xs shadow-[1px_1px_0px_#000]"
+                                className="w-full px-2.5 py-1.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] text-xs shadow-[1px_1px_0px_#2C2624]"
                               >
                                 <option value={1800}>18.00% (Standard GST)</option>
                                 <option value={2800}>28.00% (High GST)</option>
@@ -809,10 +809,10 @@ export default function VendorPortalPage() {
                             </div>
 
                             <div>
-                              <label className="block text-[10px] font-black uppercase text-black mb-1">
+                              <label className="block text-[10px] font-black uppercase text-[#2C2624] mb-1">
                                 Item Total (incl. GST)
                               </label>
-                              <div className="px-2.5 py-1.5 bg-slate-200 border-2 border-black text-xs font-mono font-black text-black">
+                              <div className="px-2.5 py-1.5 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-mono font-black text-[#2C2624]">
                                 ₹{(((item.quantity * item.unit_price_inr * 100) + ((item.quantity * item.unit_price_inr * 100 * item.tax_rate_bps) / 10000)) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                               </div>
                             </div>
@@ -824,9 +824,9 @@ export default function VendorPortalPage() {
                 </div>
 
                 {/* Logistics & Payment Terms */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t-2 border-black pt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t-2 border-[#2C2624] pt-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                    <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                       Site Delivery & Freight (₹ INR) *
                     </label>
                     <input
@@ -834,12 +834,12 @@ export default function VendorPortalPage() {
                       min="0"
                       value={deliveryINR}
                       onChange={(e) => setDeliveryINR(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                      className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                    <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                       Payment Terms *
                     </label>
                     <input
@@ -847,40 +847,40 @@ export default function VendorPortalPage() {
                       value={paymentTerms}
                       onChange={(e) => setPaymentTerms(e.target.value)}
                       placeholder="e.g. Immediate on delivery, 30 days net"
-                      className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                      className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                  <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                     Quotation Notes / Material Warranty
                   </label>
                   <textarea
                     rows={2}
                     value={quoteNotes}
                     onChange={(e) => setQuoteNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                    className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                   />
                 </div>
 
                 {/* Instant Integer Paise Calculation Breakdown */}
-                <div className="bg-slate-100 p-4 border-2 border-black shadow-[4px_4px_0px_#000] space-y-2 text-xs font-black">
-                  <div className="flex justify-between text-slate-800">
+                <div className="bg-[#FEF7EC] p-4 border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-2 text-xs font-black">
+                  <div className="flex justify-between text-[#2C2624]">
                     <span className="uppercase">Material Subtotal:</span>
                     <span className="font-mono text-sm">₹{(subtotalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between text-slate-800">
+                  <div className="flex justify-between text-[#2C2624]">
                     <span className="uppercase">Calculated GST:</span>
                     <span className="font-mono text-sm">₹{(taxPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between text-slate-800">
+                  <div className="flex justify-between text-[#2C2624]">
                     <span className="uppercase">Freight / Site Delivery:</span>
                     <span className="font-mono text-sm">₹{(deliveryPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between text-base font-black text-black border-t-2 border-black pt-2">
+                  <div className="flex justify-between text-base font-black text-[#2C2624] border-t-2 border-[#2C2624] pt-2">
                     <span className="uppercase">Total Landed Price:</span>
-                    <span className="font-mono text-[#FF5500] text-lg">
+                    <span className="font-mono text-[#B94D24] text-lg">
                       ₹{(totalPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -892,7 +892,7 @@ export default function VendorPortalPage() {
                     href={getWhatsAppShareLink(selectedRfq)}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-4 py-3 bg-[#25D366] hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#000] transition inline-flex items-center gap-1.5"
+                    className="px-4 py-3 bg-[#B94D24] hover:bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] transition inline-flex items-center gap-1.5"
                   >
                     📲 Share WhatsApp Quotation Link
                   </a>
@@ -900,14 +900,14 @@ export default function VendorPortalPage() {
                   <button
                     type="submit"
                     disabled={isSubmittingQuote || quoteItems.length === 0}
-                    className="px-8 py-3.5 bg-[#00E5FF] hover:bg-[#00cbe3] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
+                    className="px-8 py-3.5 bg-[#FFE1C3] hover:bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
                   >
                     {isSubmittingQuote ? "Submitting Quotation..." : "Submit Commercial Quote →"}
                   </button>
                 </div>
               </form>
             ) : (
-              <div className="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_#000] text-center text-xs font-bold text-slate-600">
+              <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center text-xs font-bold text-[#2C2624]">
                 Please select an active RFQ from the left to view line items and submit your quote.
               </div>
             )}
@@ -928,30 +928,30 @@ export default function VendorPortalPage() {
       {/* TAB 2: STORE LISTING & PROFILE MANAGEMENT */}
       {activeTab === "store" && (
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={handleSaveStore} className="bg-white border-4 border-black p-6 sm:p-8 shadow-[8px_8px_0px_#000] space-y-6 text-black">
-            <div className="border-b-2 border-black pb-3 flex items-center justify-between">
+          <form onSubmit={handleSaveStore} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-6 text-[#2C2624]">
+            <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-black uppercase tracking-tight text-black">
+                <h2 className="text-xl font-black uppercase tracking-tight text-[#2C2624]">
                   Manage Store Listing & Products
                 </h2>
-                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                <p className="text-xs font-bold text-[#2C2624] mt-0.5">
                   Update your contact phone, WhatsApp link, and list of supplied materials visible to builders in Kanyakumari.
                 </p>
               </div>
-              <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${storeData.is_verified ? "bg-emerald-400" : "bg-amber-300"}`}>
+              <span className={`text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] ${storeData.is_verified ? "bg-[#FFE1C3]" : "bg-[#FFE1C3]"}`}>
                 {storeData.is_verified ? "Verified Supplier" : "Pending Verification"}
               </span>
             </div>
 
             {storeSaveMessage && (
-              <div className="p-3 bg-emerald-100 border-2 border-black text-xs font-black text-emerald-900">
+              <div className="p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-black text-[#7D301A]">
                 {storeSaveMessage}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Store / Business Name *
                 </label>
                 <input
@@ -959,12 +959,12 @@ export default function VendorPortalPage() {
                   required
                   value={storeData.name}
                   onChange={(e) => setStoreData({ ...storeData, name: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Contact Person *
                 </label>
                 <input
@@ -972,12 +972,12 @@ export default function VendorPortalPage() {
                   required
                   value={storeData.contact_person}
                   onChange={(e) => setStoreData({ ...storeData, contact_person: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Contact Mobile Number *
                 </label>
                 <input
@@ -985,12 +985,12 @@ export default function VendorPortalPage() {
                   required
                   value={storeData.phone}
                   onChange={(e) => setStoreData({ ...storeData, phone: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs font-mono"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Town / Locality *
                 </label>
                 <input
@@ -998,12 +998,12 @@ export default function VendorPortalPage() {
                   required
                   value={storeData.town}
                   onChange={(e) => setStoreData({ ...storeData, town: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Yard / Warehouse Physical Address *
                 </label>
                 <input
@@ -1011,12 +1011,12 @@ export default function VendorPortalPage() {
                   required
                   value={storeData.address}
                   onChange={(e) => setStoreData({ ...storeData, address: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-black mb-1">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
                   Materials & Products Supplied (Catalog Summary) *
                 </label>
                 <textarea
@@ -1025,33 +1025,33 @@ export default function VendorPortalPage() {
                   value={storeData.products_summary}
                   onChange={(e) => setStoreData({ ...storeData, products_summary: e.target.value })}
                   placeholder="e.g. Country Bricks, Wirecut Red Bricks, Solid Blocks, Fly Ash Bricks, Cement, M-Sand, Blue Metal"
-                  className="w-full px-3 py-2.5 bg-white text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] text-xs"
+                  className="w-full px-3 py-2.5 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                 />
-                <p className="text-[11px] font-bold text-slate-500 mt-1">
+                <p className="text-[11px] font-bold text-[#2C2624] mt-1">
                   Builders searching for these keywords in Kanyakumari will see your supplier profile and direct RFQs to you.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t-2 border-black pt-4">
+            <div className="flex items-center gap-2 border-t-2 border-[#2C2624] pt-4">
               <input
                 type="checkbox"
                 id="wa_opt"
                 checked={storeData.whatsapp_opt_in}
                 onChange={(e) => setStoreData({ ...storeData, whatsapp_opt_in: e.target.checked })}
-                className="w-4 h-4 accent-[#25D366] border-2 border-black"
+                className="w-4 h-4 accent-[#B94D24] border-2 border-[#2C2624]"
               />
-              <label htmlFor="wa_opt" className="text-xs font-black text-black cursor-pointer">
+              <label htmlFor="wa_opt" className="text-xs font-black text-[#2C2624] cursor-pointer">
                 Receive instant RFQ notices & builder procurement orders via WhatsApp (Free)
               </label>
             </div>
 
             {/* Subscription / Lead Token Info Notice */}
-            <div className="bg-amber-50 border-2 border-black p-4 text-xs font-bold space-y-1">
-              <div className="font-black uppercase text-amber-950 flex items-center gap-1.5">
+            <div className="bg-[#FFE1C3] border-2 border-[#2C2624] p-4 text-xs font-bold space-y-1">
+              <div className="font-black uppercase text-[#7D301A] flex items-center gap-1.5">
                 <span>⭐ Supplier Leads & Verification Program</span>
               </div>
-              <p className="text-slate-700">
+              <p className="text-[#2C2624]">
                 Zero commission on deals. We offer direct ₹10 lead tokens or monthly unlimited subscriptions for top placement across Nagercoil, Marthandam, and Thuckalay.
               </p>
             </div>
@@ -1060,7 +1060,7 @@ export default function VendorPortalPage() {
               <button
                 type="submit"
                 disabled={isSavingStore}
-                className="px-8 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-black font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
+                className="px-8 py-3 bg-[#B94D24] hover:bg-[#7D301A] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
                 {isSavingStore ? "Saving Changes..." : "Save Store Changes →"}
               </button>
@@ -1071,21 +1071,21 @@ export default function VendorPortalPage() {
 
       {/* TAB 3: MY SUBMITTED QUOTES */}
       {activeTab === "quotes" && (
-        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-4">
-          <div className="border-b-2 border-black pb-3 flex items-center justify-between">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-black uppercase text-black">My Submitted Quotations</h2>
-              <p className="text-xs font-bold text-slate-600 mt-1">
+              <h2 className="text-xl font-black uppercase text-[#2C2624]">My Submitted Quotations</h2>
+              <p className="text-xs font-bold text-[#2C2624] mt-1">
                 Live record of quotations submitted by {storeData.name || "your store"}.
               </p>
             </div>
-            <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+            <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">
               {myQuotes.length} Quotes
             </span>
           </div>
 
           {myQuotes.length === 0 ? (
-            <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+            <div className="p-6 bg-[#FEF7EC] border-2 border-dashed border-[#2C2624] text-center text-xs font-bold text-[#2C2624]">
               No quotations submitted yet. Select an RFQ in the first tab to submit your first quote.
             </div>
           ) : (
@@ -1093,36 +1093,36 @@ export default function VendorPortalPage() {
               {myQuotes.map((q) => (
                 <div
                   key={q.id}
-                  className="p-4 border-2 border-black bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 border-2 border-[#2C2624] bg-[#FEF7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">
+                      <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2 py-0.5">
                         {q.quote_number}
                       </span>
                       {q.rfq_number && (
-                        <span className="font-mono text-xs font-black bg-[#FF5500] text-black px-2 py-0.5 border border-black">
+                        <span className="font-mono text-xs font-black bg-[#B94D24] text-white px-2 py-0.5 border border-[#2C2624]">
                           {q.rfq_number}
                         </span>
                       )}
                       <span
-                        className={`text-[10px] font-black uppercase px-2 py-0.5 border border-black ${
-                          q.status === "awarded" ? "bg-[#00E676] text-black" : "bg-white text-black"
+                        className={`text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] ${
+                          q.status === "awarded" ? "bg-[#FFE1C3] text-[#2C2624]" : "bg-white text-[#2C2624]"
                         }`}
                       >
                         {q.status}
                       </span>
                     </div>
-                    <div className="text-sm font-black uppercase text-black mt-1">
+                    <div className="text-sm font-black uppercase text-[#2C2624] mt-1">
                       {q.rfq_title || q.project_name || "RFQ Quote"}
                     </div>
-                    <div className="text-[11px] font-bold text-slate-600">
+                    <div className="text-[11px] font-bold text-[#2C2624]">
                       Terms: {q.payment_terms || "Standard"} &bull; Submitted:{" "}
                       {q.created_at ? q.created_at.split("T")[0] : ""}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-lg font-mono font-black text-black">{q.total_inr}</div>
+                    <div className="text-lg font-mono font-black text-[#2C2624]">{q.total_inr}</div>
                   </div>
                 </div>
               ))}
@@ -1132,43 +1132,43 @@ export default function VendorPortalPage() {
       )}
       {/* TAB 5: VENDOR PURCHASE ORDERS & DELIVERY SCHEDULING */}
       {activeTab === "orders" && (
-        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-4">
-          <div className="border-b-2 border-black pb-3 flex items-center justify-between">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-black uppercase text-black">Awarded Purchase Orders</h2>
-              <p className="text-xs font-bold text-slate-600 mt-1">
+              <h2 className="text-xl font-black uppercase text-[#2C2624]">Awarded Purchase Orders</h2>
+              <p className="text-xs font-bold text-[#2C2624] mt-1">
                 Acknowledge orders, schedule dispatch dates, and track invoices &amp; payments.
               </p>
             </div>
-            <span className="font-mono text-xs font-black bg-black text-white px-2.5 py-1">
+            <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">
               {myOrders.length} Orders
             </span>
           </div>
           {myOrders.length === 0 ? (
-            <div className="p-6 bg-slate-50 border-2 border-dashed border-black text-center text-xs font-bold text-slate-600">
+            <div className="p-6 bg-[#FEF7EC] border-2 border-dashed border-[#2C2624] text-center text-xs font-bold text-[#2C2624]">
               No Purchase Orders issued to your store yet.
             </div>
           ) : (
             <div className="space-y-3">
               {myOrders.map((po) => (
-                <div key={po.id} className="p-4 border-2 border-black bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div key={po.id} className="p-4 border-2 border-[#2C2624] bg-[#FEF7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-black bg-black text-white px-2 py-0.5">{po.po_number}</span>
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-black bg-[#FDE7D2]">{po.status}</span>
+                      <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2 py-0.5">{po.po_number}</span>
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] bg-[#FEF7EC]">{po.status}</span>
                       {po.expected_delivery_date && (
-                        <span className="text-[10px] font-bold uppercase text-slate-700">
+                        <span className="text-[10px] font-bold uppercase text-[#2C2624]">
                           ETA: {String(po.expected_delivery_date).split("T")[0]}
                         </span>
                       )}
                     </div>
                     <div className="text-sm font-black uppercase">{po.project_name || "Construction Order"}</div>
-                    <div className="text-xs font-bold text-slate-600">📍 {po.delivery_address} • Value: {po.total_inr}</div>
+                    <div className="text-xs font-bold text-[#2C2624]">📍 {po.delivery_address} • Value: {po.total_inr}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedPoId(po.id)}
-                    className="px-4 py-2 bg-[#B94E24] text-white text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000]"
+                    className="px-4 py-2 bg-[#B94D24] text-white text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624]"
                   >
                     Acknowledge / Invoices &rarr;
                   </button>
@@ -1181,15 +1181,15 @@ export default function VendorPortalPage() {
 
       {/* TAB 6: WHATSAPP NOTIFICATIONS & CONSENT */}
       {activeTab === "whatsapp" && (
-        <div className="bg-white border-4 border-black p-6 shadow-[8px_8px_0px_#000] space-y-5">
-          <div className="border-b-2 border-black pb-3">
-            <h2 className="text-xl font-black uppercase text-black">WhatsApp Notifications</h2>
-            <p className="text-xs font-bold text-slate-600 mt-1">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-5">
+          <div className="border-b-2 border-[#2C2624] pb-3">
+            <h2 className="text-xl font-black uppercase text-[#2C2624]">WhatsApp Notifications</h2>
+            <p className="text-xs font-bold text-[#2C2624] mt-1">
               Verify your number and control consent for instant RFQ &amp; purchase-order alerts.
             </p>
           </div>
 
-          <div className="p-3 bg-slate-50 border-2 border-black text-xs font-bold text-slate-700">
+          <div className="p-3 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-bold text-[#2C2624]">
             Provider: <span className="font-black uppercase">{waProvider?.provider || "—"}</span>
             {waProvider?.mock ? " (mock delivery)" : ""} • Consent version:{" "}
             {waProvider?.consent_text_version || "—"}
@@ -1203,14 +1203,14 @@ export default function VendorPortalPage() {
                 value={waPhone}
                 onChange={(e) => setWaPhone(e.target.value)}
                 placeholder="+91 98421 00000"
-                className="w-full bg-white border-2 border-black p-2.5 font-bold text-sm text-black focus:outline-none focus:border-[#00E5FF]"
+                className="w-full bg-white border-2 border-[#2C2624] p-2.5 font-bold text-sm text-[#2C2624] focus:outline-none focus:border-[#FFE1C3]"
               />
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={sendWaOtp}
                   disabled={waBusy || !waPhone}
-                  className="px-4 py-2 bg-[#00E5FF] text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                  className="px-4 py-2 bg-[#FFE1C3] text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
                 >
                   {waBusy ? "Working..." : "Send Code"}
                 </button>
@@ -1219,13 +1219,13 @@ export default function VendorPortalPage() {
                   value={waCode}
                   onChange={(e) => setWaCode(e.target.value)}
                   placeholder="6-digit code"
-                  className="w-32 bg-white border-2 border-black p-2 font-mono font-bold text-sm text-black"
+                  className="w-32 bg-white border-2 border-[#2C2624] p-2 font-mono font-bold text-sm text-[#2C2624]"
                 />
                 <button
                   type="button"
                   onClick={verifyWaOtp}
                   disabled={waBusy || !waCode}
-                  className="px-4 py-2 bg-white text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                  className="px-4 py-2 bg-white text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
                 >
                   Verify
                 </button>
@@ -1234,7 +1234,7 @@ export default function VendorPortalPage() {
 
             <div className="space-y-2">
               <label className="block text-xs font-black uppercase">Consent Status</label>
-              <div className="p-3 border-2 border-black bg-slate-50 text-xs font-bold uppercase">
+              <div className="p-3 border-2 border-[#2C2624] bg-[#FEF7EC] text-xs font-bold uppercase">
                 {waVerified ? "✅ Granted & phone verified" : "⏳ Not granted / not verified"}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1242,7 +1242,7 @@ export default function VendorPortalPage() {
                   type="button"
                   onClick={grantWaConsent}
                   disabled={waBusy}
-                  className="px-4 py-2 bg-[#00E676] text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                  className="px-4 py-2 bg-[#FFE1C3] text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
                 >
                   Enable Notifications
                 </button>
@@ -1250,7 +1250,7 @@ export default function VendorPortalPage() {
                   type="button"
                   onClick={revokeWaConsent}
                   disabled={waBusy}
-                  className="px-4 py-2 bg-white text-black text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+                  className="px-4 py-2 bg-white text-[#2C2624] text-xs font-black uppercase border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] disabled:opacity-50"
                 >
                   Disable
                 </button>
@@ -1259,10 +1259,10 @@ export default function VendorPortalPage() {
           </div>
 
           {waMessage && (
-            <div className="p-3 bg-[#FDE7D2] border-2 border-black text-xs font-bold text-black">{waMessage}</div>
+            <div className="p-3 bg-[#FEF7EC] border-2 border-[#2C2624] text-xs font-bold text-[#2C2624]">{waMessage}</div>
           )}
           {waError && (
-            <div className="p-3 bg-rose-50 border-2 border-black text-xs font-bold text-rose-700">{waError}</div>
+            <div className="p-3 bg-[#B94D24] border-2 border-[#2C2624] text-xs font-bold text-[#7D301A]">{waError}</div>
           )}
         </div>
       )}
