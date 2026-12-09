@@ -133,7 +133,7 @@ export default function PurchaseManagementPage() {
   if (!token || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#FEF7EC]">
-        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-5">
           <div className="w-14 h-14 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto">
             📋
           </div>
@@ -155,7 +155,7 @@ export default function PurchaseManagementPage() {
   if (user.org_type === "vendor" && user.role !== "admin") {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase text-[#2C2624]">Supplier Account Detected</h1>
           <p className="text-xs font-bold text-[#2C2624]">
             Use the Supplier Workspace to view open RFQs and submit quotes.
@@ -199,7 +199,7 @@ export default function PurchaseManagementPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
           <span className="bg-[#2C2624] text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
             PROCUREMENT &amp; SUPPLY LEDGER
@@ -317,7 +317,7 @@ export default function PurchaseManagementPage() {
           </div>
 
           {filteredRequirements.length === 0 ? (
-            <div className="bg-white border-4 border-[#2C2624] p-8 text-center shadow-[6px_6px_0px_#2C2624] space-y-3">
+            <div className="bg-white border-4 border-[#2C2624] p-8 text-center shadow-[4px_4px_0px_#2C2624] space-y-3">
               <p className="text-sm font-black uppercase text-[#2C2624]">No Purchase Requirements Found</p>
               <p className="text-xs font-bold text-[#2C2624]">
                 Create a purchase requirement to automatically generate a shareable vendor quotation form link.

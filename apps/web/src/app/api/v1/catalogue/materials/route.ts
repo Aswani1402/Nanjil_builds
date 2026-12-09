@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
       params
     );
     const total = num(totalRow?.total);
-    if (total === 0) {
+    if (total === 0 && !q && !category_id && !subcategory_id) {
+      console.warn("[catalogue] materials source is empty; using bundled public fallback");
       return NextResponse.json(fallbackMaterials(fallbackParams));
     }
 

@@ -292,7 +292,7 @@ export default function PurchaseOrderDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#2C2624]/75 flex items-center justify-center p-4">
-      <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6">
+      <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b-4 border-[#2C2624] pb-4">
           <div>
             <span className="font-mono text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">

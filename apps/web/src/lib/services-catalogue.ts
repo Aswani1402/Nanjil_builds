@@ -120,11 +120,14 @@ export async function listServices(req: NextRequest) {
 
   const totalRow = await sqlOne<any>(`select count(*)::int as c from services s ${whereSql}`, params);
   const total = num(totalRow?.c);
-  if (total === 0) {
-    // A configured but empty/unseeded deployment branch must not strand the
-    // public directory. The bundled directory is read-only and contains the
-    // same 47 services shipped with the application.
-    return j(fallbackServices(url.searchParams));
+  if (total === 0 && !q && !categoryId && !providerType) {
+    const sourceRow = await sqlOne<any>(
+      `select count(*)::int as c from services s where s.is_active = true`
+    );
+    if (num(sourceRow?.c) === 0) {
+      console.warn("[services] services source is empty; using bundled public fallback");
+      return j(fallbackServices(url.searchParams));
+    }
   }
 
   const listParams = [...params, limit, (page - 1) * limit];

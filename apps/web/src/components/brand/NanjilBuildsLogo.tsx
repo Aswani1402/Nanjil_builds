@@ -9,8 +9,8 @@ interface LogoProps {
 type MarkVariant = "onDark" | "onLight";
 
 /**
- * NanjilBuilds structural "N" mark, recolored to the Task 19 identity.
- * Its geometry is unchanged; only the supplied palette is applied.
+ * NanjilBuilds construction mark: two terracotta piers and a burnt-orange
+ * diagonal brace form an "N" over a charcoal foundation beam.
  */
 export function NanjilBuildsMark({
   size = 40,
@@ -20,6 +20,8 @@ export function NanjilBuildsMark({
   variant?: MarkVariant;
 }) {
   const ink = variant === "onDark" ? "#FEF7EC" : "#2C2624";
+  const pier = "#7D301A";
+  const brace = "#B94D24";
 
   return (
     <svg
@@ -29,22 +31,29 @@ export function NanjilBuildsMark({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
+      focusable="false"
       className="shrink-0"
     >
-      <rect x="2" y="40" width="44" height="5" fill={ink} />
-      <rect x="4.5" y="12" width="10" height="28" fill="#7D301A" stroke={ink} strokeWidth="2.5" />
-      <rect x="33.5" y="4" width="10" height="36" fill="#7D301A" stroke={ink} strokeWidth="2.5" />
+      {/* Foundation beam */}
+      <rect x="3" y="41" width="42" height="4" fill={ink} />
+      {/* Left pier */}
+      <rect x="5" y="12" width="9" height="29" fill={pier} stroke={ink} strokeWidth="2.5" />
+      {/* Right pier */}
+      <rect x="34" y="5" width="9" height="36" fill={pier} stroke={ink} strokeWidth="2.5" />
+      {/* Diagonal brace forming the N */}
       <path
-        d="M14.5 12H23L43.5 33V40H35L14.5 18.5V12Z"
-        fill="#B94D24"
+        d="M14 12h8l21 21v8h-8L14 20v-8Z"
+        fill={brace}
         stroke={ink}
         strokeWidth="2.5"
         strokeLinejoin="miter"
       />
-      <rect x="8" y="17" width="3" height="5" fill={ink} />
-      <rect x="8" y="26" width="3" height="5" fill={ink} />
-      <rect x="37" y="10" width="3" height="5" fill={ink} />
-      <path d="M4.5 12V7H38.5V12H4.5Z" fill={ink} />
+      {/* Window slots */}
+      <rect x="8" y="18" width="3" height="5" fill={ink} />
+      <rect x="8" y="27" width="3" height="5" fill={ink} />
+      <rect x="37" y="11" width="3" height="5" fill={ink} />
+      {/* Roof cap */}
+      <path d="M5 12V7h38v5H5Z" fill={ink} />
     </svg>
   );
 }
@@ -66,14 +75,14 @@ export default function NanjilBuildsLogo({
   const tagColor = variant === "onDark" ? "text-[#FEF7EC]/70" : "text-[#2C2624]/60";
 
   return (
-    <span className="inline-flex items-center gap-2.5 select-none">
+    <span className="inline-flex min-w-0 items-center gap-2.5 select-none">
       <NanjilBuildsMark size={iconSize} variant={variant} />
-      <span className="flex flex-col leading-none">
+      <span className="flex min-w-0 flex-col leading-none">
         <span className={`${titleClass} ${wordColor} whitespace-nowrap uppercase`}>
           NanjilBuilds<span className={tldColor}>.in</span>
         </span>
         {showTagline && (
-          <span className={`text-[9px] font-bold tracking-[0.18em] uppercase mt-1.5 ${tagColor}`}>
+          <span className={`mt-1.5 text-[9px] font-bold uppercase tracking-[0.18em] ${tagColor}`}>
             Build &bull; Source &bull; Manage
           </span>
         )}

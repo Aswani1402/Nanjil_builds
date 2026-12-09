@@ -436,7 +436,7 @@ export default function VendorPortalPage() {
   if (authRequired) {
     return (
       <div className="portal-shell min-h-[70vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-5">
           <div className="w-14 h-14 bg-[#FFE1C3] text-[#2C2624] border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🚛
           </div>
@@ -470,7 +470,7 @@ export default function VendorPortalPage() {
   return (
     <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 selection:bg-[#FEF7EC] selection:text-[#2C2624]">
       {/* Top Header Banner */}
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 bg-[#FFE1C3] text-[#2C2624] px-3 py-1 text-xs font-black uppercase tracking-wider border-2 border-[#2C2624] mb-2 shadow-[2px_2px_0px_#2C2624]">
             <span>🚛 SUPPLIER & VENDOR WORKSPACE</span>
@@ -593,7 +593,7 @@ export default function VendorPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: RFQ Feed */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white border-4 border-[#2C2624] p-4 shadow-[6px_6px_0px_#2C2624]">
+            <div className="bg-white border-4 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624]">
               <div className="flex items-center justify-between mb-3 border-b-2 border-[#2C2624] pb-2">
                 <h2 className="text-sm font-black uppercase tracking-wider text-[#2C2624]">
                   Open Requests For Quote (RFQs)
@@ -675,7 +675,7 @@ export default function VendorPortalPage() {
           {/* Right Column: Detailed RFQ Line Items & Quotation Form */}
           <div className="lg:col-span-7">
             {submittedQuoteResult ? (
-              <div className="bg-[#FFE1C3] border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-4 text-[#2C2624]">
+              <div className="bg-[#FFE1C3] border-4 border-[#2C2624] p-6 sm:p-8 shadow-[4px_4px_0px_#2C2624] space-y-4 text-[#2C2624]">
                 <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-2.5 py-1 text-xs font-black uppercase border border-[#2C2624]">
                   SUCCESSFUL SUBMISSION
                 </div>
@@ -711,7 +711,7 @@ export default function VendorPortalPage() {
                 </div>
               </div>
             ) : selectedRfq ? (
-              <form onSubmit={handleSubmitQuotation} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-6 text-[#2C2624]">
+              <form onSubmit={handleSubmitQuotation} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[4px_4px_0px_#2C2624] space-y-6 text-[#2C2624]">
                 {/* RFQ Meta Card */}
                 <div className="border-b-2 border-[#2C2624] pb-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -907,7 +907,7 @@ export default function VendorPortalPage() {
                 </div>
               </form>
             ) : (
-              <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center text-xs font-bold text-[#2C2624]">
+              <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center text-xs font-bold text-[#2C2624]">
                 Please select an active RFQ from the left to view line items and submit your quote.
               </div>
             )}
@@ -928,7 +928,7 @@ export default function VendorPortalPage() {
       {/* TAB 2: STORE LISTING & PROFILE MANAGEMENT */}
       {activeTab === "store" && (
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={handleSaveStore} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[8px_8px_0px_#2C2624] space-y-6 text-[#2C2624]">
+          <form onSubmit={handleSaveStore} className="bg-white border-4 border-[#2C2624] p-6 sm:p-8 shadow-[4px_4px_0px_#2C2624] space-y-6 text-[#2C2624]">
             <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-black uppercase tracking-tight text-[#2C2624]">
@@ -1071,7 +1071,7 @@ export default function VendorPortalPage() {
 
       {/* TAB 3: MY SUBMITTED QUOTES */}
       {activeTab === "quotes" && (
-        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-black uppercase text-[#2C2624]">My Submitted Quotations</h2>
@@ -1132,7 +1132,7 @@ export default function VendorPortalPage() {
       )}
       {/* TAB 5: VENDOR PURCHASE ORDERS & DELIVERY SCHEDULING */}
       {activeTab === "orders" && (
-        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-black uppercase text-[#2C2624]">Awarded Purchase Orders</h2>
@@ -1181,7 +1181,7 @@ export default function VendorPortalPage() {
 
       {/* TAB 6: WHATSAPP NOTIFICATIONS & CONSENT */}
       {activeTab === "whatsapp" && (
-        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[8px_8px_0px_#2C2624] space-y-5">
+        <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] space-y-5">
           <div className="border-b-2 border-[#2C2624] pb-3">
             <h2 className="text-xl font-black uppercase text-[#2C2624]">WhatsApp Notifications</h2>
             <p className="text-xs font-bold text-[#2C2624] mt-1">

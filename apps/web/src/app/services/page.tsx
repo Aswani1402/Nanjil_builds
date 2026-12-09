@@ -64,7 +64,7 @@ export default function ServicesPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 selection:bg-[#FFE1C3] selection:text-[#2C2624]">
-      <div className="bg-white border-4 border-[#2C2624] p-6 sm:p-10 shadow-[8px_8px_0px_#2C2624]">
+      <div className="bg-white border-4 border-[#2C2624] p-6 sm:p-10 shadow-[4px_4px_0px_#2C2624]">
         <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-3 py-1 text-xs font-black uppercase tracking-wider border-2 border-[#2C2624] mb-3 shadow-[2px_2px_0px_#2C2624]">
           LIVE SERVICE &amp; RENTAL TAXONOMY
         </div>
@@ -141,11 +141,11 @@ export default function ServicesPage() {
 
       {/* Services Grid */}
       {loading ? (
-        <div className="py-16 text-center font-black uppercase text-xs border-4 border-[#2C2624] bg-white shadow-[6px_6px_0px_#2C2624]">
+        <div className="py-16 text-center font-black uppercase text-xs border-4 border-[#2C2624] bg-white shadow-[4px_4px_0px_#2C2624]">
           Loading persisted services &amp; rental offerings...
         </div>
       ) : services.length === 0 ? (
-        <div className="p-10 border-4 border-[#2C2624] bg-white shadow-[6px_6px_0px_#2C2624] text-center space-y-3">
+        <div className="p-10 border-4 border-[#2C2624] bg-white shadow-[4px_4px_0px_#2C2624] text-center space-y-3">
           <h2 className="text-lg font-black uppercase">No matching services found</h2>
           <p className="text-xs font-bold text-[#2C2624]">
             Try clearing your search or category filter, or post a custom service RFQ directly.
@@ -162,13 +162,10 @@ export default function ServicesPage() {
           {services.map((svc) => (
             <div
               key={svc.id}
-              className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] flex flex-col justify-between space-y-4"
+              className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] flex flex-col justify-between space-y-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="font-mono text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] bg-[#FFE1C3] text-[#2C2624]">
-                    {svc.service_code}
-                  </span>
                   <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-[#2C2624] bg-white text-[#2C2624]">
                     {svc.mapped_providers_count} {svc.mapped_providers_count === 1 ? "provider" : "providers"}
                   </span>

@@ -884,7 +884,10 @@ export async function createIntegrationApiKey(user: SessionUser, body: any) {
   if (!org) return errResp(403, "Builder or administrator organization required.");
   const intg = await getOrCreateOrgIntegration(org);
 
-  const rawKey = `nb_live_${crypto.randomBytes(24).toString("base64url")}`;
+  const keyMode = (process.env.INTEGRATION_KEY_MODE || process.env.NANJIL_INTEGRATION_KEY_MODE || '').trim().toLowerCase();
+  const isLiveKeyMode = keyMode === 'live' || process.env.VERCEL_ENV === 'production';
+  const keyPrefixEnv = isLiveKeyMode ? 'nb_live_' : 'nb_test_';
+  const rawKey = keyPrefixEnv + crypto.randomBytes(24).toString('base64url');
   const keyPrefix = rawKey.slice(0, 16);
   const keyHash = hashApiKey(rawKey);
 

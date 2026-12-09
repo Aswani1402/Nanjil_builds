@@ -290,7 +290,7 @@ export default function VendorsDirectoryPage() {
       </div>
 
       {/* Search & filters */}
-      <div className="space-y-3 border-2 border-[#2C2624] bg-white p-4 shadow-[6px_6px_0px_#2C2624] sm:p-5">
+      <div className="space-y-3 border-2 border-[#2C2624] bg-white p-4 shadow-[4px_4px_0px_#2C2624] sm:p-5">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <input
             type="text"
@@ -347,7 +347,7 @@ export default function VendorsDirectoryPage() {
                   className={controlClass}
                 />
                 {materialPickerOpen && materialOptions.length > 0 && (
-                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[5px_5px_0px_#2C2624]">
+                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[3px_3px_0px_#2C2624]">
                     {materialOptions.map((m) => (
                       <li key={m.id}>
                         <button
@@ -401,7 +401,7 @@ export default function VendorsDirectoryPage() {
                   className={controlClass}
                 />
                 {servicePickerOpen && serviceOptions.length > 0 && (
-                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[5px_5px_0px_#2C2624]">
+                  <ul className="absolute z-30 mt-1 w-full border-2 border-[#2C2624] bg-white shadow-[3px_3px_0px_#2C2624]">
                     {serviceOptions.map((s) => (
                       <li key={s.id}>
                         <button
@@ -438,11 +438,11 @@ export default function VendorsDirectoryPage() {
 
       {/* Vendors grid */}
       {loading ? (
-        <div className="border-4 border-[#2C2624] bg-white py-16 text-center text-sm font-black uppercase tracking-wide text-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
+        <div className="border-4 border-[#2C2624] bg-white py-16 text-center text-sm font-black uppercase tracking-wide text-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
           Loading vendor directory…
         </div>
       ) : vendors.length === 0 ? (
-        <div className="border-4 border-[#2C2624] bg-white py-16 text-center shadow-[6px_6px_0px_#2C2624]">
+        <div className="border-4 border-[#2C2624] bg-white py-16 text-center shadow-[4px_4px_0px_#2C2624]">
           <p className="text-sm font-black uppercase tracking-wide text-[#2C2624]">
             No vendors match these filters.
           </p>
@@ -455,7 +455,7 @@ export default function VendorsDirectoryPage() {
           {vendors.map((v) => (
             <div
               key={v.id}
-              className="flex flex-col justify-between space-y-4 border-2 border-[#2C2624] bg-white p-5 shadow-[5px_5px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[7px_7px_0px_#2C2624]"
+              className="flex flex-col justify-between space-y-4 border-2 border-[#2C2624] bg-white p-5 shadow-[3px_3px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#2C2624]"
             >
               <div className="space-y-2.5">
                 <div className="flex justify-between items-start gap-2">
@@ -541,7 +541,7 @@ export default function VendorsDirectoryPage() {
       {/* Claim Modal */}
       {claimVendorId && (
         <div className="fixed inset-0 bg-[#2C2624]/70 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[8px_8px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
+          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[4px_4px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-black uppercase tracking-tight text-[#2C2624]">
               Claim Vendor Profile
             </h3>

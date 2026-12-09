@@ -28,7 +28,7 @@ export default async function HomePage() {
     <div className="space-y-16 bg-[#FEF7EC] py-10 text-[#2C2624] sm:space-y-20 sm:py-16">
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-8 border-4 border-[#2C2624] bg-white p-6 shadow-[8px_8px_0px_#2C2624] sm:p-10 lg:grid-cols-12 lg:p-12">
+        <div className="grid grid-cols-1 items-center gap-8 border-4 border-[#2C2624] bg-white p-6 shadow-[4px_4px_0px_#2C2624] sm:p-10 lg:grid-cols-12 lg:p-12">
           <div className="space-y-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 border-2 border-[#2C2624] bg-[#FFE1C3] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[#2C2624]">
               <NanjilBuildsMark size={18} />
@@ -73,7 +73,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 gap-4 lg:col-span-5">
             <Link
               href="/vendors"
-              className="flex flex-col justify-between border-2 border-[#2C2624] bg-[#B94D24] p-5 text-white shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#2C2624]"
+              className="flex flex-col justify-between border-2 border-[#2C2624] bg-[#B94D24] p-5 text-white shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#2C2624]"
             >
               <div className="text-[10px] font-black uppercase tracking-wider text-white/90">
                 Listed Suppliers
@@ -90,7 +90,7 @@ export default async function HomePage() {
 
             <Link
               href="/catalogue"
-              className="flex flex-col justify-between border-2 border-[#2C2624] bg-[#FFE1C3] p-5 text-[#2C2624] shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#2C2624]"
+              className="flex flex-col justify-between border-2 border-[#2C2624] bg-[#FFE1C3] p-5 text-[#2C2624] shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#2C2624]"
             >
               <div className="text-[10px] font-black uppercase tracking-wider">Materials Catalogue</div>
               <div className="mt-3">
@@ -105,7 +105,7 @@ export default async function HomePage() {
 
             <Link
               href="/services"
-              className="flex flex-col justify-between border-2 border-[#2C2624] bg-white p-5 text-[#2C2624] shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#2C2624]"
+              className="flex flex-col justify-between border-2 border-[#2C2624] bg-white p-5 text-[#2C2624] shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#2C2624]"
             >
               <div className="text-[10px] font-black uppercase tracking-wider text-[#B94D24]">
                 Services &amp; Rentals
@@ -135,12 +135,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Taxonomy */}
+      {/* Construction Materials */}
       <section className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-2 border-b-4 border-[#2C2624] pb-3 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-2xl font-black uppercase tracking-tight text-[#2C2624] sm:text-3xl">
-              Construction Material Taxonomy
+              Construction Materials
             </h2>
             <p className="mt-1 text-xs font-bold text-[#2C2624]/70 sm:text-sm">
               {stats.categoriesCount} primary classifications &bull; {stats.subcategoriesCount}{" "}
@@ -160,7 +160,7 @@ export default async function HomePage() {
             <Link
               key={c.id}
               href={`/catalogue?category=${encodeURIComponent(c.name)}`}
-              className="group flex flex-col justify-between border-2 border-[#2C2624] bg-white p-5 shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-1 hover:bg-[#FEF7EC] hover:shadow-[6px_6px_0px_#2C2624]"
+              className="group flex flex-col justify-between border-2 border-[#2C2624] bg-white p-5 shadow-[4px_4px_0px_#2C2624] transition hover:-translate-y-1 hover:bg-[#FEF7EC] hover:shadow-[4px_4px_0px_#2C2624]"
             >
               <div>
                 <div className="mb-2 flex items-start justify-between gap-2">
@@ -187,7 +187,7 @@ export default async function HomePage() {
 
       {/* Lifecycle */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="space-y-8 border-4 border-[#2C2624] bg-[#2C2624] p-6 text-white shadow-[8px_8px_0px_#B94D24] sm:p-10">
+        <div className="space-y-8 border-4 border-[#2C2624] bg-[#2C2624] p-6 text-white shadow-[4px_4px_0px_#B94D24] sm:p-10">
           <div className="flex flex-col justify-between gap-4 border-b-2 border-white/15 pb-5 sm:flex-row sm:items-end">
             <div className="space-y-2">
               <span className="inline-block border-2 border-[#2C2624] bg-[#FFE1C3] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#2C2624]">

@@ -251,7 +251,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#2C2624] pb-3">
           <div>
             <h2 className="text-lg font-black uppercase text-[#2C2624]">
@@ -465,7 +465,7 @@ export default function VendorCatalogManager({ token }: VendorCatalogManagerProp
                       >
                         <div className="font-black">{m.name}</div>
                         <div className="text-[10px] text-[#2C2624]">
-                          {m.material_code || m.id} &bull; Default Unit: {m.unit}
+                          Default Unit: {m.unit}
                         </div>
                       </button>
                     ))}

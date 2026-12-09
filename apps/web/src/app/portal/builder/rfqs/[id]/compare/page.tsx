@@ -94,7 +94,7 @@ export default function CompareQuotesPage() {
   if (authRequired) {
     return (
       <div className="max-w-lg mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase text-[#2C2624]">Builder Sign In Required</h1>
           <p className="text-xs font-bold text-[#2C2624]">
             Sign in with your Builder account to compare supplier quotations and issue Purchase Orders for this RFQ.
@@ -113,7 +113,7 @@ export default function CompareQuotesPage() {
   if (loadError) {
     return (
       <div className="max-w-lg mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase text-[#2C2624]">Unable to Load Matrix</h1>
           <p className="text-xs font-bold text-[#7D301A]">{loadError}</p>
           <Link

@@ -207,7 +207,7 @@ export default function PublicVendorQuoteFormPage() {
   if (error || !formInfo) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase text-[#2C2624]">Quotation Form Not Found</h1>
           <p className="text-xs font-bold text-[#2C2624]">{error || "Invalid or expired RFQ link."}</p>
           <Link
@@ -224,7 +224,7 @@ export default function PublicVendorQuoteFormPage() {
   if (submittedQuote) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-14">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[10px_10px_0px_#2C2624] space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] space-y-6">
           <div className="inline-block bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs px-3 py-1 border-2 border-[#2C2624]">
             ✓ QUOTATION SUBMITTED SUCCESSFULLY
           </div>
@@ -270,7 +270,7 @@ export default function PublicVendorQuoteFormPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] p-6 sm:p-8 space-y-6">
+      <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-8 space-y-6">
         {/* Form Header */}
         <div className="border-b-3 border-[#2C2624] pb-4 flex flex-col sm:flex-row justify-between sm:items-start gap-3">
           <div>

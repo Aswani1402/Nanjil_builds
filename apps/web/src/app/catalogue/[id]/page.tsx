@@ -115,7 +115,7 @@ export default function MaterialDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-white py-20 text-center font-black uppercase text-[#2C2624]">
-        <div className="inline-block p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
+        <div className="inline-block p-6 border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
           Loading Material Specifications...
         </div>
       </div>
@@ -125,7 +125,7 @@ export default function MaterialDetailPage() {
   if (error || !material) {
     return (
       <div className="max-w-3xl mx-auto py-20 px-4 text-center">
-        <div className="border-4 border-[#2C2624] p-8 bg-white shadow-[8px_8px_0px_#2C2624] space-y-4">
+        <div className="border-4 border-[#2C2624] p-8 bg-white shadow-[4px_4px_0px_#2C2624] space-y-4">
           <span className="bg-[#B94D24] text-white px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624]">
             404 NOT FOUND
           </span>
@@ -159,12 +159,12 @@ export default function MaterialDetailPage() {
             ← Back to Catalogue
           </Link>
           <span className="font-mono text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624]">
-            {material.material_code ? `${material.material_code} • ` : ""}ID: {material.id}
+            {material.category?.name || material.subcategory_name || "Materials"}
           </span>
         </div>
 
         {/* Material Specification Card (Neo-Brutalist) */}
-        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8 space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-8 space-y-6">
           <div>
             <div className="inline-block bg-[#B94D24] text-white px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] mb-3">
               {material.category?.name || "General"} &bull; {material.subcategory?.name || "Standard"}
@@ -332,7 +332,7 @@ export default function MaterialDetailPage() {
             </div>
           ) : !vendorsData || vendorsData.vendors.length === 0 ? (
             /* EMPTY STATE */
-            <div className="border-4 border-[#2C2624] bg-white p-8 shadow-[6px_6px_0px_#2C2624] text-center space-y-4">
+            <div className="border-4 border-[#2C2624] bg-white p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
               <span className="inline-block bg-[#2C2624] text-white text-xs font-black uppercase px-3 py-1 border-2 border-[#2C2624]">
                 NO MATCHING SUPPLIERS LISTED
               </span>
@@ -365,7 +365,7 @@ export default function MaterialDetailPage() {
                 return (
                   <div
                     key={vendor.vendor_id}
-                    className="border-4 border-[#2C2624] bg-white shadow-[6px_6px_0px_#2C2624] p-6 flex flex-col justify-between space-y-4"
+                    className="border-4 border-[#2C2624] bg-white shadow-[4px_4px_0px_#2C2624] p-6 flex flex-col justify-between space-y-4"
                   >
                     <div>
                       {/* Top Badges */}

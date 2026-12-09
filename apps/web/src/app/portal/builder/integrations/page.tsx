@@ -39,6 +39,26 @@ export default function BuilderIntegrationsPage() {
   ]);
   const [webhookEnabled, setWebhookEnabled] = useState<boolean>(true);
   const [revealedWebhookSecret, setRevealedWebhookSecret] = useState<string | null>(null);
+  const [connectionTest, setConnectionTest] = useState<any>(null);
+  const [isTestingConnection, setIsTestingConnection] = useState<boolean>(false);
+  const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+
+  const configuredPublicOrigin = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+  const browserOrigin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+  const appOrigin = configuredPublicOrigin || browserOrigin;
+  const apiBaseUrl = appOrigin ? `${appOrigin}/api/v1` : "/api/v1";
+  const isLocalOrigin = !appOrigin || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(appOrigin);
+  const keyEnvironmentLabel = isLocalOrigin ? "local/test" : "deployment-configured";
+
+  const copyText = async (label: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedLabel(label);
+      setTimeout(() => setCopiedLabel(null), 2000);
+    } catch {
+      setError("Copy failed. Select the value and copy it manually.");
+    }
+  };
 
   const loadConfig = async (authToken: string) => {
     try {
@@ -155,15 +175,36 @@ export default function BuilderIntegrationsPage() {
   const handleTestWebhook = async () => {
     setError(null);
     setNotice(null);
+    setConnectionTest(null);
+    setIsTestingConnection(true);
+    const startedAt = new Date().toISOString();
     try {
       const res: any = await fetchApi("/integrations/webhook/test", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      setNotice(`Test webhook status: ${res.status}${res.http_status ? ` (HTTP ${res.http_status})` : ""}`);
+      const result = {
+        checked_at: startedAt,
+        status: res.status || "unknown",
+        http_status: res.http_status ?? null,
+        auth: "valid builder session",
+        delivery_id: res.delivery_id || null,
+        error: res.error || null,
+      };
+      setConnectionTest(result);
+      setNotice(`Test webhook result: ${result.status}${result.http_status ? ` (HTTP ${result.http_status})` : ""}`);
       await loadConfig(token);
     } catch (err: any) {
+      setConnectionTest({
+        checked_at: startedAt,
+        status: "failed",
+        http_status: null,
+        auth: "failed",
+        error: err?.message || "Failed to send test webhook.",
+      });
       setError(err?.message || "Failed to send test webhook.");
+    } finally {
+      setIsTestingConnection(false);
     }
   };
 
@@ -253,6 +294,60 @@ export default function BuilderIntegrationsPage() {
           ⚠ {error}
         </div>
       )}
+
+      {/* API base URL + connection test */}
+      <section className="border-4 border-[#2C2624] bg-white p-6 shadow-[4px_4px_0px_#2C2624] space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#2C2624] pb-2">
+          <div>
+            <h2 className="text-base font-black uppercase">0. Integration Contract &amp; API Base URL</h2>
+            <p className="mt-1 text-xs font-bold text-[#2C2624]/70">
+              Two different directions are configured on this page. (A) <strong>Inbound to NanjilBuilds</strong>: your external builder/ERP app calls the NanjilBuilds API base URL below using a NanjilBuilds API key in the <code>Authorization: Bearer</code> header; <code>POST /integrations/requirements</code> also requires a fresh <code>Idempotency-Key</code>. (B) <strong>Outbound from NanjilBuilds</strong>: NanjilBuilds POSTs signed event JSON to the webhook receiver URL you provide in section 3. NanjilBuilds does not expose a builder-owned inbound webhook receiver endpoint; inbound integration uses the authenticated REST API only. The shown origin follows the current deployment; set <code>NEXT_PUBLIC_APP_URL</code> or <code>NEXT_PUBLIC_SITE_URL</code> to the canonical public origin before go-live.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => copyText("api-base-url", apiBaseUrl)}
+            className="border-2 border-[#2C2624] bg-[#FFE1C3] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_#2C2624] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B94D24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FEF7EC]"
+          >
+            {copiedLabel === "api-base-url" ? "✓ Copied" : "Copy API Base URL"}
+          </button>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-black uppercase">NanjilBuilds API Base URL (inbound: your app &rarr; NanjilBuilds)</label>
+          <input
+            type="text"
+            readOnly
+            value={apiBaseUrl}
+            onClick={(e) => (e.target as HTMLInputElement).select()}
+            className="w-full border-2 border-[#2C2624] bg-[#FEF7EC] p-2.5 font-mono text-xs font-bold text-[#2C2624]"
+          />
+          <p className="mt-1 text-[10px] font-bold text-[#2C2624]/60">
+            Inbound request example: <code>POST {apiBaseUrl}/integrations/requirements</code> with <code>Authorization: Bearer &lt;NANJILBUILDS_API_KEY&gt;</code> and a fresh <code>Idempotency-Key</code>. Do not POST this to your webhook receiver URL; the receiver URL in section 3 is for outbound events from NanjilBuilds.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleTestWebhook}
+            disabled={isTestingConnection}
+            title="Sends one signed webhook.test event to the configured outbound receiver URL. It does not test inbound API-key auth."
+            className="border-2 border-[#2C2624] bg-[#B94D24] px-4 py-2.5 text-xs font-black uppercase text-white shadow-[3px_3px_0px_#2C2624] transition hover:bg-[#7D301A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B94D24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FEF7EC]"
+          >
+            {isTestingConnection ? "Sending test webhook…" : "Send Test Webhook Delivery"}
+          </button>
+          {connectionTest && (
+            <div role="status" className="min-w-0 flex-1 border-2 border-[#2C2624] bg-[#FEF7EC] px-3 py-2 text-xs font-bold text-[#2C2624]">
+              <span className="font-black uppercase">Result:</span> {String(connectionTest.status)}
+              {connectionTest.http_status ? ` · HTTP ${connectionTest.http_status}` : ""}
+              {` · Portal session: ${connectionTest.auth}`}
+              {` · Checked: ${connectionTest.checked_at}`}
+              {connectionTest.error ? ` · ${connectionTest.error}` : ""}
+            </div>
+          )}
+        </div>
+      </section>
       {notice && (
         <div className="p-4 bg-[#FFE1C3]/30 border-3 border-[#2C2624] text-[#2C2624] text-xs font-black uppercase">
           ✓ {notice}
@@ -333,9 +428,9 @@ export default function BuilderIntegrationsPage() {
         {/* API KEYS */}
         <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-5">
           <div className="border-b-2 border-[#2C2624] pb-2">
-            <h2 className="text-base font-black uppercase">2. API Keys (Bearer Token Auth)</h2>
+            <h2 className="text-base font-black uppercase">2. NanjilBuilds API Keys (inbound Bearer auth)</h2>
             <p className="text-xs font-bold text-[#2C2624] mt-0.5">
-              Hashed at rest with SHA-256. Keys can be rotated or revoked with zero downtime.
+              These keys authenticate your external app to the NanjilBuilds inbound API. Environment label: <span className="font-black">{keyEnvironmentLabel}</span> (<code>nb_test_</code> for local/test, <code>nb_live_</code> only in explicitly configured live mode). Keys are shown once, stored only as a SHA-256 hash, and can be revoked immediately; rotation creates a new key and revokes the old one.
             </p>
           </div>
 
@@ -361,13 +456,22 @@ export default function BuilderIntegrationsPage() {
               <div className="text-xs font-black uppercase text-[#2C2624]">
                 Copy API Key Now (Shown Once Only):
               </div>
-              <input
-                type="text"
-                readOnly
-                value={revealedApiKey}
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="w-full p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={revealedApiKey}
+                  onClick={(e) => (e.target as HTMLInputElement).select()}
+                  className="flex-1 p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => copyText("api-key", revealedApiKey)}
+                  className="border-2 border-[#2C2624] bg-[#FFE1C3] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_#2C2624]"
+                >
+                  {copiedLabel === "api-key" ? "✓ Copied" : "Copy"}
+                </button>
+              </div>
             </div>
           )}
 
@@ -404,15 +508,15 @@ export default function BuilderIntegrationsPage() {
         {/* OUTGOING WEBHOOKS */}
         <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-5">
           <div className="border-b-2 border-[#2C2624] pb-2">
-            <h2 className="text-base font-black uppercase">3. Outgoing Webhooks (HMAC Signed)</h2>
+            <h2 className="text-base font-black uppercase">3. Your Webhook Receiver URL (outbound: NanjilBuilds &rarr; your app)</h2>
             <p className="text-xs font-bold text-[#2C2624] mt-0.5">
-              Retries automatically at 1m, 5m, 30m, 2h, and 12h. Header: <code>X-Nanjil-Signature</code>.
+              Direction: NanjilBuilds sends POST requests to the receiver URL you configure below. Headers: <code>Content-Type: application/json</code>, <code>User-Agent: NanjilBuilds-Webhooks/1.0</code>, <code>X-Nanjil-Event</code>, <code>X-Nanjil-Event-Id</code>, <code>X-Nanjil-Timestamp</code>, and <code>X-Nanjil-Signature: sha256=&lt;HMAC(secret, timestamp + "." + rawBody)&gt;</code>. Verify the signature over the raw request body before parsing, reject stale timestamps, and deduplicate by event ID. Retries at 1m, 5m, 30m, 2h, and 12h; a 2xx response marks delivery complete.
             </p>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-black uppercase mb-1">HTTPS Webhook Endpoint URL</label>
+              <label className="block text-xs font-black uppercase mb-1">Your HTTPS Webhook Receiver URL (NanjilBuilds sends events here)</label>
               <input
                 type="url"
                 value={webhookUrl}
@@ -454,13 +558,22 @@ export default function BuilderIntegrationsPage() {
             {revealedWebhookSecret && (
               <div className="p-3 bg-[#FFE1C3]/20 border-2 border-[#2C2624] space-y-1">
                 <div className="text-xs font-black uppercase">Webhook HMAC Secret (Shown Once Only):</div>
-                <input
-                  type="text"
-                  readOnly
-                  value={revealedWebhookSecret}
-                  onClick={(e) => (e.target as HTMLInputElement).select()}
-                  className="w-full p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={revealedWebhookSecret}
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                    className="flex-1 p-2 bg-white border-2 border-[#2C2624] font-mono text-xs font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => copyText("webhook-secret", revealedWebhookSecret)}
+                    className="border-2 border-[#2C2624] bg-[#FFE1C3] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_#2C2624]"
+                  >
+                    {copiedLabel === "webhook-secret" ? "✓ Copied" : "Copy"}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -564,10 +677,10 @@ export default function BuilderIntegrationsPage() {
       {/* AMAL QUICK START SNIPPET */}
       <div className="bg-[#2C2624] text-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#B94D24] space-y-3">
         <h2 className="text-sm font-black uppercase text-[#B94D24]">
-          Amal / External Builder ERP Integration Contract
+          Inbound Builder API Contract (Your App &rarr; NanjilBuilds)
         </h2>
-        <p className="text-xs text-[#2C2624] font-bold">
-          Send a Purchase Request (Indent) with your Bearer API Key and an Idempotency-Key. NanjilBuilds creates the Requirement + RFQ automatically and delivers vendor quote links and rates via webhook:
+        <p className="text-xs text-[#FEF7EC]/90 font-bold">
+          Direction: your builder/ERP app calls the NanjilBuilds REST API with a Bearer API key and an Idempotency-Key. NanjilBuilds creates the Requirement + RFQ. Outbound quote/RFQ/PO events are delivered separately to your webhook receiver URL (section 3) using HMAC signatures. There is no NanjilBuilds-owned inbound webhook receiver for builder ERP events; use this authenticated REST API for inbound requests.
         </p>
         <pre className="p-3 bg-[#2C2624] border border-[#2C2624] font-mono text-[11px] overflow-x-auto text-[#7D301A]">
 {`POST /api/v1/integrations/requirements

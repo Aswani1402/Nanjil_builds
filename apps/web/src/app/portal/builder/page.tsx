@@ -682,7 +682,7 @@ export default function BuilderPortalPage() {
   if (!isLoggedIn && !loading) {
     return (
       <div className="portal-shell min-h-[75vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-6">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-6">
           <div className="w-16 h-16 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-3xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🔒
           </div>
@@ -874,7 +874,7 @@ export default function BuilderPortalPage() {
                 {/* 1. Active Projects */}
                 <div
                   onClick={() => setActiveTab("projects")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     01. Active Projects
@@ -890,7 +890,7 @@ export default function BuilderPortalPage() {
                 {/* 2. Purchase Requests */}
                 <div
                   onClick={() => setActiveTab("requests")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     02. Purchase Requests
@@ -906,7 +906,7 @@ export default function BuilderPortalPage() {
                 {/* 3. RFQs Awaiting Quotations */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     03. Awaiting RFQs
@@ -922,7 +922,7 @@ export default function BuilderPortalPage() {
                 {/* 4. Quotations Received */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     04. Quotes Received
@@ -938,7 +938,7 @@ export default function BuilderPortalPage() {
                 {/* 5. Comparison Pending */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     05. Comparison Pending
@@ -954,7 +954,7 @@ export default function BuilderPortalPage() {
                 {/* 6. Approvals Pending */}
                 <div
                   onClick={() => setActiveTab("rfqs")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     06. Approvals Pending
@@ -970,7 +970,7 @@ export default function BuilderPortalPage() {
                 {/* 7. Supplier POs Issued */}
                 <div
                   onClick={() => setActiveTab("pos")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     07. POs Issued
@@ -986,7 +986,7 @@ export default function BuilderPortalPage() {
                 {/* 8. Deliveries Pending */}
                 <div
                   onClick={() => setActiveTab("pos")}
-                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[6px_6px_0px_#2C2624] transition-all"
+                  className="bg-white border-3 border-[#2C2624] p-4 shadow-[4px_4px_0px_#2C2624] cursor-pointer hover:-translate-y-1 hover:shadow-[4px_4px_0px_#2C2624] transition-all"
                 >
                   <span className="text-[10px] font-black uppercase text-[#2C2624]/70 tracking-wider">
                     08. Deliveries Pending
@@ -1004,7 +1004,7 @@ export default function BuilderPortalPage() {
             {/* Split View: Recent Requests & Audit Timeline */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Recent Requests Section */}
-              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[4px_4px_0px_#2C2624]">
                 <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3 mb-4">
                   <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
                     Recent Purchase Requests
@@ -1055,7 +1055,7 @@ export default function BuilderPortalPage() {
               </div>
 
               {/* Audit Timeline Section */}
-              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[4px_4px_0px_#2C2624]">
                 <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3 mb-4">
                   <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
                     Audit Activity Timeline
@@ -1121,7 +1121,7 @@ export default function BuilderPortalPage() {
 
             {/* Projects Grid */}
             {projects.length === 0 ? (
-              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[4px_4px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Projects Found</h3>
                 <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Create your first project to start generating purchase requests and broadcasting RFQs.
@@ -1139,7 +1139,7 @@ export default function BuilderPortalPage() {
                 {projects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[5px_5px_0px_#2C2624] flex flex-col justify-between"
+                    className="border-3 border-[#2C2624] p-5 bg-white shadow-[3px_3px_0px_#2C2624] flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex justify-between items-start gap-2 mb-2">
@@ -1239,7 +1239,7 @@ export default function BuilderPortalPage() {
             </div>
 
             {requirements.length === 0 ? (
-              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[4px_4px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Purchase Requests</h3>
                 <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   No material requirements have been drafted or submitted.
@@ -1362,7 +1362,7 @@ export default function BuilderPortalPage() {
             </div>
 
             {rfqs.length === 0 ? (
-              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[4px_4px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Active RFQs</h3>
                 <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Create a purchase request to broadcast RFQ invitations to matching vendors.
@@ -1444,7 +1444,7 @@ export default function BuilderPortalPage() {
             </div>
 
             {pos.length === 0 ? (
-              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[6px_6px_0px_#2C2624]">
+              <div className="border-4 border-[#2C2624] p-8 text-center bg-white shadow-[4px_4px_0px_#2C2624]">
                 <h3 className="text-lg font-black uppercase">No Purchase Orders Issued</h3>
                 <p className="text-xs font-bold uppercase text-[#2C2624]/60 mt-1">
                   Authorize awarded quotations to generate official supplier purchase orders.
@@ -1521,7 +1521,7 @@ export default function BuilderPortalPage() {
          ======================================================== */}
       {showCreateProject && (
         <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-lg w-full p-6 sm:p-8 space-y-6">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-lg w-full p-6 sm:p-8 space-y-6">
             <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <h2 className="text-xl font-black uppercase tracking-tight">
                 Create Construction Project
@@ -1632,7 +1632,7 @@ export default function BuilderPortalPage() {
          ======================================================== */}
       {selectedProject && (
         <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <div>
                 <span className="font-mono text-xs font-black uppercase px-2 py-0.5 bg-[#2C2624] text-white">
@@ -1791,7 +1791,7 @@ export default function BuilderPortalPage() {
          ======================================================== */}
       {showAmalModal && (
         <div className="fixed inset-0 z-50 bg-[#2C2624]/70 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] max-w-xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
               <div>
                 <span className="bg-[#B94D24] text-white font-black uppercase text-[10px] px-2 py-0.5 border border-[#2C2624]">
@@ -1913,7 +1913,7 @@ export default function BuilderPortalPage() {
          ======================================================== */}
       {showCreateRfqModal && rfqRequirement && (
         <div className="fixed inset-0 z-50 bg-[#2C2624]/75 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-[#2C2624] shadow-[12px_12px_0px_#2C2624] max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b-4 border-[#2C2624] pb-4">
               <div>
@@ -2325,7 +2325,7 @@ export default function BuilderPortalPage() {
          ======================================================== */}
       {selectedRfqDetail && (
         <div className="fixed inset-0 z-50 bg-[#2C2624]/75 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-[#2C2624] shadow-[12px_12px_0px_#2C2624] max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-start border-b-4 border-[#2C2624] pb-3">
               <div>
                 <div className="flex items-center gap-2">

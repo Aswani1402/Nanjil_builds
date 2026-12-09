@@ -84,12 +84,6 @@ export default function TopNav() {
   const isVendorUser = Boolean(
     currentUser && (currentUser.org_type === "vendor" || currentUser.role === "vendor_admin")
   );
-  const rfqActive = Boolean(
-    pathname === "/portal/builder" ||
-      pathname === "/portal/vendor" ||
-      pathname.startsWith("/portal/builder/rfqs/") ||
-      pathname.startsWith("/portal/builder/rfqs")
-  );
   const purchaseActive = pathname === "/purchase-management" || pathname.startsWith("/purchase-management/");
 
   const handleSelectLocation = (newLoc: string) => {
@@ -108,21 +102,6 @@ export default function TopNav() {
     setCurrentUser(null);
     setUserMenuOpen(false);
     router.push("/");
-  };
-
-  const handleRfqsClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!currentUser) {
-      setSignInPrompt("Sign in to view or manage active RFQs");
-      setSignInNextPath("/portal/builder");
-      setSignInModalOpen(true);
-      return;
-    }
-    if (isVendorUser) {
-      router.push("/portal/vendor");
-    } else {
-      router.push("/portal/builder");
-    }
   };
 
   const handlePostRequirementClick = (e: React.MouseEvent) => {
@@ -219,14 +198,6 @@ export default function TopNav() {
               })}
               <button
                 type="button"
-                onClick={handleRfqsClick}
-                aria-current={rfqActive ? "page" : undefined}
-                className={navItemClass(rfqActive)}
-              >
-                RFQs
-              </button>
-              <button
-                type="button"
                 onClick={handlePurchaseManagementClick}
                 aria-current={purchaseActive ? "page" : undefined}
                 className={navItemClass(purchaseActive)}
@@ -284,7 +255,7 @@ export default function TopNav() {
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 z-50 mt-2 w-64 border-2 border-[#2C2624] bg-white py-1 text-[#2C2624] shadow-[5px_5px_0_0_#2C2624]"
+                      className="absolute right-0 z-50 mt-2 w-64 border-2 border-[#2C2624] bg-white py-1 text-[#2C2624] shadow-[3px_3px_0px_0_#2C2624]"
                     >
                       <div className="border-b-2 border-[#2C2624] px-4 py-2.5 text-xs">
                         <div className="truncate font-black uppercase">{currentUser.full_name}</div>
@@ -296,7 +267,7 @@ export default function TopNav() {
 
                       {currentUser.role === "admin" ? (
                         <>
-                          <Link role="menuitem" href="/portal/admin" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
+                          <Link role="menuitem" href="/admin" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
                             Platform Admin Console
                           </Link>
                           <Link role="menuitem" href="/portal/builder" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">

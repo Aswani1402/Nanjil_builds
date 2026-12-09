@@ -87,7 +87,7 @@ export default function LocationModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#2C2624]/60  animate-in fade-in duration-150">
       <div 
-        className="relative w-full max-w-lg bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 max-h-[90vh] flex flex-col"
+        className="relative w-full max-w-lg bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

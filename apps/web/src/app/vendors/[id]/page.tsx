@@ -98,10 +98,10 @@ export default function VendorDetailPage() {
         >
           ← Back to Vendor Directory
         </Link>
-        <span className="font-mono text-xs text-[#2C2624]/60">{vendor.id}</span>
+        <span className="text-xs font-black uppercase tracking-wide text-[#2C2624]/60">{vendor.town}</span>
       </div>
 
-      <div className="border-4 border-[#2C2624] bg-white p-6 shadow-[8px_8px_0px_#2C2624] space-y-6 sm:p-8">
+      <div className="border-4 border-[#2C2624] bg-white p-6 shadow-[4px_4px_0px_#2C2624] space-y-6 sm:p-8">
         <div className="flex justify-between items-start flex-wrap gap-3">
           <div>
             <h1 className="text-3xl font-black uppercase tracking-tight text-[#2C2624]">
@@ -218,7 +218,7 @@ export default function VendorDetailPage() {
 
       {claimOpen && (
         <div className="fixed inset-0 bg-[#2C2624]/70 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[8px_8px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
+          <div className="bg-[#FEF7EC] border-4 border-[#2C2624] shadow-[4px_4px_0px_#B94D24] max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-black uppercase tracking-tight text-[#2C2624]">
               Claim Profile for {vendor.name}
             </h3>

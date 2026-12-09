@@ -515,7 +515,7 @@ export default function RequirementFormView({
   };
 
   return (
-    <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] w-full p-6 sm:p-8 space-y-6">
+    <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] w-full p-6 sm:p-8 space-y-6">
       {/* Header matching Screenshot 2 */}
       <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3">
         <div>

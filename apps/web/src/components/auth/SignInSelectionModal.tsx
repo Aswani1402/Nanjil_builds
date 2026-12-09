@@ -29,7 +29,7 @@ export default function SignInSelectionModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#2C2624]/60  animate-in fade-in duration-150">
       <div
-        className="relative w-full max-w-2xl bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8"
+        className="relative w-full max-w-2xl bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}

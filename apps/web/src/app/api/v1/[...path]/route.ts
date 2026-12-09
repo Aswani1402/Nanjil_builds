@@ -396,9 +396,15 @@ async function listVendors(req: NextRequest) {
 
   const totalRow = await sqlOne<any>(`select count(*)::int as total from vendors v ${whereSql}`, params);
   if (num(totalRow?.total) === 0 && !materialId && !serviceId) {
-    // A configured but empty/unseeded branch should still expose the public
-    // bundled directory instead of stranding Vendors with an empty page.
-    return json(fallbackVendors(url.searchParams));
+    const sourceRow = await sqlOne<any>(
+      `select count(*)::int as total from vendors v where v.is_active = true and v.is_public_directory = true`
+    );
+    if (num(sourceRow?.total) === 0) {
+      console.warn("[vendors] vendors source is empty; using bundled public fallback");
+      return json(fallbackVendors(url.searchParams));
+    }
+    // A truthful filtered-zero result must remain zero.
+    return json({ total: 0, page, limit, pages: 1, items: [] });
   }
   const listParams = [...params, limit, (page - 1) * limit];
   const rows = await sql<any>(

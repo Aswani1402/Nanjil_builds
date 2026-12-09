@@ -143,7 +143,7 @@ export default function PostRequirementPage() {
   if (!token || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[#FEF7EC]">
-        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-5">
+        <div className="max-w-md w-full bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-5">
           <div className="w-14 h-14 bg-[#B94D24] text-white border-2 border-[#2C2624] flex items-center justify-center text-2xl font-black mx-auto shadow-[3px_3px_0px_#2C2624]">
             🔒
           </div>
@@ -173,7 +173,7 @@ export default function PostRequirementPage() {
   if (user.org_type === "vendor" && user.role !== "admin") {
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[8px_8px_0px_#2C2624] text-center space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
           <h1 className="text-xl font-black uppercase text-[#2C2624]">Builder Account Required</h1>
           <p className="text-xs font-bold text-[#2C2624]">
             Posting purchase requirements is reserved for Builder accounts. You are currently signed in as a Vendor.
@@ -209,7 +209,7 @@ export default function PostRequirementPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       {submittedResult ? (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[10px_10px_0px_#2C2624] p-6 sm:p-8 space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b-3 border-[#2C2624] pb-4">
             <div>
               <span className="bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-xs px-2.5 py-1 border-2 border-[#2C2624]">

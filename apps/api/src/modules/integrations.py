@@ -346,7 +346,10 @@ def generate_api_key(
     org = _ensure_builder_org(user, db)
     intg = _get_or_create_org_integration(db, org)
 
-    raw_key = f"nb_live_{secrets.token_urlsafe(24)}"
+    key_mode = (os.getenv("INTEGRATION_KEY_MODE") or os.getenv("NANJIL_INTEGRATION_KEY_MODE") or "").strip().lower()
+    live_mode = key_mode == "live" or (os.getenv("ENVIRONMENT") or "").strip().lower() == "production"
+    key_prefix_env = "nb_live_" if live_mode else "nb_test_"
+    raw_key = f"{key_prefix_env}{secrets.token_urlsafe(24)}"
     key_prefix = raw_key[:16]
     key_hash = _hash_api_key(raw_key)
 

@@ -20,6 +20,10 @@ export async function GET() {
        group by c.id, c.name, c.slug
        order by c.name asc`
     );
+    if (rows.length === 0) {
+      console.warn("[catalogue] categories source is empty; using bundled public fallback");
+      return NextResponse.json(fallbackCategories());
+    }
     return NextResponse.json(
       rows.map((r) => ({
         id: r.id,

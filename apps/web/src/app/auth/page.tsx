@@ -216,10 +216,10 @@ function AuthContent() {
         setSuccessMsg(`Login successful! Redirecting to ${role} portal...`);
 
         setTimeout(() => {
-          if (nextPath) {
+          if (nextPath && nextPath !== '/admin' && nextPath !== '/portal/admin') {
             router.push(nextPath);
           } else if (data.role === 'admin') {
-            router.push('/portal/admin');
+            router.push('/admin');
           } else if (data.org_type === 'vendor') {
             router.push('/portal/vendor');
           } else {
@@ -306,7 +306,7 @@ function AuthContent() {
         </div>
 
         {/* Neo-brutalist Main Card */}
-        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-10">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-10">
           
           {/* USER TYPE SELECTOR (Builder / Vendor only) */}
           <div className="mb-6">
@@ -766,7 +766,7 @@ export default function AuthPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-white flex items-center justify-center p-6">
-          <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[6px_6px_0px_#2C2624] font-black uppercase tracking-wider">
+          <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[4px_4px_0px_#2C2624] font-black uppercase tracking-wider">
             Loading Authentication...
           </div>
         </div>

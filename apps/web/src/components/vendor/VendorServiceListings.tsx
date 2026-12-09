@@ -105,7 +105,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
 
   return (
     <div className="space-y-6 text-[#2C2624]">
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-3">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#2C2624] pb-3">
           <div>
             <h2 className="text-lg font-black uppercase tracking-tight">Service Listings</h2>
@@ -146,7 +146,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
               <option value="">Select a service…</option>
               {filtered.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.service_code ? `${s.service_code} — ` : ""}{s.name}
+{s.name}
                   {s.service_category_name || s.category_name ? ` (${s.service_category_name || s.category_name})` : ""}
                 </option>
               ))}
@@ -190,7 +190,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
         </form>
       </div>
 
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624]">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624]">
         <h3 className="text-sm font-black uppercase border-b-2 border-[#2C2624] pb-2 mb-3">My Service Offerings</h3>
         {loading ? (
           <p className="text-xs font-bold text-[#2C2624]">Loading service listings…</p>
@@ -212,8 +212,7 @@ export default function VendorServiceListings({ token }: VendorServiceListingsPr
                 {listings.map((l) => (
                   <tr key={l.id} className="border-t border-[#2C2624] font-bold">
                     <td className="p-2">
-                      {l.service_code ? <span className="font-mono text-[10px]">{l.service_code} · </span> : null}
-                      {l.service_name || l.service_id}
+{l.service_name || "Service"}
                     </td>
                     <td className="p-2">{l.service_area || "—"}</td>
                     <td className="p-2">{l.pricing_unit || "—"}</td>

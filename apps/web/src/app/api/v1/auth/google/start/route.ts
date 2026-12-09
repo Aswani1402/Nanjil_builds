@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGoogleRedirectUri } from "@/lib/google-oauth";
+import {
+  createGoogleOAuthState,
+  getGoogleRedirectUri,
+  googleStateCookieOptions,
+  sanitizeGoogleNextPath,
+  GOOGLE_STATE_COOKIE_NAME,
+} from "@/lib/google-oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +22,8 @@ export async function GET(request: NextRequest) {
   }
 
   const role = request.nextUrl.searchParams.get("role") === "vendor" ? "vendor" : "builder";
-  const next = request.nextUrl.searchParams.get("next") || "";
-  const state = next && next.startsWith("/") ? `${role}|${next}` : role;
+  const next = sanitizeGoogleNextPath(request.nextUrl.searchParams.get("next"));
+  const state = createGoogleOAuthState(role, next);
   const redirectUri = getGoogleRedirectUri(request);
 
   const params = new URLSearchParams({
@@ -30,9 +36,11 @@ export async function GET(request: NextRequest) {
     prompt: "select_account",
   });
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     configured: true,
     redirect_uri: redirectUri,
     url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
   });
+  response.cookies.set(GOOGLE_STATE_COOKIE_NAME, state, googleStateCookieOptions(request));
+  return response;
 }

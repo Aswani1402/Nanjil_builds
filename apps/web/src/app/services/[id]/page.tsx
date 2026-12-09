@@ -79,7 +79,7 @@ export default function ServiceDetailPage() {
   if (error || !service) {
     return (
       <div className="max-w-3xl mx-auto py-20 px-4 text-center">
-        <div className="border-4 border-[#2C2624] p-8 bg-white shadow-[8px_8px_0px_#2C2624] space-y-4">
+        <div className="border-4 border-[#2C2624] p-8 bg-white shadow-[4px_4px_0px_#2C2624] space-y-4">
           <span className="bg-[#B94D24] text-white px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624]">
             404 NOT FOUND
           </span>
@@ -106,12 +106,12 @@ export default function ServiceDetailPage() {
           >
             ← Back to Services
           </Link>
-          <span className="font-mono text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624]">
-            {service.service_code || service.id}
+          <span className="text-xs font-black uppercase px-2 py-1 bg-white border-2 border-[#2C2624]">
+            {service.category?.name || "Services"}
           </span>
         </div>
 
-        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8 space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 sm:p-8 space-y-6">
           <div>
             <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-3 py-1 font-black uppercase text-xs border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] mb-3">
               {service.category?.name || "Services"} &bull; {String(service.provider_type || "service").replace("_", " ")}
@@ -213,7 +213,7 @@ export default function ServiceDetailPage() {
               Matching local service providers...
             </div>
           ) : !vendorsData || vendorsData.vendors.length === 0 ? (
-            <div className="border-4 border-[#2C2624] p-8 shadow-[6px_6px_0px_#2C2624] text-center space-y-4">
+            <div className="border-4 border-[#2C2624] p-8 shadow-[4px_4px_0px_#2C2624] text-center space-y-4">
               <span className="inline-block bg-[#2C2624] text-white text-xs font-black uppercase px-3 py-1">
                 NO DIRECT PROVIDERS LISTED YET
               </span>
@@ -244,7 +244,7 @@ export default function ServiceDetailPage() {
                 const renderCard = (v: ServiceProviderMatch) => (
                   <div
                     key={v.vendor_id}
-                    className="border-4 border-[#2C2624] bg-white shadow-[6px_6px_0px_#2C2624] p-6 flex flex-col justify-between space-y-4"
+                    className="border-4 border-[#2C2624] bg-white shadow-[4px_4px_0px_#2C2624] p-6 flex flex-col justify-between space-y-4"
                   >
                     <div>
                       <div className="flex flex-wrap justify-between gap-2 mb-3">

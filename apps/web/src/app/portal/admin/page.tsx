@@ -104,6 +104,10 @@ export default function AdminConsolePage() {
           loadAdminData(token);
           return;
         }
+        // Client hints never grant access; clear stale non-admin credentials
+        // from the admin surface. Server APIs independently enforce admin role.
+        localStorage.removeItem("nb_token");
+        localStorage.removeItem("nb_user");
       }
     } catch (e) {
       console.error(e);
@@ -342,66 +346,17 @@ export default function AdminConsolePage() {
   }
 
   if (!isLoggedIn) {
+    // Client-side role hints are never authorization. The dedicated admin
+    // login route handles credentials; admin APIs still enforce role server-side.
+    if (typeof window !== "undefined") {
+      window.location.replace("/login/admin");
+    }
     return (
-      <div className="portal-shell max-w-md mx-auto px-4 py-16">
-        <div className="bg-white border-4 border-[#2C2624] shadow-[8px_8px_0px_#2C2624] p-6 sm:p-8">
-          <div className="text-center mb-6">
-            <span className="bg-[#2C2624] text-white px-2.5 py-1 text-xs font-black uppercase tracking-wider border border-[#2C2624] mb-2 inline-block">
-              RESTRICTED ACCESS
-            </span>
-            <h1 className="text-2xl font-black uppercase text-[#2C2624] tracking-tight">
-              Platform Admin Console
-            </h1>
-            <p className="text-xs font-bold text-[#2C2624] mt-1">
-              Authorized personnel only. Enter admin credentials below.
-            </p>
-          </div>
-
-          {loginError && (
-            <div role="alert" className="mb-4 p-3 bg-[#FFE1C3] border-2 border-[#2C2624] text-xs font-black text-[#7D301A]">
-              ⚠️ {loginError}
-            </div>
-          )}
-
-          <form onSubmit={handleAdminLoginSubmit} noValidate className="space-y-4">
-            <div>
-              <label htmlFor="admin-email" className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
-                Admin Email Address
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@nanjilbuilds.in"
-                className="w-full p-2.5 text-xs font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="admin-password" className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full p-2.5 text-xs font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] focus:outline-none focus:ring-2 focus:ring-[#B94D24]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-[#B94D24] hover:bg-[#7D301A] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting ? "Authenticating..." : "Sign In to Admin Console →"}
-            </button>
-          </form>
+      <div className="portal-shell mx-auto max-w-md px-4 py-16">
+        <div className="border-4 border-[#2C2624] bg-white p-6 text-center shadow-[4px_4px_0px_#2C2624]">
+          <p className="text-xs font-black uppercase tracking-wide text-[#2C2624]">
+            Redirecting to admin sign-in…
+          </p>
         </div>
       </div>
     );
@@ -410,7 +365,7 @@ export default function AdminConsolePage() {
   return (
     <div className="portal-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-in fade-in duration-150">
       {/* Header */}
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
+      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[4px_4px_0px_#2C2624] flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
           <div className="inline-block bg-[#FFE1C3] text-[#2C2624] px-2 py-0.5 text-xs font-black uppercase tracking-wider border border-[#2C2624] mb-1">
             GOVERNANCE & SYSTEM OPERATIONS
@@ -482,7 +437,7 @@ export default function AdminConsolePage() {
       {activeTab === "overview" && overview && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-2">
               <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Materials &amp; Services</h3>
               <div className="text-4xl font-black text-[#2C2624]">{overview.catalogue.materials}</div>
               <p className="text-xs font-bold text-[#2C2624]">
@@ -490,7 +445,7 @@ export default function AdminConsolePage() {
               </p>
             </div>
 
-            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-2">
               <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Local Supplier Network</h3>
               <div className="text-4xl font-black text-[#B94D24]">{overview.vendors.total_directory_records}</div>
               <p className="text-xs font-bold text-[#2C2624]">
@@ -498,7 +453,7 @@ export default function AdminConsolePage() {
               </p>
             </div>
 
-            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] space-y-2">
+            <div className="bg-white p-6 border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] space-y-2">
               <h3 className="text-xs font-black text-[#2C2624] uppercase tracking-wider">Procurement Activity</h3>
               <div className="text-4xl font-black text-[#2C2624]">{overview.procurement.purchase_orders}</div>
               <p className="text-xs font-bold text-[#2C2624]">
@@ -507,7 +462,7 @@ export default function AdminConsolePage() {
             </div>
           </div>
 
-          <div className="bg-[#FFE1C3] p-6 border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624]">
+          <div className="bg-[#FFE1C3] p-6 border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624]">
             <h3 className="text-sm font-black uppercase text-[#2C2624] mb-2">⚡ Quick Administrative Actions</h3>
             <p className="text-xs text-[#2C2624] font-bold mb-4">
               As Super Administrator, you have unrestricted access to inspect both the Builder and Vendor portals in real-time, test requisition flows, verify local merchants, and expand the materials catalogue.
@@ -529,7 +484,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 1B: VENDOR VERIFICATION REQUESTS QUEUE */}
       {activeTab === "verifications" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-3">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Vendor Verification Requests</h3>
@@ -626,7 +581,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 1C: VENDOR PRODUCT LISTINGS REVIEW */}
       {activeTab === "listings" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Vendor Product Listings Review</h3>
@@ -689,7 +644,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 2: VENDORS DIRECTORY & VERIFICATION */}
       {activeTab === "vendors" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden space-y-4 p-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] overflow-hidden space-y-4 p-6">
           <div className="flex justify-between items-center border-b-2 border-[#2C2624] pb-3">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Local Supplier Directory &amp; Verification</h3>
@@ -758,7 +713,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 3: BUILDERS DIRECTORY */}
       {activeTab === "builders" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] overflow-hidden p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Registered Builders &amp; Contractors</h3>
@@ -798,7 +753,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 4: ADD MATERIAL TO CATALOGUE */}
       {activeTab === "materials" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-6">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-6">
           <div className="border-b-2 border-[#2C2624] pb-3">
             <h3 className="text-base font-black uppercase text-[#2C2624]">Add New Material Item to Platform Catalogue</h3>
             <p className="text-xs text-[#2C2624] font-bold">
@@ -890,7 +845,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 2B: CANDIDATE MATERIAL/SERVICE MAPPINGS QUEUE */}
       {activeTab === "mappings" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Candidate Vendor Mappings Queue</h3>
@@ -951,7 +906,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 2C: DUPLICATE VENDORS REVIEW */}
       {activeTab === "duplicates" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Possible Duplicate Vendors Review Queue</h3>
@@ -999,7 +954,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 5: AUDIT LOGS */}
       {activeTab === "audit_logs" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] overflow-hidden p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] overflow-hidden p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex justify-between items-center">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">System Audit Trail</h3>
@@ -1038,7 +993,7 @@ export default function AdminConsolePage() {
       )}
       {/* TAB 7: USER MANAGEMENT */}
       {activeTab === "users" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">User &amp; Role Administration</h3>
@@ -1107,7 +1062,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 8: ORGANISATION MANAGEMENT */}
       {activeTab === "orgs" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-4">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
           <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">Organisation &amp; Approval Policy</h3>
@@ -1135,7 +1090,7 @@ export default function AdminConsolePage() {
 
       {/* TAB 6: WHATSAPP OPERATIONS */}
       {activeTab === "whatsapp" && (
-        <div className="bg-white border-4 border-[#2C2624] shadow-[6px_6px_0px_#2C2624] p-6 space-y-5">
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-5">
           <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h3 className="text-base font-black uppercase text-[#2C2624]">WhatsApp Cloud API Operations</h3>

@@ -58,7 +58,9 @@ def test_builder_integration_end_to_end_lifecycle(monkeypatch):
     assert key_resp.status_code == 200, key_resp.text
     raw_api_key = key_resp.json()["api_key"]
     key_id = key_resp.json()["id"]
-    assert raw_api_key.startswith("nb_live_")
+    # Local/test environments must not mint production-looking keys.
+    assert raw_api_key.startswith("nb_test_")
+    assert not raw_api_key.startswith("nb_live_")
 
     # Verify webhook configuration encrypts secret at rest and signs test payloads
     captured_posts = []
