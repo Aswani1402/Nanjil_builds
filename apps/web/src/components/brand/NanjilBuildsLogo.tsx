@@ -9,8 +9,8 @@ interface LogoProps {
 type MarkVariant = "onDark" | "onLight";
 
 /**
- * NanjilBuilds construction mark: two terracotta piers and a burnt-orange
- * diagonal brace form an "N" over a charcoal foundation beam.
+ * NanjilBuilds brand mark: a cream construction hard hat on an orange tile,
+ * based on the official Nanjil Builds logo lockup.
  */
 export function NanjilBuildsMark({
   size = 40,
@@ -19,9 +19,9 @@ export function NanjilBuildsMark({
   size?: number;
   variant?: MarkVariant;
 }) {
-  const ink = variant === "onDark" ? "#FEF7EC" : "#2C2624";
-  const pier = "#7D301A";
-  const brace = "#B94D24";
+  const tile = "#C8641E";
+  const helmet = "#FEF7EC";
+  const ring = variant === "onDark" ? "#FEF7EC" : "#2C2624";
 
   return (
     <svg
@@ -34,26 +34,20 @@ export function NanjilBuildsMark({
       focusable="false"
       className="shrink-0"
     >
-      {/* Foundation beam */}
-      <rect x="3" y="41" width="42" height="4" fill={ink} />
-      {/* Left pier */}
-      <rect x="5" y="12" width="9" height="29" fill={pier} stroke={ink} strokeWidth="2.5" />
-      {/* Right pier */}
-      <rect x="34" y="5" width="9" height="36" fill={pier} stroke={ink} strokeWidth="2.5" />
-      {/* Diagonal brace forming the N */}
+      {/* Brand tile with a thin lockup-style ring */}
+      <rect x="0.75" y="0.75" width="46.5" height="46.5" fill={tile} stroke={ring} strokeWidth="1.5" />
+      {/* Hard hat brim + extended front bill */}
       <path
-        d="M14 12h8l21 21v8h-8L14 20v-8Z"
-        fill={brace}
-        stroke={ink}
-        strokeWidth="2.5"
-        strokeLinejoin="miter"
+        d="M8 32.5h25.5l5.2-2.1c1.9-.8 3.6.2 3.6 2.1 0 1.7-1.5 2.7-3.4 2.9L33.5 36H9.5C8.1 36 7.2 35 7.4 33.7c.1-.7.3-1.1.6-1.2Z"
+        fill={helmet}
       />
-      {/* Window slots */}
-      <rect x="8" y="18" width="3" height="5" fill={ink} />
-      <rect x="8" y="27" width="3" height="5" fill={ink} />
-      <rect x="37" y="11" width="3" height="5" fill={ink} />
-      {/* Roof cap */}
-      <path d="M5 12V7h38v5H5Z" fill={ink} />
+      {/* Helmet dome */}
+      <path d="M12.5 32.5C12.5 22 17.4 15.5 24 15.5S35.5 22 35.5 32.5Z" fill={helmet} />
+      {/* Structural ribs (tile-colored cut-outs) */}
+      <path d="M23.4 16.2C21.6 21 20.4 26.4 19.8 32.2" stroke={tile} strokeWidth="1.7" strokeLinecap="round" fill="none" />
+      <path d="M26.4 16.4C29 21.4 30.6 26.6 31.2 32.2" stroke={tile} strokeWidth="1.7" strokeLinecap="round" fill="none" />
+      {/* Side vent cut */}
+      <rect x="33.4" y="27.4" width="2.2" height="3.2" rx="1" fill={tile} />
     </svg>
   );
 }
@@ -83,7 +77,7 @@ export default function NanjilBuildsLogo({
         </span>
         {showTagline && (
           <span className={`mt-1.5 text-[9px] font-bold uppercase tracking-[0.18em] ${tagColor}`}>
-            Build &bull; Source &bull; Manage
+            Connect &bull; Construct &bull; Grow
           </span>
         )}
       </span>
