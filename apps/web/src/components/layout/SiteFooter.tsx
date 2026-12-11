@@ -43,7 +43,7 @@ export default function SiteFooter() {
               rel="noreferrer noopener"
               aria-label="NanjilBuilds on Instagram"
               title="NanjilBuilds on Instagram"
-              className="inline-flex h-10 w-10 items-center justify-center border-2 border-[#2C2624] bg-[#FEF7EC] text-[#7D301A] shadow-[3px_3px_0px_0_#2C2624] transition hover:bg-[#FFE1C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1C3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#7D301A]"
+              className="inline-flex h-10 w-10 items-center justify-center border-2 border-white/70 bg-white/10 text-white shadow-[3px_3px_0px_0_#2C2624] transition hover:bg-white hover:text-[#7D301A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#7D301A]"
             >
               <InstagramIcon />
             </a>
@@ -52,7 +52,7 @@ export default function SiteFooter() {
               aria-label="Instagram URL not configured"
               title="Instagram URL not configured — set NEXT_PUBLIC_INSTAGRAM_URL"
               aria-disabled="true"
-              className="inline-flex h-10 w-10 cursor-not-allowed items-center justify-center border-2 border-[#2C2624]/50 bg-[#FEF7EC]/60 text-[#7D301A]/50 shadow-[3px_3px_0px_0_#2C2624]/30"
+              className="inline-flex h-10 w-10 cursor-not-allowed items-center justify-center border-2 border-white/40 bg-white/5 text-white/70 shadow-[3px_3px_0px_0_#2C2624]/40"
             >
               <InstagramIcon />
             </span>
@@ -65,7 +65,7 @@ export default function SiteFooter() {
               rel="noreferrer noopener"
               aria-label="NanjilBuilds on YouTube"
               title="NanjilBuilds on YouTube"
-              className="inline-flex h-10 w-10 items-center justify-center border-2 border-[#2C2624] bg-[#FEF7EC] text-[#7D301A] shadow-[3px_3px_0px_0_#2C2624] transition hover:bg-[#FFE1C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFE1C3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#7D301A]"
+              className="inline-flex h-10 w-10 items-center justify-center border-2 border-white/70 bg-white/10 text-white shadow-[3px_3px_0px_0_#2C2624] transition hover:bg-white hover:text-[#7D301A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#7D301A]"
             >
               <YouTubeIcon />
             </a>
@@ -74,7 +74,7 @@ export default function SiteFooter() {
               aria-label="YouTube URL not configured"
               title="YouTube URL not configured — set NEXT_PUBLIC_YOUTUBE_URL"
               aria-disabled="true"
-              className="inline-flex h-10 w-10 cursor-not-allowed items-center justify-center border-2 border-[#2C2624]/50 bg-[#FEF7EC]/60 text-[#7D301A]/50 shadow-[3px_3px_0px_0_#2C2624]/30"
+              className="inline-flex h-10 w-10 cursor-not-allowed items-center justify-center border-2 border-white/40 bg-white/5 text-white/70 shadow-[3px_3px_0px_0_#2C2624]/40"
             >
               <YouTubeIcon />
             </span>

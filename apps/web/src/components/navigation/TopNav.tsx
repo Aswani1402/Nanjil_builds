@@ -175,8 +175,8 @@ export default function TopNav() {
         <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
           {/* Left: logo + primary navigation in the same horizontal bar */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 xl:gap-x-6">
-            <Link href="/" aria-label="NanjilBuilds home" className={`shrink-0 ${focusRing}`}>
-              <NanjilBuildsLogo showTagline={false} size="md" variant="onDark" />
+            <Link href={isAuthorizedBuilder ? "/portal/builder" : isVendorUser ? "/portal/vendor" : "/"} aria-label="NanjilBuilds home" className={`shrink-0 ${focusRing}`}>
+              <NanjilBuildsLogo size="md" variant="onDark" />
             </Link>
 
             <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-0.5 xl:gap-1">
@@ -188,7 +188,7 @@ export default function TopNav() {
                 return (
                   <Link
                     key={item.href}
-                    href={item.href}
+                    href={item.href === "/" ? (isAuthorizedBuilder ? "/portal/builder" : isVendorUser ? "/portal/vendor" : "/") : item.href}
                     aria-current={active ? "page" : undefined}
                     className={navItemClass(active)}
                   >

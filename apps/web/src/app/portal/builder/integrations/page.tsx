@@ -224,20 +224,6 @@ export default function BuilderIntegrationsPage() {
     }
   };
 
-  const handleRetryDelivery = async (deliveryId: string) => {
-    setError(null);
-    setNotice(null);
-    try {
-      const res: any = await fetchApi(`/integrations/webhook/deliveries/${encodeURIComponent(deliveryId)}/retry`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setNotice(`Delivery retry result: ${res.status} (attempt #${res.attempt_count})`);
-      await loadConfig(token);
-    } catch (err: any) {
-      setError(err?.message || "Failed to retry webhook delivery.");
-    }
-  };
 
   if (loading) {
     return (
@@ -300,9 +286,7 @@ export default function BuilderIntegrationsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#2C2624] pb-2">
           <div>
             <h2 className="text-base font-black uppercase">0. Integration Contract &amp; API Base URL</h2>
-            <p className="mt-1 text-xs font-bold text-[#2C2624]/70">
-              Two different directions are configured on this page. (A) <strong>Inbound to NanjilBuilds</strong>: your external builder/ERP app calls the NanjilBuilds API base URL below using a NanjilBuilds API key in the <code>Authorization: Bearer</code> header; <code>POST /integrations/requirements</code> also requires a fresh <code>Idempotency-Key</code>. (B) <strong>Outbound from NanjilBuilds</strong>: NanjilBuilds POSTs signed event JSON to the webhook receiver URL you provide in section 3. NanjilBuilds does not expose a builder-owned inbound webhook receiver endpoint; inbound integration uses the authenticated REST API only. The shown origin follows the current deployment; set <code>NEXT_PUBLIC_APP_URL</code> or <code>NEXT_PUBLIC_SITE_URL</code> to the canonical public origin before go-live.
-            </p>
+            <p className="mt-1 text-xs font-bold text-[#2C2624]/70">Base URL + API key for your builder/ERP app to call NanjilBuilds, and the webhook URL where NanjilBuilds sends events. Copy these to your integration partner.</p>
           </div>
           <button
             type="button"
@@ -611,91 +595,6 @@ export default function BuilderIntegrationsPage() {
         </div>
       </div>
 
-      {/* RECENT DELIVERIES LOG */}
-      <div className="bg-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#2C2624] space-y-4">
-        <div className="border-b-2 border-[#2C2624] pb-2 flex justify-between items-center">
-          <h2 className="text-base font-black uppercase">4. Webhook Delivery Logs &amp; Retries</h2>
-          <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1">
-            {(data?.recent_deliveries || []).length} events
-          </span>
-        </div>
-
-        {(data?.recent_deliveries || []).length === 0 ? (
-          <p className="text-xs font-bold text-[#2C2624]">No webhook deliveries recorded yet.</p>
-        ) : (
-          <div className="overflow-x-auto max-h-[380px]">
-            <table className="min-w-full divide-y-2 divide-black text-left text-xs">
-              <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
-                <tr>
-                  <th className="px-3 py-2 border-r border-[#2C2624]">Event</th>
-                  <th className="px-3 py-2 border-r border-[#2C2624]">Status</th>
-                  <th className="px-3 py-2 border-r border-[#2C2624]">HTTP</th>
-                  <th className="px-3 py-2 border-r border-[#2C2624]">Attempts</th>
-                  <th className="px-3 py-2 border-r border-[#2C2624]">Error / Next Retry</th>
-                  <th className="px-3 py-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y border-[#2C2624] font-bold">
-                {(data?.recent_deliveries || []).map((d: any) => (
-                  <tr key={d.id}>
-                    <td className="px-3 py-2 border-r border-[#2C2624] font-mono">{d.event_type}</td>
-                    <td className="px-3 py-2 border-r border-[#2C2624] uppercase">
-                      <span
-                        className={`px-2 py-0.5 border border-[#2C2624] text-[10px] ${
-                          d.status === "delivered"
-                            ? "bg-[#FFE1C3]"
-                            : d.status === "retrying"
-                            ? "bg-[#FFE1C3]"
-                            : "bg-[#FFE1C3]"
-                        }`}
-                      >
-                        {d.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 border-r border-[#2C2624] font-mono">{d.last_http_status ?? "—"}</td>
-                    <td className="px-3 py-2 border-r border-[#2C2624]">{d.attempt_count}</td>
-                    <td className="px-3 py-2 border-r border-[#2C2624] text-[#2C2624] max-w-xs truncate">
-                      {d.last_error || (d.delivered_at ? `Delivered ${d.delivered_at}` : "—")}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleRetryDelivery(d.id)}
-                        className="px-2.5 py-1 bg-white text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624] hover:bg-[#B94D24]"
-                      >
-                        Retry Now
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* AMAL QUICK START SNIPPET */}
-      <div className="bg-[#2C2624] text-white border-4 border-[#2C2624] p-6 shadow-[6px_6px_0px_#B94D24] space-y-3">
-        <h2 className="text-sm font-black uppercase text-[#B94D24]">
-          Inbound Builder API Contract (Your App &rarr; NanjilBuilds)
-        </h2>
-        <p className="text-xs text-[#FEF7EC]/90 font-bold">
-          Direction: your builder/ERP app calls the NanjilBuilds REST API with a Bearer API key and an Idempotency-Key. NanjilBuilds creates the Requirement + RFQ. Outbound quote/RFQ/PO events are delivered separately to your webhook receiver URL (section 3) using HMAC signatures. There is no NanjilBuilds-owned inbound webhook receiver for builder ERP events; use this authenticated REST API for inbound requests.
-        </p>
-        <pre className="p-3 bg-[#2C2624] border border-[#2C2624] font-mono text-[11px] overflow-x-auto text-[#7D301A]">
-{`POST /api/v1/integrations/requirements
-Authorization: Bearer <API_KEY>
-Idempotency-Key: <UNIQUE_REQUEST_KEY>
-{
-  "builder_reference": "AMAL-REQ-1001",
-  "project": { "code": "PRJ-NGL-001", "name": "Nagercoil Commercial Complex" },
-  "delivery_location": "Asaripallam Road, Nagercoil",
-  "required_by": "2026-12-28",
-  "items": [{ "material": "OPC 53 Grade Cement", "quantity": 120, "unit": "Bags" }],
-  "external_vendors": [{ "vendor_ref": "AMAL-V-01", "name": "Regular Concrete Supplier" }]
-}`}
-        </pre>
-      </div>
     </div>
   );
 }
