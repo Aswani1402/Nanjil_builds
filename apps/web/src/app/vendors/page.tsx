@@ -60,6 +60,7 @@ export default function VendorsDirectoryPage() {
   const [search, setSearch] = useState<string>("");
   const [town, setTown] = useState<string>("");
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
+  const [locationFallback, setLocationFallback] = useState<boolean>(false);
   const [materialFilter, setMaterialFilter] = useState<string>("");
   const [materialFilterName, setMaterialFilterName] = useState<string>("");
   const [serviceFilter, setServiceFilter] = useState<string>("");
@@ -125,7 +126,22 @@ export default function VendorsDirectoryPage() {
     if (serviceFilter) params.append("service_id", serviceFilter);
 
     fetchApi<{ items: Vendor[]; total: number; pages?: number }>(`/vendors?${params.toString()}`)
-      .then((res) => {
+      .then(async (res) => {
+        // A saved hyper-local area can match no vendor town exactly; fall back to
+        // the full directory instead of silently showing an empty list.
+        if (res.total === 0 && town && !search && !materialFilter && !serviceFilter && !verifiedOnly) {
+          const fallbackParams = new URLSearchParams({ limit: String(LIMIT), page: String(page) });
+          const fallback = await fetchApi<{ items: Vendor[]; total: number; pages?: number }>(
+            `/vendors?${fallbackParams.toString()}`
+          );
+          setVendors(fallback.items);
+          setTotal(fallback.total);
+          setPageCount(Math.max(1, fallback.pages || Math.ceil(fallback.total / LIMIT)));
+          setLocationFallback(true);
+          setLoading(false);
+          return;
+        }
+        setLocationFallback(false);
         setVendors(res.items);
         setTotal(res.total);
         setPageCount(Math.max(1, res.pages || Math.ceil(res.total / LIMIT)));
@@ -291,6 +307,11 @@ export default function VendorsDirectoryPage() {
 
       {/* Search & filters */}
       <div className="space-y-3 border-2 border-[#2C2624] bg-white p-4 shadow-[4px_4px_0px_#2C2624] sm:p-5">
+        {locationFallback && (
+          <div className="border-2 border-[#B94D24] bg-[#FEF7EC] p-3 text-xs font-bold text-[#2C2624]">
+            No public vendors are listed in {town}. Showing vendors from nearby towns instead.
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <input
             type="text"

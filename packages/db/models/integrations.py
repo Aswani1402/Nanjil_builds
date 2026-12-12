@@ -11,7 +11,7 @@ class Integration(Base, TimestampMixin):
     provider = Column(String(50), default="generic", nullable=False) # generic | amal
     display_name = Column(String(255), nullable=False)
     is_enabled = Column(Boolean, default=True, server_default=sa.true(), nullable=False)
-    comparison_window_minutes = Column(Integer, default=0, server_default="0", nullable=False)
+    comparison_window_minutes = Column(Integer, default=30, server_default="30", nullable=False)
 
     __table_args__ = (
         Index("ix_integrations_org_provider", "org_id", "provider"),
@@ -29,6 +29,8 @@ class IntegrationCredential(Base, TimestampMixin):
     secret_key = Column(String(255), nullable=False) # Legacy HMAC secret or "[bearer_hashed_only]" sentinel
     key_prefix = Column(String(32), nullable=True, index=True)
     api_key_hash = Column(String(128), unique=True, nullable=True, index=True)
+    api_key_encrypted = Column(Text, nullable=True)  # encrypted copy so an active key can be copied again
+    key_label = Column(String(100), nullable=True)
     created_by = Column(String(32), nullable=True)
     last_used_at = Column(DateTime, nullable=True)
     revoked_at = Column(DateTime, nullable=True)

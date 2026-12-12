@@ -17,6 +17,10 @@ process.env.RFQ_INVITE_SECRET = "isolated_int_rfq_invite_secret_32_characters";
 function compileFiles() {
   const files = [
     path.join(WEB_ROOT, "src", "lib", "requirement-intake.ts"),
+    path.join(WEB_ROOT, "src", "lib", "site-url.ts"),
+    path.join(WEB_ROOT, "src", "lib", "document-counters.ts"),
+    path.join(WEB_ROOT, "src", "lib", "audit.ts"),
+    path.join(WEB_ROOT, "src", "lib", "purchase-award.ts"),
     path.join(WEB_ROOT, "src", "lib", "neon.ts"),
     path.join(WEB_ROOT, "src", "lib", "server-auth.ts"),
     path.join(WEB_ROOT, "src", "lib", "po-pdf.ts"),
@@ -456,6 +460,10 @@ const patchedNeon = {
 const origLoad = Module._load;
 Module._load = function (request) {
   if (request === "@/lib/neon") return patchedNeon;
+  if (request === "@/lib/site-url") return require(path.join(TMP_DIR, "lib", "site-url.js"));
+  if (request === "@/lib/document-counters") return require(path.join(TMP_DIR, "lib", "document-counters.js"));
+  if (request === "@/lib/audit") return require(path.join(TMP_DIR, "lib", "audit.js"));
+  if (request === "@/lib/purchase-award") return require(path.join(TMP_DIR, "lib", "purchase-award.js"));
   if (request === "@/lib/server-auth") return require(path.join(TMP_DIR, "lib", "server-auth.js"));
   if (request === "@/lib/po-pdf") return require(path.join(TMP_DIR, "lib", "po-pdf.js"));
   if (request === "@/lib/integrations") return require(path.join(TMP_DIR, "lib", "integrations.js"));

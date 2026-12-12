@@ -8,6 +8,33 @@ import NanjilBuildsLogo from '@/components/brand/NanjilBuildsLogo';
 type UserRole = 'builder' | 'vendor';
 type AuthMode = 'login' | 'register';
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  google_cancelled: 'Google sign-in was cancelled. You can try again or sign in with email and password.',
+  google_state_invalid: 'The Google sign-in session expired or could not be verified. Please try again.',
+  google_unavailable: 'Google sign-in is unavailable right now. Please use email and password below.',
+  google_token: 'Google did not accept the sign-in code. Please try again.',
+  google_client_rejected: 'Google rejected this application\u2019s OAuth client. Please use email and password and inform the administrator.',
+  google_redirect_uri_mismatch: 'Google rejected the callback URL for this site. Please use email and password and inform the administrator.',
+  google_profile: 'Your Google profile could not be read. Please try again or sign in with email.',
+  google_database_error: 'Signed in with Google, but the account database is unreachable. Please try email sign-in.',
+  google_database_schema: 'The account database is missing a required schema update, so sign-in cannot continue. Please use email sign-in and ask the administrator to run the pending database migrations.',
+  google_account_conflict: 'An account with this Google email already exists but could not be reused. Please sign in with email and password or contact the administrator.',
+  google_database_unavailable: 'The account database is not configured on this server. Please use email sign-in.',
+  google_session_error: 'Your session could not be created. Please try again or sign in with email.',
+  google_role_mismatch: 'This Google account is registered under a different account type. Select the account type shown above to sign in.',
+  google_admin_restricted: 'This Google account belongs to a platform administrator. Administrators must sign in at /login/admin with email and password.',
+  google_failed: 'Google sign-in failed unexpectedly. Please try again or sign in with email.',
+};
+
+function oauthErrorMessage(code: string, registered?: string | null): string {
+  if (code === 'google_role_mismatch') {
+    const actual = registered === 'vendor' ? 'Vendor' : 'Builder';
+    const other = actual === 'Vendor' ? 'Builder' : 'Vendor';
+    return `This Google account is registered as a ${actual} account. Select ${actual} to sign in, or use a different Google account for ${other}.`;
+  }
+  return OAUTH_ERROR_MESSAGES[code] || `Google sign-in failed (${code}). Please try again or sign in with email.`;
+}
+
 function AuthContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -19,6 +46,7 @@ function AuthContent() {
   const nextParam = searchParams.get('next');
   const nextPath = nextParam && nextParam.startsWith('/') ? nextParam : '';
   const oauthErrorParam = searchParams.get('error');
+  const oauthRegisteredParam = searchParams.get('registered');
 
   const [role, setRole] = useState<UserRole>(initialRole);
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -46,8 +74,28 @@ function AuthContent() {
   // Status & feedback
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(
-    oauthErrorParam ? `Google sign-in failed (${oauthErrorParam}). Please try again or sign in with email.` : null
+    oauthErrorParam ? oauthErrorMessage(oauthErrorParam, oauthRegisteredParam) : null
   );
+  const [googleStatus, setGoogleStatus] = useState<{ configured: boolean; message?: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/v1/auth/google/status', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        setGoogleStatus({
+          configured: Boolean(data?.configured) && data?.origin_configured !== false,
+          message: typeof data?.message === 'string' ? data.message : undefined,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setGoogleStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [isLoading, setIsLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -162,7 +210,7 @@ function AuthContent() {
       }
       setApiError(
         data.message ||
-          'Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment to enable it.'
+          'Google sign-in is not configured on the server yet. Please use email and password below.'
       );
     } catch {
       setApiError('Could not start Google sign-in. Please use email and password below.');
@@ -390,7 +438,9 @@ function AuthContent() {
             <button
               type="button"
               onClick={handleGoogleOAuth}
-              className="w-full py-3 px-4 bg-white hover:bg-[#FEF7EC] text-[#2C2624] font-black text-xs sm:text-sm uppercase tracking-wider border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-1 active:translate-y-1 active:shadow-none transition flex items-center justify-center gap-3"
+              disabled={googleStatus?.configured === false}
+              aria-describedby={googleStatus && !googleStatus.configured ? 'google-config-status' : undefined}
+              className="w-full py-3 px-4 bg-white hover:bg-[#FEF7EC] text-[#2C2624] font-black text-xs sm:text-sm uppercase tracking-wider border-3 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-1 active:translate-y-1 active:shadow-none transition flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -417,6 +467,16 @@ function AuthContent() {
             <p className="mt-1.5 text-[11px] font-bold text-[#2C2624] text-center">
               Official Google OAuth consent flow &bull; Zero password collection
             </p>
+            {googleStatus && !googleStatus.configured && (
+              <p
+                id="google-config-status"
+                role="alert"
+                className="mt-2 p-2 bg-[#FFE1C3] border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-[11px] font-bold text-[#2C2624]"
+              >
+                {googleStatus.message ||
+                  'Google sign-in is not configured yet on the server. Email and password sign-in is still available.'}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-3 my-6">

@@ -31,6 +31,28 @@ from packages.db.models import (
 )
 
 RETRY_DELAYS_SECONDS = [60, 300, 1800, 7200, 43200] # 1m, 5m, 30m, 2h, 12h
+DEFAULT_COMPARISON_WINDOW_MINUTES = 30
+MAX_COMPARISON_WINDOW_MINUTES = 1440
+
+
+def resolve_comparison_window_minutes(intg: Integration, rfq: Optional[RFQ] = None) -> int:
+    """Resolve the quotation window: per-RFQ override, else integration default (30), 0 = immediate."""
+    override = getattr(rfq, "comparison_window_minutes", None) if rfq is not None else None
+    if override is not None:
+        try:
+            val = int(override)
+        except (TypeError, ValueError):
+            val = None
+        if val is not None and val >= 0:
+            return min(val, MAX_COMPARISON_WINDOW_MINUTES)
+    raw = getattr(intg, "comparison_window_minutes", None)
+    if raw is None:
+        return DEFAULT_COMPARISON_WINDOW_MINUTES
+    try:
+        base = int(raw)
+    except (TypeError, ValueError):
+        base = DEFAULT_COMPARISON_WINDOW_MINUTES
+    return min(max(base, 0), MAX_COMPARISON_WINDOW_MINUTES)
 
 
 def _get_encryption_key() -> bytes:
@@ -505,7 +527,7 @@ def emit_integration_event_best_effort(
                     body.update(_build_rfq_created_payload(db, rfq, req_obj))
                 elif event_type == "quote.received" and rfq is not None and quote is not None:
                     body.update(_build_quote_received_payload(db, rfq, req_obj, quote))
-                    win_mins = int(getattr(intg, "comparison_window_minutes", 0) or 0)
+                    win_mins = resolve_comparison_window_minutes(intg, rfq)
                     body["comparison_window_minutes"] = win_mins
                 elif event_type in {"rfq.completed", "rfq.comparison_ready"} and rfq is not None:
                     comp = build_rfq_comparison_data(db, rfq)
@@ -515,7 +537,7 @@ def emit_integration_event_best_effort(
                         "nanjil_rfq_id": rfq.rfq_number,
                         "rfq_id": rfq.id,
                         "revision": getattr(rfq, "revision", 1) or 1,
-                        "comparison_window_minutes": int(getattr(intg, "comparison_window_minutes", 0) or 0),
+                        "comparison_window_minutes": resolve_comparison_window_minutes(intg, rfq),
                         "comparison": comp,
                     })
                 elif event_type in {"purchase_order.created", "purchase_order.status_updated"} and po is not None:
@@ -548,8 +570,14 @@ def emit_integration_event_best_effort(
     return delivery_ids
 
 
-def schedule_comparison_window_if_configured(db: Session, *, org_id: str, rfq: Optional[RFQ]) -> List[dict]:
-    """Enqueue delayed comparison summary webhook job when integration configures comparison_window_minutes > 0."""
+def schedule_comparison_window_if_configured(
+    db: Session, *, org_id: str, rfq: Optional[RFQ], start_now: bool = False
+) -> List[dict]:
+    """Enqueue the delayed comparison summary webhook (30-minute default, per-RFQ override).
+
+    ``start_now`` advances an already-pending job when the RFQ closes early so an
+    approved early close still delivers the summary immediately.
+    """
     scheduled: List[dict] = []
     if not rfq:
         return scheduled
@@ -559,7 +587,6 @@ def schedule_comparison_window_if_configured(db: Session, *, org_id: str, rfq: O
             .filter(
                 Integration.org_id == org_id,
                 Integration.is_enabled == True,
-                Integration.comparison_window_minutes > 0,
             )
             .all()
         )
@@ -576,9 +603,15 @@ def schedule_comparison_window_if_configured(db: Session, *, org_id: str, rfq: O
                 .first()
             )
             if existing:
+                if existing.status == "pending" and start_now:
+                    existing.scheduled_for = now
+                    db.commit()
+                    db.refresh(existing)
                 scheduled.append({"job_id": existing.id, "scheduled_for": existing.scheduled_for.isoformat(), "status": existing.status})
                 continue
-            win = int(getattr(intg, "comparison_window_minutes", 0) or 0)
+            win = resolve_comparison_window_minutes(intg, rfq)
+            if win <= 0:
+                continue
             due_at = now + timedelta(minutes=win)
             job = WebhookScheduledJob(
                 org_id=org_id,

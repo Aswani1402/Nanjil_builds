@@ -77,6 +77,7 @@ class RFQ(Base, TimestampMixin):
     instructions = Column(Text, nullable=True)
     eligibility_mode = Column(String(32), default="invite_only", server_default="invite_only", nullable=False) # invite_only | all_eligible
     eligibility_location = Column(String(100), nullable=True)
+    comparison_window_minutes = Column(Integer, nullable=True)
 
     requirement = relationship("Requirement", back_populates="rfqs")
     line_items = relationship("RFQLineItem", back_populates="rfq", cascade="all, delete-orphan")

@@ -19,6 +19,10 @@ process.env.RFQ_INVITE_SECRET = TEST_INVITE_SECRET;
 
 function compileFiles() {
   const files = [
+    path.join(WEB_ROOT, "src", "lib", "site-url.ts"),
+    path.join(WEB_ROOT, "src", "lib", "document-counters.ts"),
+    path.join(WEB_ROOT, "src", "lib", "audit.ts"),
+    path.join(WEB_ROOT, "src", "lib", "purchase-award.ts"),
     path.join(WEB_ROOT, "src", "lib", "neon.ts"),
     path.join(WEB_ROOT, "src", "lib", "server-auth.ts"),
     path.join(WEB_ROOT, "src", "lib", "po-pdf.ts"),
@@ -120,8 +124,8 @@ function createConcurrentMockDb({
       { id: "rli_2", requirement_id: "req_2", material_id: "mat_2", material_name: "TMT Steel 12mm", subcategory_name: "Reinforcing steel", quantity: 5, unit: "Tonnes" },
     ],
     rfqs: [
-      { id: "rfq_1", org_id: "org_builder", requirement_id: "req_1", rfq_number: "RFQ-NGL-2026-0001", title: "RFQ 1", status: "open", submission_deadline: "2026-12-25", delivery_address: "Nagercoil", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" },
-      { id: "rfq_2", org_id: "org_builder", requirement_id: "req_2", rfq_number: "RFQ-NGL-2026-0002", title: "RFQ 2", status: "open", submission_deadline: "2026-12-25", delivery_address: "Thuckalay", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" },
+      { id: "rfq_1", org_id: "org_builder", requirement_id: "req_1", rfq_number: "RFQ-NGL-2026-0001", title: "RFQ 1", status: "open", submission_deadline: "2027-12-25", delivery_address: "Nagercoil", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" },
+      { id: "rfq_2", org_id: "org_builder", requirement_id: "req_2", rfq_number: "RFQ-NGL-2026-0002", title: "RFQ 2", status: "open", submission_deadline: "2027-12-25", delivery_address: "Thuckalay", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" },
     ],
     rfq_line_items: [
       { id: "rfqi_1", rfq_id: "rfq_1", requirement_line_item_id: "rli_1" },
@@ -207,6 +211,17 @@ function createConcurrentMockDb({
     }
     if (q === "select * from quotes where id = $1") {
       return state.quotes.filter((x) => x.id === params[0]);
+    }
+    if (q.startsWith("select * from quotes where rfq_id = $1 and vendor_id = $2")) {
+      const prior = state.quotes
+        .filter(
+          (x) =>
+            x.rfq_id === params[0] &&
+            x.vendor_id === params[1] &&
+            !["rejected", "cancelled", "withdrawn"].includes(String(x.status || "").toLowerCase())
+        )
+        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      return prior.slice(0, 1);
     }
     if (q === "select * from requirements where id = $1") return state.requirements.filter((r) => r.id === params[0]);
     if (q === "select * from organizations where id = $1") {
@@ -668,6 +683,10 @@ const patchedNeon = {
 const origLoad = Module._load;
 Module._load = function (request) {
   if (request === "@/lib/neon") return patchedNeon;
+  if (request === "@/lib/site-url") return require(path.join(TMP_COMPILED_DIR, "lib", "site-url.js"));
+  if (request === "@/lib/document-counters") return require(path.join(TMP_COMPILED_DIR, "lib", "document-counters.js"));
+  if (request === "@/lib/audit") return require(path.join(TMP_COMPILED_DIR, "lib", "audit.js"));
+  if (request === "@/lib/purchase-award") return require(path.join(TMP_COMPILED_DIR, "lib", "purchase-award.js"));
   if (request === "@/lib/server-auth") return require(path.join(TMP_COMPILED_DIR, "lib", "server-auth.js"));
   if (request === "@/lib/po-pdf") return require(path.join(TMP_COMPILED_DIR, "lib", "po-pdf.js"));
   if (request === "@/lib/integrations") return require(path.join(TMP_COMPILED_DIR, "lib", "integrations.js"));

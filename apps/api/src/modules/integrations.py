@@ -22,6 +22,8 @@ from apps.api.src.core.webhooks import (
     dispatch_due_comparison_jobs,
     emit_integration_event_best_effort,
     encrypt_webhook_secret,
+    resolve_comparison_window_minutes,
+    schedule_comparison_window_if_configured,
 )
 from apps.api.src.modules.procurement import (
     _is_unique_violation,
@@ -108,6 +110,7 @@ def _get_or_create_org_integration(db: Session, org: Organization) -> Integratio
             provider="generic",
             display_name=f"{org.name} Builder Integration",
             is_enabled=True,
+            comparison_window_minutes=30,
         )
         db.add(intg)
         db.flush()
@@ -224,7 +227,7 @@ def get_integration_config(
             "provider": intg.provider,
             "display_name": intg.display_name,
             "is_enabled": bool(intg.is_enabled),
-            "comparison_window_minutes": int(getattr(intg, "comparison_window_minutes", 0) or 0),
+            "comparison_window_minutes": resolve_comparison_window_minutes(intg),
         },
         "api_keys": [
             {
@@ -325,14 +328,14 @@ def update_integration_config(
         intg.id,
         user=user,
         org_id=org.id,
-        details={"is_enabled": intg.is_enabled, "provider": intg.provider, "comparison_window_minutes": getattr(intg, "comparison_window_minutes", 0)},
+        details={"is_enabled": intg.is_enabled, "provider": intg.provider, "comparison_window_minutes": resolve_comparison_window_minutes(intg)},
     )
     return {
         "id": intg.id,
         "display_name": intg.display_name,
         "provider": intg.provider,
         "is_enabled": bool(intg.is_enabled),
-        "comparison_window_minutes": int(getattr(intg, "comparison_window_minutes", 0) or 0),
+        "comparison_window_minutes": resolve_comparison_window_minutes(intg),
     }
 
 
@@ -591,6 +594,7 @@ class CreateIntegrationRequirementRequest(BaseModel):
     items: List[IntegrationItemInput]
     nanjil_vendor_ids: List[str] = Field(default_factory=list)
     external_vendors: List[ExternalVendorInput] = Field(default_factory=list)
+    comparison_window_minutes: Optional[int] = None
 
 
 class ReviseRfqRequest(BaseModel):
@@ -599,6 +603,7 @@ class ReviseRfqRequest(BaseModel):
     submission_deadline: Optional[date] = None
     instructions: Optional[str] = None
     items: Optional[List[IntegrationItemInput]] = None
+    comparison_window_minutes: Optional[int] = None
 
 
 def _resolve_project_for_org(
@@ -781,6 +786,15 @@ def ingest_integration_requirement(
         if not (item.unit or "").strip():
             raise HTTPException(status_code=422, detail=f"Item #{idx+1}: unit is required.")
 
+    rfq_window: Optional[int] = None
+    if req.comparison_window_minutes is not None:
+        try:
+            rfq_window = int(req.comparison_window_minutes)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="comparison_window_minutes must be an integer.")
+        if rfq_window < 0 or rfq_window > 1440:
+            raise HTTPException(status_code=422, detail="comparison_window_minutes must be between 0 and 1440.")
+
     canonical_payload = json.dumps(req.model_dump(mode="json"), sort_keys=True)
     req_hash = hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
 
@@ -898,6 +912,7 @@ def ingest_integration_requirement(
                     submission_deadline=req.submission_deadline or req.required_by,
                     delivery_address=deliv_loc,
                     instructions=(req.instructions or "Please submit unit rates, GST %, and delivery timeline.").strip(),
+                    comparison_window_minutes=rfq_window,
                 )
                 db.add(new_rfq)
                 db.flush()
@@ -990,6 +1005,7 @@ def ingest_integration_requirement(
         rfq=new_rfq,
         req_obj=new_req,
     )
+    schedule_comparison_window_if_configured(db, org_id=org_id, rfq=new_rfq)
 
     return resp_payload
 
@@ -1014,6 +1030,13 @@ def revise_integration_rfq(
         raise HTTPException(status_code=400, detail="Cannot revise an already-awarded RFQ.")
 
     req_obj = db.query(Requirement).filter(Requirement.id == old_rfq.requirement_id).first()
+    rev_window = (
+        int(req.comparison_window_minutes)
+        if req.comparison_window_minutes is not None
+        else getattr(old_rfq, "comparison_window_minutes", None)
+    )
+    if rev_window is not None and (rev_window < 0 or rev_window > 1440):
+        raise HTTPException(status_code=422, detail="comparison_window_minutes must be between 0 and 1440.")
     old_rfq.status = "closed"
     db.query(ActiveRFQLineItemClaim).filter(ActiveRFQLineItemClaim.rfq_id == old_rfq.id).delete(synchronize_session=False)
 
@@ -1052,6 +1075,7 @@ def revise_integration_rfq(
         submission_deadline=req.submission_deadline or old_rfq.submission_deadline,
         delivery_address=(req.delivery_location or old_rfq.delivery_address),
         instructions=(req.instructions or old_rfq.instructions),
+        comparison_window_minutes=rev_window,
     )
     db.add(new_rfq)
     db.flush()
@@ -1073,6 +1097,7 @@ def revise_integration_rfq(
         rfq=new_rfq,
         req_obj=req_obj,
     )
+    schedule_comparison_window_if_configured(db, org_id=org_id, rfq=new_rfq)
     return {
         "status": "revised",
         "previous_rfq_id": old_rfq.id,

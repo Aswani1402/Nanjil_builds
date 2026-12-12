@@ -348,3 +348,96 @@ def test_builder_integration_end_to_end_lifecycle(monkeypatch):
             cleanup_db.commit()
         finally:
             cleanup_db.close()
+
+
+def test_inbound_requirement_comparison_window_default_and_override():
+    """Default 30-minute quotation window, per-RFQ override, and revision inheritance."""
+    from datetime import datetime, timedelta, timezone
+
+    from packages.db.models import WebhookScheduledJob
+
+    suf = uuid.uuid4().hex[:6]
+    buyer_h = _login("buyer@kbuilders.in", "Buyer@Kbuild2026")
+
+    patch = client.patch(
+        "/api/v1/integrations/config",
+        json={"comparison_window_minutes": 30},
+        headers=buyer_h,
+    )
+    assert patch.status_code == 200, patch.text
+    assert patch.json()["comparison_window_minutes"] == 30
+
+    key_resp = client.post("/api/v1/integrations/api-keys", json={"label": f"Window {suf}"}, headers=buyer_h)
+    assert key_resp.status_code == 200, key_resp.text
+    api_key = key_resp.json()["api_key"]
+    auth = {"Authorization": f"Bearer {api_key}", "Idempotency-Key": f"win-{suf}-default"}
+
+    base_body = {
+        "builder_reference": f"WIN-{suf}",
+        "delivery_location": "Vadasery Site, Nagercoil",
+        "required_by": "2027-01-20",
+        "items": [{"material": "OPC 53 Grade Cement", "quantity": 10, "unit": "Bags"}],
+    }
+    resp = client.post("/api/v1/integrations/requirements", json=base_body, headers=auth)
+    assert resp.status_code == 200, resp.text
+    default_rfq_id = resp.json()["rfq_id"]
+
+    override_body = dict(base_body, builder_reference=f"WIN-{suf}-OVR", comparison_window_minutes=45)
+    override_auth = {"Authorization": f"Bearer {api_key}", "Idempotency-Key": f"win-{suf}-override"}
+    resp2 = client.post("/api/v1/integrations/requirements", json=override_body, headers=override_auth)
+    assert resp2.status_code == 200, resp2.text
+    override_rfq_id = resp2.json()["rfq_id"]
+
+    db = SessionLocal()
+    try:
+        now = datetime.now(timezone.utc)
+        default_rfq = db.query(RFQ).filter(RFQ.id == default_rfq_id).first()
+        assert default_rfq is not None and default_rfq.comparison_window_minutes is None
+        default_job = (
+            db.query(WebhookScheduledJob)
+            .filter(WebhookScheduledJob.rfq_id == default_rfq_id, WebhookScheduledJob.status == "pending")
+            .first()
+        )
+        assert default_job is not None
+        due = default_job.scheduled_for
+        if due.tzinfo is None:
+            due = due.replace(tzinfo=timezone.utc)
+        assert timedelta(minutes=29) <= due - now <= timedelta(minutes=31)
+
+        override_rfq = db.query(RFQ).filter(RFQ.id == override_rfq_id).first()
+        assert override_rfq is not None and override_rfq.comparison_window_minutes == 45
+        override_job = (
+            db.query(WebhookScheduledJob)
+            .filter(WebhookScheduledJob.rfq_id == override_rfq_id, WebhookScheduledJob.status == "pending")
+            .first()
+        )
+        assert override_job is not None
+        due2 = override_job.scheduled_for
+        if due2.tzinfo is None:
+            due2 = due2.replace(tzinfo=timezone.utc)
+        assert timedelta(minutes=44) <= due2 - now <= timedelta(minutes=46)
+    finally:
+        db.close()
+
+    # Revision with an explicit 0 window means "send immediately": no scheduled job.
+    revise = client.post(
+        f"/api/v1/integrations/rfqs/{override_rfq_id}/revise",
+        json={"comparison_window_minutes": 0},
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert revise.status_code == 200, revise.text
+    revised_rfq_id = revise.json()["rfq_id"]
+    assert revise.json()["revision"] == 2
+
+    db = SessionLocal()
+    try:
+        revised_rfq = db.query(RFQ).filter(RFQ.id == revised_rfq_id).first()
+        assert revised_rfq is not None and revised_rfq.comparison_window_minutes == 0
+        assert (
+            db.query(WebhookScheduledJob)
+            .filter(WebhookScheduledJob.rfq_id == revised_rfq_id)
+            .count()
+            == 0
+        )
+    finally:
+        db.close()

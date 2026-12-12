@@ -24,17 +24,35 @@ import {
 } from "@/lib/server-auth";
 import { buildPurchaseOrderPdf } from "@/lib/po-pdf";
 import {
+  allocateSequential,
+  hasDocumentCountersTable,
+  nextSequential,
+  nextSequential3,
+  resetDocumentCountersCache,
+} from "@/lib/document-counters";
+import { audit } from "@/lib/audit";
+import {
+  approvalRequirement,
+  awardQuoteCore,
+  buildPoSnapshot,
+  OPEN_RFQ_STATUSES,
+  PurchaseAwardError,
+} from "@/lib/purchase-award";
+import {
   buildRfqComparisonData,
   configureIntegrationWebhook,
   createIntegrationApiKey,
   dispatchDueComparisonJobs,
   emitIntegrationEventBestEffort,
   getIntegrationConfig,
+  handleCronDispatch,
   handleInboundRequirement,
   handleIntegrationGetRequirement,
   handleIntegrationGetRfq,
   handleIntegrationGetRfqQuotes,
+  handleIntegrationSelectQuotation,
   handleReviseRfq,
+  regenerateIntegrationApiKey,
   retryIntegrationWebhookDelivery,
   revokeIntegrationApiKey,
   scheduleComparisonWindowIfConfigured,
@@ -172,77 +190,6 @@ async function runWithLifecycleCols<T>(withCols: () => Promise<T>, withoutCols: 
   return withoutCols();
 }
 
-let _hasCountersTableCache: boolean | null = null;
-async function hasDocumentCountersTable(): Promise<boolean> {
-  if (_hasCountersTableCache === true) return true;
-  try {
-    const row = await sqlOne<any>(
-      `select count(*)::int as c from information_schema.tables where table_name = 'document_counters'`
-    );
-    const exists = num(row?.c) > 0;
-    if (exists) _hasCountersTableCache = true;
-    return exists;
-  } catch {
-    return false;
-  }
-}
-
-function resetDocumentCountersCache() {
-  _hasCountersTableCache = null;
-}
-
-async function maxSuffixForPrefix(prefix: string, table: string, column: string): Promise<number> {
-  const rows = await sql<Record<string, any>>(
-    `select ${column} as code from ${table} where ${column} like $1`,
-    [`${prefix}%`]
-  );
-  let max = 0;
-  for (const row of rows) {
-    const value = String(row.code || "");
-    if (!value.startsWith(prefix)) continue;
-    const suffix = value.slice(prefix.length);
-    if (/^\d+$/.test(suffix)) {
-      const n = parseInt(suffix, 10);
-      if (Number.isFinite(n) && n > max) max = n;
-    }
-  }
-  return max;
-}
-
-async function allocateSequential(prefix: string, table: string, column: string, width = 4): Promise<string> {
-  const floorVal = await maxSuffixForPrefix(prefix, table, column);
-  if (await hasDocumentCountersTable()) {
-    try {
-      const row = await sqlOne<{ last_value: any }>(
-        `insert into document_counters (counter_key, last_value, created_at, updated_at)
-         values ($1, $2::bigint + 1, now(), now())
-         on conflict (counter_key) do update
-         set last_value = greatest(document_counters.last_value, $2::bigint) + 1,
-             updated_at = now()
-         returning last_value`,
-        [prefix, floorVal],
-        { readOnly: false }
-      );
-      if (row && row.last_value !== undefined) {
-        return `${prefix}${String(num(row.last_value)).padStart(width, "0")}`;
-      }
-    } catch (error: any) {
-      const msg = String(error?.message || "").toLowerCase();
-      if (!msg.includes("document_counters")) throw error;
-      _hasCountersTableCache = null;
-    }
-  }
-  return `${prefix}${String(floorVal + 1).padStart(width, "0")}`;
-}
-
-async function nextSequential(prefix: string, table: string, column: string): Promise<string> {
-  return allocateSequential(prefix, table, column, 4);
-}
-
-async function nextSequential3(prefix: string, table: string, column: string): Promise<string> {
-  return allocateSequential(prefix, table, column, 3);
-}
-
 async function fetchRfqInvitations(rfqId: string, vendorIdFilter?: string) {
   const mapRows = (rows: any[], hasLifecycle: boolean) =>
     rows.map((inv) => ({
@@ -338,27 +285,6 @@ async function recordInvitationQuoted(rfqId: string, vendorId: string) {
   );
 }
 
-async function audit(action: string, entityType: string, entityId: string, opts: {
-  orgId?: string | null;
-  userId?: string | null;
-  details?: any;
-} = {}) {
-  await sql(
-    `insert into audit_logs (id, org_id, user_id, action, entity_type, entity_id, details, ip_address, created_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, now())`,
-    [
-      newId("aud"),
-      opts.orgId || null,
-      opts.userId || null,
-      action,
-      entityType,
-      entityId,
-      JSON.stringify(opts.details || {}),
-      "server",
-    ]
-  );
-}
-
 /* ----------------------------- Vendors ----------------------------- */
 
 async function listVendors(req: NextRequest) {
@@ -379,7 +305,9 @@ async function listVendors(req: NextRequest) {
   }
   if (town) {
     params.push(`%${town}%`);
-    where.push(`v.town ilike $${params.length}`);
+    where.push(
+      `(v.town ilike $${params.length} or v.raw_town ilike $${params.length} or v.address ilike $${params.length} or v.district ilike $${params.length})`
+    );
   }
   if (verifiedOnly) {
     where.push(`v.is_verified = true`);
@@ -3266,7 +3194,7 @@ async function closeRfq(user: SessionUser, rfqId: string) {
   }
 
   const scheduledJobs = closedRfqRow
-    ? await scheduleComparisonWindowIfConfigured(result.found_org_id, closedRfqRow)
+    ? await scheduleComparisonWindowIfConfigured(result.found_org_id, closedRfqRow, { startNow: true })
     : [];
   if (closedRfqRow && scheduledJobs.length === 0) {
     await emitIntegrationEventBestEffort({
@@ -3325,8 +3253,6 @@ async function loadVendorPrefill(vendorId: string) {
   }
   return { prefillRates, lastPaymentTerms, lastDeliveryPaise };
 }
-
-const OPEN_RFQ_STATUSES = new Set(["open", "issued", "active", "submitted"]);
 
 function getRfqSubmissionRejectionReason(rfq: any, reqRow?: any): string | null {
   const rfqStatus = String(rfq?.status || "").trim().toLowerCase();
@@ -3785,6 +3711,52 @@ async function submitQuote(req: NextRequest, body: any) {
   const deliveryTimeline = body.delivery_timeline ? String(body.delivery_timeline).trim() || null : null;
   const quoteNotes = body.notes || null;
 
+  // Block accidental exact duplicates (double clicks / replays) while still
+  // allowing a vendor to submit a revised quotation with changed values.
+  const priorQuote = await sqlOne<any>(
+    `select * from quotes
+     where rfq_id = $1 and vendor_id = $2
+       and lower(coalesce(status, '')) not in ('rejected', 'cancelled', 'withdrawn')
+     order by created_at desc
+     limit 1`,
+    [rfq.id, vendor.id]
+  );
+  if (priorQuote) {
+    const priorLines = await sql<any>(`select * from quote_line_items where quote_id = $1`, [priorQuote.id]);
+    const dateOnly = (value: any) => {
+      if (!value) return "";
+      if (value instanceof Date) return value.toISOString().slice(0, 10);
+      return String(value).slice(0, 10);
+    };
+    const lineKey = (l: any) =>
+      [
+        String(l.requirement_line_item_id || ""),
+        String(l.material_name || ""),
+        Math.trunc(num(l.quantity)),
+        String(l.unit || ""),
+        Math.trunc(num(l.unit_price_paise)),
+        Math.trunc(num(l.tax_rate_bps)),
+        String(l.tax_source || ""),
+        String(l.tax_notes || ""),
+      ].join("|");
+    const fingerprint = (rows: any[]) => rows.map(lineKey).sort().join("\n");
+    const sameMoney =
+      num(priorQuote.subtotal_paise) === subtotal &&
+      num(priorQuote.tax_paise) === tax &&
+      num(priorQuote.delivery_paise) === delivery &&
+      num(priorQuote.total_paise) === total;
+    const sameTerms =
+      dateOnly(priorQuote.valid_until) === String(validUntil || "") &&
+      String(priorQuote.payment_terms || "") === String(paymentTerms || "") &&
+      String(priorQuote.delivery_timeline || "") === String(deliveryTimeline || "");
+    if (sameMoney && sameTerms && fingerprint(priorLines) === fingerprint(requestedLines)) {
+      fail(
+        409,
+        `This exact quotation (${priorQuote.quote_number}) was already submitted for this RFQ. Change at least one value to submit a revision.`
+      );
+    }
+  }
+
   const executeAtomicQuoteSubmit = async (useCounters: boolean, hasLifecycleCols: boolean, fallbackNumber: string) => {
     const linePayload = requestedLines.map((line) => ({
       id: newId("qli"),
@@ -3816,16 +3788,16 @@ async function submitQuote(req: NextRequest, body: any) {
     const seqSql = useCounters
       ? `seq_next as (
            insert into document_counters (counter_key, last_value, created_at, updated_at)
-           select $14,
+           select $14::text,
                   coalesce((
                     select max(
                       case
-                        when substring(quote_number from (length($14) + 1)) ~ '^[0-9]+$'
-                        then substring(quote_number from (length($14) + 1))::bigint
+                        when substring(quote_number from (length($14::text) + 1)) ~ '^[0-9]+$'
+                        then substring(quote_number from (length($14::text) + 1))::bigint
                       end
                     )
                     from quotes
-                    where quote_number like $15
+                    where quote_number like $15::text
                   ), 0) + 1,
                   now(), now()
            from eligible
@@ -3835,12 +3807,12 @@ async function submitQuote(req: NextRequest, body: any) {
                  coalesce((
                    select max(
                      case
-                       when substring(quote_number from (length($14) + 1)) ~ '^[0-9]+$'
-                       then substring(quote_number from (length($14) + 1))::bigint
+                       when substring(quote_number from (length($14::text) + 1)) ~ '^[0-9]+$'
+                       then substring(quote_number from (length($14::text) + 1))::bigint
                      end
                    )
                    from quotes
-                   where quote_number like $15
+                   where quote_number like $15::text
                  ), 0)
                ) + 1,
                updated_at = now()
@@ -3853,7 +3825,7 @@ async function submitQuote(req: NextRequest, body: any) {
              valid_until, payment_terms, delivery_timeline, notes, created_at, updated_at
            )
            select $3, e.rfq_id, $2,
-                  $14 || case
+                  coalesce(nullif($4::text, ''), $14::text) || case
                     when length(s.last_value::text) >= 4 then s.last_value::text
                     else lpad(s.last_value::text, 4, '0')
                   end,
@@ -4060,57 +4032,11 @@ async function compareQuotes(user: SessionUser, rfqId: string) {
   return json(await buildRfqComparisonData(rfq));
 }
 
-function approvalRequirement(org: any, totalPaise: number) {
-  const autoLimit = Number(org?.auto_approve_under_paise ?? 5000000) || 5000000;
-  let secondLimit = Number(org?.second_approval_above_paise ?? 50000000) || 50000000;
-  if (secondLimit < autoLimit) secondLimit = autoLimit;
-  const total = Math.max(0, Math.trunc(totalPaise || 0));
-  if (total <= autoLimit) return { required: 0, autoLimit, secondLimit };
-  if (total <= secondLimit) return { required: 1, autoLimit, secondLimit };
-  return { required: 2, autoLimit, secondLimit };
-}
-
-async function buildPoSnapshot(po: any) {
-  const items = await sql<any>(
-    `select * from purchase_order_items where purchase_order_id = $1 order by id`,
-    [po.id]
-  );
-  return {
-    po_number: po.po_number,
-    status: po.status,
-    revision: num(po.revision) || 1,
-    subtotal_paise: num(po.subtotal_paise),
-    tax_paise: num(po.tax_paise),
-    delivery_paise: num(po.delivery_paise),
-    total_paise: num(po.total_paise),
-    delivery_address: po.delivery_address || null,
-    delivery_date: iso(po.delivery_date),
-    expected_delivery_date: iso(po.expected_delivery_date),
-    payment_terms: po.payment_terms || null,
-    notes: po.notes || null,
-    items: items.map((it) => ({
-      id: it.id,
-      material_name: it.material_name,
-      quantity: num(it.quantity),
-      unit: it.unit,
-      unit_price_paise: num(it.unit_price_paise),
-      tax_rate_bps: num(it.tax_rate_bps),
-      tax_paise: num(it.tax_paise),
-      total_paise: num(it.total_paise),
-    })),
-  };
-}
-
 async function awardQuote(user: SessionUser, quoteId: string, body: any) {
+  const isAdmin = user.role === "admin";
   const quoteLookup = await sqlOne<any>(`select * from quotes where id = $1`, [quoteId]);
   if (!quoteLookup) fail(404, "Quote not found");
 
-  const isAdmin = user.role === "admin";
-  const poPrefix = yearPrefix("PO-NGL");
-  const awardNotes = body.notes ? String(body.notes) : null;
-
-  // Builder-configurable approval tiers (integer paise):
-  //   <= ₹50,000 -> automatic; <= ₹5,00,000 -> one approver; above -> two distinct approvers.
   const policyRfq = quoteLookup.rfq_id
     ? await sqlOne<any>(`select * from rfqs where id = $1`, [quoteLookup.rfq_id])
     : null;
@@ -4124,325 +4050,24 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
       `This purchase of ${money(quoteLookup.total_paise)} requires ${requiredApprovals} authorized builder approver(s).`
     );
   }
-  const poStatus = requiredApprovals >= 2 ? "pending_approval" : "issued";
-  const approvalStatus = requiredApprovals === 0 ? "not_required" : requiredApprovals === 1 ? "approved" : "pending";
 
-  const executeAtomicAward = async (useCounters: boolean, fallbackPoNumber: string) => {
-    const poId = newId("po");
-    const poPdfUrl = `/api/v1/procurement/purchase-orders/${poId}/pdf`;
-
-    const seqSql = useCounters
-      ? `seq_next as (
-           insert into document_counters (counter_key, last_value, created_at, updated_at)
-           select $8,
-                  coalesce((
-                    select max(
-                      case
-                        when substring(po_number from (length($8) + 1)) ~ '^[0-9]+$'
-                        then substring(po_number from (length($8) + 1))::bigint
-                      end
-                    )
-                    from purchase_orders
-                    where po_number like $9
-                  ), 0) + 1,
-                  now(), now()
-           from upd_req
-           on conflict (counter_key) do update
-           set last_value = greatest(
-                 document_counters.last_value,
-                 coalesce((
-                   select max(
-                     case
-                       when substring(po_number from (length($8) + 1)) ~ '^[0-9]+$'
-                       then substring(po_number from (length($8) + 1))::bigint
-                     end
-                   )
-                   from purchase_orders
-                   where po_number like $9
-                 ), 0)
-               ) + 1,
-               updated_at = now()
-           returning last_value
-         ),
-         ins_po as (
-           insert into purchase_orders (
-             id, org_id, project_id, rfq_id, quote_id, vendor_id, po_number, status,
-             subtotal_paise, tax_paise, delivery_paise, total_paise,
-             delivery_date, delivery_address, payment_terms, notes, pdf_url,
-             created_by, created_at, updated_at
-           )
-           select $4, e.rfq_org_id, e.project_id, e.rfq_id, e.quote_id, e.vendor_id,
-                  $8 || case
-                    when length(s.last_value::text) >= 4 then s.last_value::text
-                    else lpad(s.last_value::text, 4, '0')
-                  end,
-                  'issued',
-                  e.subtotal_paise, e.tax_paise, e.delivery_paise, e.total_paise,
-                  e.delivery_date, e.delivery_address, e.payment_terms,
-                  coalesce($6, e.quote_notes), $7, $3, now(), now()
-           from eligible e
-           join upd_rfq ur on ur.id = e.rfq_id
-           join upd_quote uq on uq.id = e.quote_id
-           join upd_req ureq on ureq.id = e.requirement_id
-           cross join seq_next s
-           returning *
-         )`
-      : `ins_po as (
-           insert into purchase_orders (
-             id, org_id, project_id, rfq_id, quote_id, vendor_id, po_number, status,
-             subtotal_paise, tax_paise, delivery_paise, total_paise,
-             delivery_date, delivery_address, payment_terms, notes, pdf_url,
-             created_by, created_at, updated_at
-           )
-           select $4, e.rfq_org_id, e.project_id, e.rfq_id, e.quote_id, e.vendor_id,
-                  $5, 'issued',
-                  e.subtotal_paise, e.tax_paise, e.delivery_paise, e.total_paise,
-                  e.delivery_date, e.delivery_address, e.payment_terms,
-                  coalesce($6, e.quote_notes), $7, $3, now(), now()
-           from eligible e
-           join upd_rfq ur on ur.id = e.rfq_id
-           join upd_quote uq on uq.id = e.quote_id
-           join upd_req ureq on ureq.id = e.requirement_id
-           returning *
-         )`;
-
-    const params: any[] = [
-      quoteLookup.rfq_id, // $1
-      quoteId, // $2
-      user.id, // $3
-      poId, // $4
-      fallbackPoNumber, // $5
-      awardNotes, // $6
-      poPdfUrl, // $7
-    ];
-    if (useCounters) {
-      params.push(poPrefix, `${poPrefix}%`); // $8, $9
-    }
-    const adminParamIdx = params.length + 1;
-    const orgParamIdx = params.length + 2;
-    params.push(isAdmin, user.org_id);
-
-    return sqlOne<any>(
-      `with locked_rfq as (
-         select id, org_id, requirement_id, status
-         from rfqs
-         where id = $1
-         for update
-       ),
-       locked_req as (
-         select req.id, req.project_id, req.status, req.delivery_date, req.delivery_address
-         from requirements req
-         join locked_rfq r on r.requirement_id = req.id
-         for update
-       ),
-       locked_quote as (
-         select q.id, q.rfq_id, q.vendor_id, q.status,
-                q.subtotal_paise, q.tax_paise, q.delivery_paise, q.total_paise,
-                q.payment_terms, q.notes
-         from quotes q
-         where q.id = $2 and q.rfq_id = $1
-         for update
-       ),
-       existing_pos as (
-         select
-           (select count(*)::int from purchase_orders where quote_id = $2) as quote_po_count,
-           (select count(*)::int from purchase_orders where rfq_id = $1 and lower(status) <> 'cancelled') as rfq_po_count
-       ),
-       eligible as (
-         select r.id as rfq_id, r.org_id as rfq_org_id,
-                req.id as requirement_id, req.project_id, req.delivery_date, req.delivery_address,
-                q.id as quote_id, q.vendor_id, q.subtotal_paise, q.tax_paise,
-                q.delivery_paise, q.total_paise, q.payment_terms, q.notes as quote_notes
-         from locked_rfq r
-         join locked_req req on true
-         join locked_quote q on true
-         cross join existing_pos ep
-         where ($${adminParamIdx}::boolean = true or r.org_id = $${orgParamIdx})
-           and lower(r.status) in ('open', 'issued', 'active', 'submitted')
-           and lower(q.status) not in ('awarded', 'rejected', 'cancelled', 'withdrawn')
-           and lower(req.status) not in ('awarded', 'closed', 'cancelled', 'draft')
-           and ep.quote_po_count = 0
-           and ep.rfq_po_count = 0
-       ),
-       upd_rfq as (
-         update rfqs
-         set status = 'awarded', updated_at = now()
-         from eligible e
-         where rfqs.id = e.rfq_id
-           and lower(rfqs.status) in ('open', 'issued', 'active', 'submitted')
-         returning rfqs.id
-       ),
-       upd_quote as (
-         update quotes
-         set status = 'awarded', updated_at = now()
-         from eligible e, upd_rfq
-         where quotes.id = e.quote_id
-           and lower(quotes.status) <> 'awarded'
-         returning quotes.id
-       ),
-       upd_req as (
-         update requirements
-         set status = 'awarded', updated_at = now()
-         from eligible e, upd_quote
-         where requirements.id = e.requirement_id
-           and lower(requirements.status) not in ('awarded', 'closed', 'cancelled')
-         returning requirements.id
-       ),
-       ${seqSql},
-       ins_po_items as (
-         insert into purchase_order_items (
-           id, purchase_order_id, quote_line_item_id, material_name, quantity, unit,
-           unit_price_paise, tax_rate_bps, tax_basis_paise, tax_source, tax_notes,
-           tax_paise, total_paise
-         )
-         select ('poi_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 26)),
-                ins_po.id, qli.id, qli.material_name, qli.quantity, qli.unit,
-                qli.unit_price_paise, qli.tax_rate_bps, qli.tax_basis_paise,
-                qli.tax_source, qli.tax_notes, qli.tax_paise, qli.total_paise
-         from ins_po
-         join quote_line_items qli on qli.quote_id = ins_po.quote_id
-         returning id
-       )
-       select r.id as rfq_id,
-              r.org_id as rfq_org_id,
-              r.status as rfq_status,
-              req.id as req_id,
-              req.status as req_status,
-              q.id as quote_id,
-              q.status as quote_status,
-              ep.quote_po_count,
-              ep.rfq_po_count,
-              po.id as po_id,
-              po.po_number as po_number,
-              po.vendor_id as vendor_id,
-              po.pdf_url as pdf_url,
-              po.total_paise as total_paise
-       from locked_rfq r
-       left join locked_req req on true
-       left join locked_quote q on true
-       cross join existing_pos ep
-       left join ins_po po on true`,
-      params,
-      { readOnly: false }
-    );
-  };
-
-  let result: any = null;
-  const maxAttempts = 5;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const useCounters = await hasDocumentCountersTable();
-    const fallbackPoNumber = useCounters ? "" : await allocateSequential(poPrefix, "purchase_orders", "po_number", 4);
-    try {
-      result = await executeAtomicAward(useCounters, fallbackPoNumber);
-      break;
-    } catch (error: any) {
-      if (useCounters && String(error?.message || "").toLowerCase().includes("document_counters")) {
-        resetDocumentCountersCache();
-        if (attempt < maxAttempts - 1) continue;
-      }
-      if (isUniqueViolation(error, ["uq_purchase_orders_quote_id", "quote_id"])) {
-        fail(400, "This quotation has already been awarded.");
-      }
-      if (isUniqueViolation(error, ["po_number", "ix_purchase_orders_po_number"]) && attempt < maxAttempts - 1) {
-        continue;
-      }
-      throw error;
-    }
-  }
-
-  if (!result || !result.rfq_id) fail(404, "RFQ not found");
-  if (!isAdmin && result.rfq_org_id !== user.org_id) {
-    fail(404, "RFQ not found or not owned by user organization");
-  }
-  if (!result.req_id) fail(404, "Linked requirement not found");
-  if (!result.quote_id) fail(404, "Quote not found");
-
-  if (!result.po_id) {
-    const qStatus = String(result.quote_status || "").toLowerCase();
-    const rfqStatus = String(result.rfq_status || "").toLowerCase();
-    if (qStatus === "awarded" || num(result.quote_po_count) > 0) {
-      fail(400, "This quotation has already been awarded.");
-    }
-    if (["rejected", "cancelled", "withdrawn"].includes(qStatus)) {
-      fail(400, `Quotation in status '${result.quote_status}' cannot be awarded.`);
-    }
-    if (rfqStatus === "awarded" || num(result.rfq_po_count) > 0) {
-      fail(400, "This RFQ has already been awarded.");
-    }
-    if (rfqStatus === "closed") fail(400, "Cannot award a closed RFQ.");
-    if (rfqStatus === "cancelled") fail(400, "Cannot award a cancelled RFQ.");
-    if (rfqStatus === "expired") fail(400, "Cannot award an expired RFQ.");
-    if (!OPEN_RFQ_STATUSES.has(rfqStatus)) {
-      fail(400, `This RFQ (${rfqStatus || "inactive"}) is not open for award.`);
-    }
-    fail(400, "This RFQ or quotation is no longer eligible to be awarded.");
-  }
-
-  // Apply the approval tier recorded on the issued PO.
-  if (requiredApprovals > 0) {
-    await sql(
-      `update purchase_orders
-       set status = $1, approval_status = $2, required_approvals = $3,
-           revision = coalesce(revision, 1), updated_at = now()
-       where id = $4`,
-      [poStatus, approvalStatus, requiredApprovals, result.po_id],
-      { readOnly: false }
-    );
-    await sql(
-      `insert into purchase_order_approvals (
-         id, purchase_order_id, approver_user_id, approval_level, decision, reason,
-         created_at, updated_at
-       ) values ($1, $2, $3, 1, 'approved', $4, now(), now())`,
-      [newId("poa"), result.po_id, user.id, awardNotes || "Award approval"],
-      { readOnly: false }
-    );
-  }
-
-  // Preserve the initial revision snapshot. Best-effort so an older database that has
-  // not yet applied migration 0018 cannot block a valid award.
+  let awarded: any;
   try {
-    const poRow = await sqlOne<any>(`select * from purchase_orders where id = $1`, [result.po_id]);
-    if (poRow) {
-      const snapshot = await buildPoSnapshot(poRow);
-      await sql(
-        `insert into purchase_order_revisions (
-           id, purchase_order_id, revision_number, status, reason, snapshot_json,
-           created_by, approved_by, approved_at, created_at, updated_at
-         ) values ($1, $2, 1, $3, $4, $5, $6, $7, $8, now(), now())`,
-        [
-          newId("por"),
-          result.po_id,
-          poStatus === "issued" ? "approved" : "pending_approval",
-          "Initial issue",
-          JSON.stringify(snapshot),
-          user.id,
-          poStatus === "issued" ? user.id : null,
-          poStatus === "issued" ? new Date().toISOString() : null,
-        ],
-        { readOnly: false }
-      );
-    }
-  } catch {
-    // Revision history is additive; never roll back an award because the table is absent.
+    awarded = await awardQuoteCore({
+      quoteId,
+      actorUserId: user.id,
+      actorOrgId: user.org_id,
+      isAdmin,
+      notes: body?.notes ? String(body.notes) : null,
+      creditFirstApproval: true,
+    });
+  } catch (error: any) {
+    if (error instanceof PurchaseAwardError) fail(error.status, error.message);
+    throw error;
   }
-
-  await audit(
-    poStatus === "issued" ? "QUOTE_AWARDED_PO_ISSUED" : "QUOTE_AWARDED_PO_PENDING_APPROVAL",
-    "purchase_order",
-    result.po_id,
-    {
-      orgId: user.org_id,
-      userId: user.id,
-      details: {
-        po_number: result.po_number,
-        total_paise: num(result.total_paise),
-        required_approvals: requiredApprovals,
-      },
-    }
-  );
 
   try {
-    const awardedPoRow = await sqlOne<any>(`select * from purchase_orders where id = $1 or po_number = $1`, [result.po_id]);
+    const awardedPoRow = await sqlOne<any>(`select * from purchase_orders where id = $1 or po_number = $1`, [awarded.po_id]);
     if (awardedPoRow && awardedPoRow.status === "issued") {
       const awardedRfq = awardedPoRow.rfq_id
         ? await sqlOne<any>(`select * from rfqs where id = $1`, [awardedPoRow.rfq_id])
@@ -4464,20 +4089,7 @@ async function awardQuote(user: SessionUser, quoteId: string, body: any) {
     // Outbound integration events are best-effort and must never block an award.
   }
 
-  return json({
-    status: "success",
-    po_id: result.po_id,
-    po_number: result.po_number,
-    vendor_id: result.vendor_id,
-    pdf_url: result.pdf_url || `/api/v1/procurement/purchase-orders/${result.po_id}/pdf`,
-    total_paise: num(result.total_paise),
-    total_inr: money(result.total_paise),
-    po_status: poStatus,
-    approval_status: approvalStatus,
-    required_approvals: requiredApprovals,
-    requires_second_approval: requiredApprovals >= 2,
-    revision: 1,
-  });
+  return json(awarded);
 }
 
 async function approvePurchaseOrder(user: SessionUser, poId: string, body: any) {
@@ -6806,6 +6418,7 @@ async function dispatch(req: NextRequest, path: string[]) {
       requireBuilder(user);
       if (!p2 && method === "POST") return createIntegrationApiKey(user, await req.json().catch(() => ({})));
       if (p2 && p3 === "revoke" && method === "POST") return revokeIntegrationApiKey(user, p2);
+      if (p2 && p3 === "regenerate" && method === "POST") return regenerateIntegrationApiKey(user, p2);
     }
     if (p1 === "webhook") {
       const user = await requireUser(req);
@@ -6820,14 +6433,23 @@ async function dispatch(req: NextRequest, path: string[]) {
       if (!p2 && method === "POST") return handleInboundRequirement(req, await req.json().catch(() => ({})));
       if (p2 && !p3 && method === "GET") return handleIntegrationGetRequirement(req, p2);
     }
+    if (p1 === "webhooks" && p2 === "dispatch-due" && method === "GET") {
+      return handleCronDispatch(req);
+    }
     if (p1 === "webhooks" && p2 === "dispatch-due" && method === "POST") {
       const user = await requireUser(req);
       requireBuilder(user);
       const body = await req.json().catch(() => ({}));
-      const jobs = await dispatchDueComparisonJobs(user, Boolean(body?.force));
+      const jobs = await dispatchDueComparisonJobs(user, {
+        force: Boolean(body?.force),
+        orgId: user.role === "admin" && Boolean(body?.force) ? null : user.org_id,
+      });
       return json({ dispatched_count: jobs.length, jobs });
     }
     if (p1 === "rfqs") {
+      if (p2 && p3 === "selection" && method === "POST") {
+        return handleIntegrationSelectQuotation(req, p2, await req.json().catch(() => ({})));
+      }
       if (p2 && p3 === "revise" && method === "POST") return handleReviseRfq(req, p2, await req.json().catch(() => ({})));
       if (p2 && p3 === "quotes" && method === "GET") return handleIntegrationGetRfqQuotes(req, p2);
       if (p2 && !p3 && method === "GET") return handleIntegrationGetRfq(req, p2);

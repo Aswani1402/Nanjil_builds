@@ -58,6 +58,11 @@ export default function VendorPortalPage() {
   const [quoteItems, setQuoteItems] = useState<QuoteLineInput[]>([]);
   const [deliveryINR, setDeliveryINR] = useState<number>(1500);
   const [paymentTerms, setPaymentTerms] = useState<string>("Immediate on delivery");
+  const [validUntil, setValidUntil] = useState<string>(() => {
+    const d = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  });
+  const [deliveryTimeline, setDeliveryTimeline] = useState<string>("");
   const [quoteNotes, setQuoteNotes] = useState<string>("Standard tested batch with manufacturer test certificate");
   const [isSubmittingQuote, setIsSubmittingQuote] = useState<boolean>(false);
   const [submittedQuoteResult, setSubmittedQuoteResult] = useState<any>(null);
@@ -353,6 +358,14 @@ export default function VendorPortalPage() {
   const deliveryPaise = Math.round((deliveryINR || 0) * 100);
   const totalPaise = subtotalPaise + taxPaise + deliveryPaise;
 
+  const existingQuoteForSelected = selectedRfq
+    ? myQuotes.find(
+        (q: any) =>
+          q.rfq_id === selectedRfq.id &&
+          !["rejected", "cancelled", "withdrawn"].includes(String(q.status || "").toLowerCase())
+      ) || null
+    : null;
+
   // Handle Quotation Submission
   const handleSubmitQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -362,8 +375,9 @@ export default function VendorPortalPage() {
       const payload = {
         rfq_id: selectedRfq.id,
         vendor_id: storeData.id || vendorId,
-        valid_until: "2026-12-31",
+        valid_until: validUntil || undefined,
         payment_terms: paymentTerms,
+        delivery_timeline: deliveryTimeline || undefined,
         delivery_paise: deliveryPaise,
         notes: quoteNotes,
         items: quoteItems.map((it) => ({
@@ -695,10 +709,13 @@ export default function VendorPortalPage() {
 
                 <div className="flex flex-wrap gap-3 pt-2">
                   <button
-                    onClick={() => setSubmittedQuoteResult(null)}
+                    onClick={() => {
+                      setSubmittedQuoteResult(null);
+                      setActiveTab("quotes");
+                    }}
                     className="px-5 py-2.5 bg-[#2C2624] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[3px_3px_0px_#2C2624] hover:bg-[#2C2624] transition"
                   >
-                    Edit / Submit Another Quote
+                    View My Submitted Quotes
                   </button>
                   <a
                     href={getWhatsAppShareLink(selectedRfq)}
@@ -850,6 +867,31 @@ export default function VendorPortalPage() {
                       className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
+                      Expected Delivery Time
+                    </label>
+                    <input
+                      type="text"
+                      value={deliveryTimeline}
+                      onChange={(e) => setDeliveryTimeline(e.target.value)}
+                      placeholder="e.g. 7–10 days from PO"
+                      className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider text-[#2C2624] mb-1">
+                      Quotation Valid Until
+                    </label>
+                    <input
+                      type="date"
+                      value={validUntil}
+                      onChange={(e) => setValidUntil(e.target.value)}
+                      className="w-full px-3 py-2 bg-white text-[#2C2624] font-bold border-2 border-[#2C2624] shadow-[2px_2px_0px_#2C2624] text-xs"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -886,6 +928,16 @@ export default function VendorPortalPage() {
                   </div>
                 </div>
 
+                {/* Existing-quote notice */}
+                {existingQuoteForSelected && (
+                  <div className="bg-[#FFE1C3] border-2 border-[#2C2624] p-4 text-xs font-bold text-[#2C2624] shadow-[2px_2px_0px_#2C2624]">
+                    You already submitted quotation{" "}
+                    <span className="font-mono font-black text-[#B94D24]">{existingQuoteForSelected.quote_number}</span>{" "}
+                    for this RFQ. You can submit a revised quote with changed prices or terms; an identical
+                    re-submission is blocked.
+                  </div>
+                )}
+
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <a
@@ -902,7 +954,11 @@ export default function VendorPortalPage() {
                     disabled={isSubmittingQuote || quoteItems.length === 0}
                     className="px-8 py-3.5 bg-[#FFE1C3] hover:bg-[#FFE1C3] text-[#2C2624] font-black text-xs uppercase tracking-wider border-2 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
                   >
-                    {isSubmittingQuote ? "Submitting Quotation..." : "Submit Commercial Quote →"}
+                    {isSubmittingQuote
+                      ? "Submitting Quotation..."
+                      : existingQuoteForSelected
+                        ? "Submit Revised Quote →"
+                        : "Submit Commercial Quote →"}
                   </button>
                 </div>
               </form>

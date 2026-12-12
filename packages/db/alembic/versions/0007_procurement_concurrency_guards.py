@@ -52,6 +52,8 @@ def upgrade() -> None:
         'document_counters',
         sa.column('counter_key', sa.String),
         sa.column('last_value', sa.BigInteger),
+        sa.column('created_at', sa.DateTime),
+        sa.column('updated_at', sa.DateTime),
     )
 
     seeded_maxima: dict[str, int] = {}
@@ -71,12 +73,21 @@ def upgrade() -> None:
             sa.select(counters_table.c.last_value).where(counters_table.c.counter_key == key)
         ).fetchone()
         if existing is None:
-            bind.execute(counters_table.insert().values(counter_key=key, last_value=val))
+            # Older databases created this table without timestamp server
+            # defaults, so supply timestamps explicitly.
+            bind.execute(
+                counters_table.insert().values(
+                    counter_key=key,
+                    last_value=val,
+                    created_at=sa.func.now(),
+                    updated_at=sa.func.now(),
+                )
+            )
         elif existing[0] < val:
             bind.execute(
                 counters_table.update()
                 .where(counters_table.c.counter_key == key)
-                .values(last_value=val)
+                .values(last_value=val, updated_at=sa.func.now())
             )
 
     if 'purchase_orders' in tables:

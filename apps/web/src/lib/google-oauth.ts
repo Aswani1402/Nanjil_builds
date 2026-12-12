@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { dbConfigured, newId, sql, sqlOne } from "@/lib/neon";
 import crypto from "crypto";
 import { getJwtSigningSecret, hashPassword, signToken } from "@/lib/server-auth";
+import { readGoogleOAuthConfig } from "@/lib/google-oauth-config";
 
 export const GOOGLE_STATE_COOKIE_NAME = "nb_google_oauth_state";
 const GOOGLE_STATE_COOKIE = GOOGLE_STATE_COOKIE_NAME;
@@ -17,9 +18,12 @@ function isProductionRuntime(): boolean {
 
 function normalizeConfiguredOrigin(raw: string | undefined): string | null {
   if (!raw?.trim()) return null;
+  const value = raw.trim();
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
   try {
-    const url = new URL(raw.trim());
+    const url = new URL(candidate);
     if (!["http:", "https:"].includes(url.protocol)) return null;
+    if (url.username || url.password) return null;
     if (isProductionRuntime() && url.protocol !== "https:") return null;
     return url.origin;
   } catch {
@@ -27,44 +31,66 @@ function normalizeConfiguredOrigin(raw: string | undefined): string | null {
   }
 }
 
-function trustedForwardedOrigin(request: NextRequest): string | null {
-  const forwardedHost = request.headers
-    .get("x-forwarded-host")
-    ?.split(",")
-    .map((value) => value.trim())
-    .find(Boolean);
-  const forwardedProto = request.headers
-    .get("x-forwarded-proto")
-    ?.split(",")
-    .map((value) => value.trim().toLowerCase())
-    .find(Boolean);
-  if (!forwardedHost || !["http", "https"].includes(forwardedProto || "")) return null;
-  if (isProductionRuntime() && forwardedProto !== "https") return null;
-  try {
-    const url = new URL(`${forwardedProto}://${forwardedHost}`);
-    return url.origin;
-  } catch {
-    return null;
+function explicitOrigin(): string | null {
+  return (
+    normalizeConfiguredOrigin(process.env.GOOGLE_OAUTH_ORIGIN) ||
+    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
+    normalizeConfiguredOrigin(process.env.PUBLIC_APP_URL) ||
+    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
+    normalizeConfiguredOrigin(process.env.APP_URL)
+  );
+}
+
+export class GoogleOAuthOriginError extends Error {
+  code = "google_origin_unconfigured" as const;
+}
+
+export function resolveGoogleOAuthOrigin(request: NextRequest): string {
+  const configured = explicitOrigin();
+  if (configured) return configured;
+
+  // Never trust arbitrary forwarded-host headers. In production the only
+  // fallback is the platform-provided production domain.
+  if (isProductionRuntime()) {
+    const production = normalizeConfiguredOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+    if (production) return production;
+    throw new GoogleOAuthOriginError(
+      "Google sign-in origin is not configured. Set GOOGLE_OAUTH_ORIGIN to the canonical production origin (https://…) and redeploy."
+    );
   }
+
+  // Preview deployments resolve from the platform-provided deployment URL,
+  // never from request headers, and never from the production origin unless
+  // GOOGLE_OAUTH_ORIGIN is set explicitly. Local `vercel dev` reports
+  // VERCEL_ENV=development and is treated as local development below.
+  if (String(process.env.VERCEL_ENV || "").trim().toLowerCase() === "preview") {
+    const preview = normalizeConfiguredOrigin(process.env.VERCEL_URL);
+    if (preview) return preview;
+    throw new GoogleOAuthOriginError(
+      "Google sign-in origin could not be resolved for this preview deployment. Set GOOGLE_OAUTH_ORIGIN explicitly."
+    );
+  }
+
+  const url = new URL(request.url);
+  const hostname = url.hostname === "127.0.0.1" || url.hostname === "[::1]" ? "localhost" : url.hostname;
+  return `${url.protocol}//${hostname}${url.port ? `:${url.port}` : ""}`;
 }
 
 export function getGoogleOAuthOrigin(request: NextRequest): string {
-  const configuredOrigin =
-    normalizeConfiguredOrigin(process.env.GOOGLE_OAUTH_ORIGIN) ||
-    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
-    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
-    normalizeConfiguredOrigin(process.env.APP_URL);
-  if (configuredOrigin) return configuredOrigin;
+  return resolveGoogleOAuthOrigin(request);
+}
 
-  const forwarded = trustedForwardedOrigin(request);
-  if (forwarded) return forwarded;
-
-  const url = new URL(request.url);
-  // Google Cloud Console registered http://localhost:3000/api/auth/callback/google
-  if (url.hostname === "127.0.0.1") {
-    return `${url.protocol}//localhost${url.port ? `:${url.port}` : ""}`;
+export function tryGetGoogleOAuthOrigin(request: NextRequest): { origin: string } | { error: string } {
+  try {
+    return { origin: resolveGoogleOAuthOrigin(request) };
+  } catch (error) {
+    return {
+      error:
+        error instanceof GoogleOAuthOriginError
+          ? error.message
+          : "Google sign-in origin could not be resolved.",
+    };
   }
-  return url.origin;
 }
 
 function stateSigningKey(): Buffer {
@@ -176,75 +202,195 @@ function slugify(value: string): string {
   return base || "org";
 }
 
+type GoogleCallbackStage =
+  | "provider_error"
+  | "state_verification"
+  | "config"
+  | "token_exchange"
+  | "userinfo"
+  | "database_lookup"
+  | "database_create_user"
+  | "role_validation"
+  | "session_sign"
+  | "unexpected";
+
+function sanitizeProviderError(value: unknown): string {
+  const text = String(value || "").trim().toLowerCase();
+  return /^[a-z0-9_.-]{1,64}$/.test(text) ? text : "unknown";
+}
+
+function safeErrorName(error: unknown): string {
+  const name = String((error as any)?.name || "Error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 40);
+  return name || "Error";
+}
+
+function databaseErrorDetails(error: any) {
+  const code = String(error?.code || "");
+  const failureKind = String(error?.failureKind || "");
+  const message = String(error?.message || "");
+  // Postgres names the missing column/relation in these messages. Log only the
+  // whitelisted identifier and the safe "does not exist" sentence, never the
+  // full message (which can echo bound values for other SQL errors).
+  const columnMatch = message.match(
+    /\bcolumn\s+(?:"([A-Za-z_][A-Za-z0-9_.]*)"|(?:(?:[A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)))\s+does not exist/i
+  );
+  const relationMatch = message.match(/\brelation\s+"([A-Za-z_][A-Za-z0-9_.]*)"\s+does not exist/i);
+  const column = columnMatch ? columnMatch[1] || columnMatch[2] : undefined;
+  const schemaSentence = message.match(
+    /\b(?:column|relation)\s+"?[A-Za-z_][A-Za-z0-9_.]*"?\s+does not exist/i
+  );
+  return {
+    sql_code: /^[0-9A-Z]{5}$/.test(code) ? code : undefined,
+    failure_kind: /^[a-z_]{1,32}$/.test(failureKind) ? failureKind : undefined,
+    http_status: typeof error?.httpStatus === "number" ? error.httpStatus : undefined,
+    column: /^[A-Za-z_][A-Za-z0-9_.]{0,63}$/.test(column || "") ? column : undefined,
+    relation: relationMatch ? relationMatch[1] : undefined,
+    schema_error: schemaSentence ? schemaSentence[0].slice(0, 120) : undefined,
+    error_name: safeErrorName(error),
+  };
+}
+
+function isSchemaMismatch(details: ReturnType<typeof databaseErrorDetails>): boolean {
+  return details.sql_code === "42703" || details.sql_code === "42P01";
+}
+
+// Safe structured diagnostics: stage plus provider/SQL codes only. Never log
+// emails, names, authorization codes, tokens or secrets.
+function logGoogleCallbackFailure(stage: GoogleCallbackStage, details: Record<string, unknown> = {}) {
+  const safe: Record<string, unknown> = { stage };
+  for (const [key, value] of Object.entries(details)) {
+    if (value === undefined || value === null || value === "") continue;
+    safe[key] = value;
+  }
+  console.error(`[google-oauth-callback] ${JSON.stringify(safe)}`);
+}
+
 export async function handleGoogleCallback(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const oauthError = url.searchParams.get("error");
-  const origin = getGoogleOAuthOrigin(request);
+  const originResolution = tryGetGoogleOAuthOrigin(request);
+  if ("error" in originResolution) {
+    return NextResponse.json(
+      { configured: false, error: "google_origin_unconfigured", message: originResolution.error },
+      { status: 503 }
+    );
+  }
+  const origin = originResolution.origin;
   const redirectUri = getGoogleRedirectUri(request);
   const cookieState = request.cookies.get(GOOGLE_STATE_COOKIE)?.value || null;
   const verifiedState = verifyGoogleOAuthState(url.searchParams.get("state"), cookieState);
   const role = verifiedState?.role || "builder";
   const nextPath = verifiedState?.next || "";
-  const authUrl = (errorCode: string) => {
+  const authUrl = (errorCode: string, extra: Record<string, string> = {}) => {
     const params = new URLSearchParams({ error: errorCode });
     if (role === "vendor") params.set("role", "vendor");
     if (nextPath) params.set("next", nextPath);
+    for (const [key, value] of Object.entries(extra)) params.set(key, value);
     return `${origin}/auth?${params.toString()}`;
   };
-  const fail = (errorCode: string) => clearGoogleStateCookie(NextResponse.redirect(authUrl(errorCode)), request);
-
-  if (oauthError) {
-    return fail(oauthError === "access_denied" ? "google_cancelled" : "google_failed");
-  }
-  if (!verifiedState) {
-    return fail("google_state_invalid");
-  }
-
-  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-  if (!code || !clientId || !clientSecret) {
-    return fail("google_unavailable");
-  }
+  const fail = (errorCode: string, extra?: Record<string, string>) =>
+    clearGoogleStateCookie(NextResponse.redirect(authUrl(errorCode, extra)), request);
 
   try {
-    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-      }).toString(),
-    });
-    const tokenData: any = await tokenRes.json();
-    if (!tokenRes.ok || !tokenData.access_token) {
+    if (oauthError) {
+      const providerError = sanitizeProviderError(oauthError);
+      logGoogleCallbackFailure("provider_error", { provider_error: providerError });
+      if (providerError === "access_denied") return fail("google_cancelled");
+      if (providerError === "redirect_uri_mismatch") return fail("google_redirect_uri_mismatch");
+      if (providerError === "invalid_client") return fail("google_client_rejected");
+      return fail("google_failed");
+    }
+    if (!verifiedState) {
+      logGoogleCallbackFailure("state_verification");
+      return fail("google_state_invalid");
+    }
+
+    const googleConfig = readGoogleOAuthConfig();
+    const clientId = googleConfig.clientId;
+    const clientSecret = googleConfig.clientSecret;
+
+    if (!code || !googleConfig.configured || !clientId || !clientSecret) {
+      logGoogleCallbackFailure("config", {
+        missing_variables: googleConfig.missingVariables.join(",") || undefined,
+        has_code: Boolean(code),
+      });
+      return fail("google_unavailable");
+    }
+
+    let tokenData: any = null;
+    try {
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code",
+        }).toString(),
+      });
+      tokenData = await tokenRes.json().catch(() => ({}));
+      if (!tokenRes.ok || !tokenData?.access_token) {
+        const providerError = sanitizeProviderError(tokenData?.error);
+        logGoogleCallbackFailure("token_exchange", {
+          result: "rejected",
+          http_status: tokenRes.status,
+          provider_error: providerError,
+        });
+        if (providerError === "invalid_client") return fail("google_client_rejected");
+        if (providerError === "redirect_uri_mismatch") return fail("google_redirect_uri_mismatch");
+        return fail("google_token");
+      }
+    } catch (error) {
+      logGoogleCallbackFailure("token_exchange", { result: "exception", error_name: safeErrorName(error) });
       return fail("google_token");
     }
 
-    const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
-    const profile: any = await profileRes.json();
-    const email = String(profile.email || "").toLowerCase();
-    if (!profileRes.ok || !email) {
+    let profile: any = null;
+    try {
+      const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      profile = await profileRes.json().catch(() => ({}));
+      const profileEmail = String(profile?.email || "").toLowerCase();
+      if (!profileRes.ok || !profileEmail) {
+        logGoogleCallbackFailure("userinfo", {
+          result: profileRes.ok ? "missing_email" : "rejected",
+          http_status: profileRes.status,
+        });
+        return fail("google_profile");
+      }
+    } catch (error) {
+      logGoogleCallbackFailure("userinfo", { result: "exception", error_name: safeErrorName(error) });
       return fail("google_profile");
     }
 
+    const email = String(profile.email || "").toLowerCase();
     let user: any = null;
 
-    if (dbConfigured()) {
+    if (!dbConfigured()) {
+      logGoogleCallbackFailure("database_lookup", { result: "not_configured" });
+      return fail("google_database_unavailable");
+    }
+
+    try {
       user = await sqlOne<any>(
         `select u.id, u.email, u.full_name, u.role, u.org_id, u.token_version, o.name as org_name, o.org_type
          from users u left join organizations o on o.id = u.org_id
          where lower(u.email) = $1 and u.is_active = true`,
         [email]
       );
+    } catch (error) {
+      const details = databaseErrorDetails(error);
+      logGoogleCallbackFailure("database_lookup", { result: "failed", ...details });
+      if (isSchemaMismatch(details)) return fail("google_database_schema");
+      return fail("google_database_error");
+    }
 
-      if (!user) {
+    if (!user) {
+      try {
         const orgId = newId("org");
         const userId = newId("usr");
         const fullName = String(profile.name || email.split("@")[0]);
@@ -272,14 +418,41 @@ export async function handleGoogleCallback(request: NextRequest) {
           org_name: orgName,
           org_type: role,
         };
+      } catch (error) {
+        const details = databaseErrorDetails(error);
+        logGoogleCallbackFailure("database_create_user", { result: "failed", ...details });
+        if (details.sql_code === "23505") return fail("google_account_conflict");
+        if (isSchemaMismatch(details)) return fail("google_database_schema");
+        return fail("google_database_error");
       }
     } else {
-      // Never mint a fabricated database session. Production Google sign-in
-      // is fail-closed until DATABASE_URL is configured for the deployment.
-      return fail("google_database_unavailable");
+      // The browser-selected role must match the account that already exists.
+      // It never converts or re-roles an account; a mismatch is reported back
+      // so the user can pick the correct role or account.
+      if (user.role === "admin") {
+        logGoogleCallbackFailure("role_validation", { result: "admin_restricted" });
+        return fail("google_admin_restricted");
+      }
+      const registeredRole =
+        user.org_type === "vendor" || user.role === "vendor" || user.role === "vendor_admin" ? "vendor" : "builder";
+      if (role !== registeredRole) {
+        logGoogleCallbackFailure("role_validation", {
+          result: "mismatch",
+          requested_role: role,
+          registered_role: registeredRole,
+        });
+        return fail("google_role_mismatch", { registered: registeredRole, role: registeredRole });
+      }
     }
 
-    const token = signToken({ sub: user.id, role: user.role, org_id: user.org_id, email: user.email, tv: Number(user.token_version || 0) });
+    let token: string;
+    try {
+      token = signToken({ sub: user.id, role: user.role, org_id: user.org_id, email: user.email, tv: Number(user.token_version || 0) });
+    } catch (error) {
+      logGoogleCallbackFailure("session_sign", { error_name: safeErrorName(error) });
+      return fail("google_session_error");
+    }
+
     const payload = Buffer.from(
       JSON.stringify({
         access_token: token,
@@ -299,7 +472,8 @@ export async function handleGoogleCallback(request: NextRequest) {
       NextResponse.redirect(`${origin}/auth/complete?payload=${payload}${nextQuery}`),
       request
     );
-  } catch {
+  } catch (error) {
+    logGoogleCallbackFailure("unexpected", { error_name: safeErrorName(error) });
     return fail("google_failed");
   }
 }

@@ -84,7 +84,10 @@ export default function TopNav() {
   const isVendorUser = Boolean(
     currentUser && (currentUser.org_type === "vendor" || currentUser.role === "vendor_admin")
   );
-  const purchaseActive = pathname === "/purchase-management" || pathname.startsWith("/purchase-management/");
+  const dashboardActive =
+    pathname === "/purchase-management" ||
+    pathname.startsWith("/portal/builder") ||
+    pathname.startsWith("/portal/vendor");
 
   const handleSelectLocation = (newLoc: string) => {
     setCurrentLocation(newLoc);
@@ -120,18 +123,18 @@ export default function TopNav() {
     }
   };
 
-  const handlePurchaseManagementClick = (e: React.MouseEvent) => {
+  const handleDashboardClick = (e: React.MouseEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      setSignInPrompt("Sign in to access Purchase Management & Orders");
-      setSignInNextPath("/purchase-management");
+      setSignInPrompt("Sign in to open your dashboard");
+      setSignInNextPath("/portal/builder");
       setSignInModalOpen(true);
       return;
     }
     if (isVendorUser) {
       router.push("/portal/vendor");
     } else {
-      router.push("/purchase-management");
+      router.push("/portal/builder");
     }
   };
 
@@ -198,11 +201,11 @@ export default function TopNav() {
               })}
               <button
                 type="button"
-                onClick={handlePurchaseManagementClick}
-                aria-current={purchaseActive ? "page" : undefined}
-                className={navItemClass(purchaseActive)}
+                onClick={handleDashboardClick}
+                aria-current={dashboardActive ? "page" : undefined}
+                className={navItemClass(dashboardActive)}
               >
-                Purchase Management
+                Dashboard
               </button>
             </nav>
           </div>
@@ -271,23 +274,23 @@ export default function TopNav() {
                             Platform Admin Console
                           </Link>
                           <Link role="menuitem" href="/portal/builder" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
-                            Builder Procurement Portal
+                            Builder Dashboard
                           </Link>
                           <Link role="menuitem" href="/portal/builder/integrations" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
                             API &amp; Integrations
                           </Link>
                           <Link role="menuitem" href="/portal/vendor" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
-                            Supplier Quotation Portal
+                            Vendor Dashboard
                           </Link>
                         </>
                       ) : isVendorUser ? (
                         <Link role="menuitem" href="/portal/vendor" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
-                          Supplier Workspace
+                          Vendor Dashboard
                         </Link>
                       ) : (
                         <>
                           <Link role="menuitem" href="/portal/builder" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
-                            Builder Procurement Portal
+                            Builder Dashboard
                           </Link>
                           <Link role="menuitem" href="/portal/builder/integrations" onClick={() => setUserMenuOpen(false)} className="block border-b border-[#2C2624]/15 px-4 py-2 text-xs font-bold hover:bg-[#FEF7EC]">
                             API &amp; Integrations

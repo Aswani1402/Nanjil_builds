@@ -4,21 +4,40 @@ import {
   getGoogleRedirectUri,
   googleStateCookieOptions,
   sanitizeGoogleNextPath,
+  tryGetGoogleOAuthOrigin,
   GOOGLE_STATE_COOKIE_NAME,
 } from "@/lib/google-oauth";
+import { googleOAuthMissingConfigMessage, readGoogleOAuthConfig } from "@/lib/google-oauth-config";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const config = readGoogleOAuthConfig();
 
-  if (!clientId || !clientSecret) {
-    return NextResponse.json({
-      configured: false,
-      message:
-        "Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to your deployment environment (Vercel) and register /api/auth/callback/google as an authorized redirect URI.",
-    });
+  if (!config.configured || !config.clientId || !config.clientSecret) {
+    return NextResponse.json(
+      {
+        configured: false,
+        missing_variables: config.missingVariables,
+        legacy_client_id: config.legacyClientId,
+        message: googleOAuthMissingConfigMessage(config.missingVariables),
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+
+  const originResolution = tryGetGoogleOAuthOrigin(request);
+  if ("error" in originResolution) {
+    return NextResponse.json(
+      {
+        configured: false,
+        origin_configured: false,
+        missing_variables: [],
+        legacy_client_id: config.legacyClientId,
+        message: originResolution.error,
+      },
+      { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 
   const role = request.nextUrl.searchParams.get("role") === "vendor" ? "vendor" : "builder";
@@ -27,7 +46,7 @@ export async function GET(request: NextRequest) {
   const redirectUri = getGoogleRedirectUri(request);
 
   const params = new URLSearchParams({
-    client_id: clientId,
+    client_id: config.clientId,
     redirect_uri: redirectUri,
     response_type: "code",
     scope: "openid email profile",
@@ -36,11 +55,15 @@ export async function GET(request: NextRequest) {
     prompt: "select_account",
   });
 
-  const response = NextResponse.json({
-    configured: true,
-    redirect_uri: redirectUri,
-    url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
-  });
+  const response = NextResponse.json(
+    {
+      configured: true,
+      legacy_client_id: config.legacyClientId,
+      redirect_uri: redirectUri,
+      url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
   response.cookies.set(GOOGLE_STATE_COOKIE_NAME, state, googleStateCookieOptions(request));
   return response;
 }

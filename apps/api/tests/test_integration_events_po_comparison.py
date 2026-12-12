@@ -162,9 +162,15 @@ def test_delayed_comparison_window_schedules_and_dispatches(monkeypatch):
     assert dispatched.status_code == 200, dispatched.text
     assert dispatched.json()["dispatched_count"] >= 1
 
-    comparison_event = next((e for e in captured if e["event"] == "rfq.comparison_ready"), None)
+    comparison_event = next(
+        (
+            e
+            for e in captured
+            if e["event"] == "rfq.comparison_ready" and e.get("rfq_id") == ctx["rfq_id"]
+        ),
+        None,
+    )
     assert comparison_event is not None
-    assert comparison_event["rfq_id"] == ctx["rfq_id"]
     assert comparison_event["comparison"]["quotes_count"] == 1
     assert comparison_event["comparison_window_minutes"] == 15
 

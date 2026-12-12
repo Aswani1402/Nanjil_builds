@@ -13,5 +13,11 @@
         "service": "web"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/integrations/webhooks/dispatch-due",
+      "schedule": "* * * * *"
+    }
   ]
 }

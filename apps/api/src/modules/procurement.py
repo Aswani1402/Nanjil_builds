@@ -1561,7 +1561,7 @@ def close_rfq(
     # window (scheduled job) or emitted immediately when no delay is configured.
     # This keeps the contract honest: we never label an immediate event delayed.
     scheduled_jobs = schedule_comparison_window_if_configured(
-        db, org_id=rfq_org_id, rfq=committed_rfq
+        db, org_id=rfq_org_id, rfq=committed_rfq, start_now=True
     )
     if not scheduled_jobs:
         emit_integration_event_best_effort(

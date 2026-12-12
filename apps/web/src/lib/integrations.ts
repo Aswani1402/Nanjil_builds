@@ -13,6 +13,10 @@ import {
   yearPrefix,
 } from "@/lib/neon";
 import { signVendorInviteToken, type SessionUser } from "@/lib/server-auth";
+import { getApiBaseUrlDisplay, getPublicBaseUrl } from "@/lib/site-url";
+import { awardQuoteCore, PurchaseAwardError } from "@/lib/purchase-award";
+
+const DEFAULT_COMPARISON_WINDOW_MINUTES = 30;
 
 export const RETRY_DELAYS_SECONDS = [60, 300, 1800, 7200, 43200] as const;
 const ALLOWED_WEBHOOK_EVENTS = new Set([
@@ -122,6 +126,41 @@ export function decryptWebhookSecret(ciphertext: string): string {
   return pt.toString("utf8");
 }
 
+function getApiKeyCopyEncryptionKey(): Buffer {
+  const raw = (process.env.API_KEY_ENCRYPTION_SECRET || process.env.INTEGRATION_ENCRYPTION_KEY || "").trim();
+  if (raw) {
+    return crypto.createHash("sha256").update(`nanjilbuilds:api_key_copy:${raw}`, "utf8").digest();
+  }
+  const base =
+    (process.env.RFQ_INVITE_SECRET || process.env.JWT_SECRET_KEY || process.env.SECRET_KEY || "").trim() ||
+    "nanjilbuilds-dev-ephemeral-api-key-enc";
+  return crypto.createHmac("sha256", base).update("nanjilbuilds:api_key_enc:v1", "utf8").digest();
+}
+
+// AES-256-GCM at-rest copy of an active API key, so it can be copied again.
+export function encryptApiKeyCopy(plaintext: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getApiKeyCopyEncryptionKey(), iv);
+  const ct = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `akgcm_v1:${Buffer.concat([iv, tag, ct]).toString("base64url")}`;
+}
+
+export function decryptApiKeyCopy(encoded: string): string {
+  if (!encoded.startsWith("akgcm_v1:")) {
+    // Legacy copies written with the webhook secret cipher before AES-GCM.
+    return decryptWebhookSecret(encoded);
+  }
+  const raw = Buffer.from(encoded.slice("akgcm_v1:".length), "base64url");
+  if (raw.length < 12 + 16 + 1) throw new Error("Corrupted API key copy payload");
+  const iv = raw.subarray(0, 12);
+  const tag = raw.subarray(12, 28);
+  const ct = raw.subarray(28);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", getApiKeyCopyEncryptionKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
+}
+
 export function signWebhookPayload(secret: string, timestamp: number, rawBody: Buffer | string): string {
   const bodyBuf = typeof rawBody === "string" ? Buffer.from(rawBody, "utf8") : rawBody;
   const signed = Buffer.concat([Buffer.from(`${timestamp}.`, "utf8"), bodyBuf]);
@@ -153,7 +192,7 @@ function errResp(status: number, detail: string) {
 }
 
 function publicBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "https://nanjilbuilds.in").replace(/\/+$/, "");
+  return getPublicBaseUrl();
 }
 
 function canonicalSortJson(value: any): any {
@@ -183,10 +222,10 @@ async function getOrCreateOrgIntegration(org: any) {
   );
   if (!intg) {
     intg = await sqlOne<any>(
-      `insert into integrations (id, org_id, provider, display_name, is_enabled, created_at, updated_at)
-       values ($1, $2, 'generic', $3, true, now(), now())
+      `insert into integrations (id, org_id, provider, display_name, is_enabled, comparison_window_minutes, created_at, updated_at)
+       values ($1, $2, 'generic', $3, true, $4, now(), now())
        returning *`,
-      [newId("int"), org.id, `${org.name} Builder Integration`]
+      [newId("int"), org.id, `${org.name} Builder Integration`, DEFAULT_COMPARISON_WINDOW_MINUTES]
     );
   }
   return intg;
@@ -404,6 +443,8 @@ export async function emitIntegrationEventBestEffort(opts: {
   eventType: string;
   entityType: string;
   entityId: string;
+  /** Deterministic event id (e.g. for a scheduled job) so retried dispatches dedupe. */
+  eventId?: string;
   rfq?: any;
   reqRow?: any;
   quote?: any;
@@ -434,7 +475,7 @@ export async function emitIntegrationEventBestEffort(opts: {
           continue;
         }
 
-        const evtId = `evt_${crypto.randomBytes(12).toString("hex")}`;
+        const evtId = opts.eventId || `evt_${crypto.randomBytes(12).toString("hex")}`;
         const body: Record<string, any> = {
           event: opts.eventType,
           event_id: evtId,
@@ -595,6 +636,15 @@ export async function emitIntegrationEventBestEffort(opts: {
 
         if (opts.extraData) Object.assign(body, opts.extraData);
 
+        const existingDelivery = await sqlOne<any>(
+          `select * from webhook_deliveries where webhook_endpoint_id = $1 and event_id = $2 limit 1`,
+          [ep.id, evtId]
+        );
+        if (existingDelivery) {
+          deliveryIds.push(existingDelivery.id);
+          continue;
+        }
+
         const deliv = await sqlOne<any>(
           `insert into webhook_deliveries
             (id, webhook_endpoint_id, integration_id, org_id, event_id, event_type, entity_type, entity_id,
@@ -627,13 +677,37 @@ export async function emitIntegrationEventBestEffort(opts: {
 
 /* --------------------- Delayed Comparison Window --------------------- */
 
-export async function scheduleComparisonWindowIfConfigured(orgId: string, rfq: any): Promise<any[]> {
+export function resolveComparisonWindowMinutes(intg: any, rfq?: any): number {
+  const rawOverride = rfq?.comparison_window_minutes;
+  if (rawOverride !== undefined && rawOverride !== null && String(rawOverride).trim() !== "") {
+    const override = Math.trunc(num(rawOverride));
+    if (Number.isFinite(override) && override >= 0) {
+      return Math.min(override, MAX_COMPARISON_WINDOW_MINUTES);
+    }
+  }
+  const rawDefault = intg?.comparison_window_minutes;
+  const base =
+    rawDefault === undefined || rawDefault === null || String(rawDefault).trim() === ""
+      ? DEFAULT_COMPARISON_WINDOW_MINUTES
+      : Math.trunc(num(rawDefault));
+  return Math.min(Math.max(base, 0), MAX_COMPARISON_WINDOW_MINUTES);
+}
+
+/**
+ * Schedule (or, on early close, advance) the delayed comparison-ready webhook.
+ * The window is 30 minutes by default, may be overridden per RFQ, and 0 means
+ * "send immediately" (the caller then emits rfq.comparison_ready directly).
+ */
+export async function scheduleComparisonWindowIfConfigured(
+  orgId: string,
+  rfq: any,
+  options: { startNow?: boolean } = {}
+): Promise<any[]> {
   const scheduled: any[] = [];
   if (!dbConfigured() || !rfq) return scheduled;
   try {
     const integrations = await sql<any>(
-      `select * from integrations
-       where org_id = $1 and is_enabled = true and comparison_window_minutes > 0`,
+      `select * from integrations where org_id = $1 and is_enabled = true`,
       [orgId]
     );
     for (const intg of integrations) {
@@ -645,6 +719,20 @@ export async function scheduleComparisonWindowIfConfigured(orgId: string, rfq: a
         [intg.id, rfq.id]
       );
       if (existing) {
+        if (existing.status === "pending" && options.startNow) {
+          const advanced = await sqlOne<any>(
+            `update webhook_scheduled_jobs
+             set scheduled_for = now(), updated_at = now()
+             where id = $1 and status = 'pending' returning *`,
+            [existing.id]
+          );
+          scheduled.push({
+            job_id: advanced?.id || existing.id,
+            scheduled_for: iso(advanced?.scheduled_for) || iso(existing.scheduled_for),
+            status: advanced?.status || existing.status,
+          });
+          continue;
+        }
         scheduled.push({
           job_id: existing.id,
           scheduled_for: iso(existing.scheduled_for),
@@ -652,7 +740,8 @@ export async function scheduleComparisonWindowIfConfigured(orgId: string, rfq: a
         });
         continue;
       }
-      const win = Math.max(1, num(intg.comparison_window_minutes));
+      const win = resolveComparisonWindowMinutes(intg, rfq);
+      if (win <= 0) continue;
       const job = await sqlOne<any>(
         `insert into webhook_scheduled_jobs
           (id, org_id, integration_id, rfq_id, event_type, scheduled_for, status, created_at, updated_at)
@@ -675,8 +764,12 @@ export async function scheduleComparisonWindowIfConfigured(orgId: string, rfq: a
   return scheduled;
 }
 
-export async function dispatchDueComparisonJobs(user: SessionUser, force = false) {
-  const orgId = user.role === "admin" && force ? null : user.org_id;
+export async function dispatchDueComparisonJobs(
+  user: SessionUser | null,
+  options: { force?: boolean; orgId?: string | null; limit?: number } = {}
+) {
+  const force = Boolean(options.force);
+  const orgId = options.orgId !== undefined ? options.orgId : user && user.role !== "admin" ? user.org_id : null;
   const params: any[] = [];
   let where = `status = 'pending'`;
   if (orgId) {
@@ -686,12 +779,23 @@ export async function dispatchDueComparisonJobs(user: SessionUser, force = false
   if (!force) {
     where += ` and scheduled_for <= now()`;
   }
+  const limit = Math.min(Math.max(1, Math.trunc(num(options.limit) || 100)), 500);
+  params.push(limit);
   const jobs = await sql<any>(
-    `select * from webhook_scheduled_jobs where ${where} order by scheduled_for asc limit 100`,
+    `select * from webhook_scheduled_jobs where ${where} order by scheduled_for asc limit $${params.length}`,
     params
   );
   const dispatched: any[] = [];
   for (const job of jobs) {
+    // Claim-first: only the worker that flips pending -> dispatched emits the event.
+    const claimed = await sqlOne<any>(
+      `update webhook_scheduled_jobs
+       set status = 'dispatched', dispatched_at = now(), updated_at = now()
+       where id = $1 and status = 'pending' returning *`,
+      [job.id]
+    );
+    if (!claimed) continue;
+
     const rfq = await sqlOne<any>(`select * from rfqs where id = $1`, [job.rfq_id]);
     const reqRow = rfq?.requirement_id
       ? await sqlOne<any>(`select * from requirements where id = $1`, [rfq.requirement_id])
@@ -703,6 +807,7 @@ export async function dispatchDueComparisonJobs(user: SessionUser, force = false
         eventType: job.event_type,
         entityType: "rfq",
         entityId: rfq.id,
+        eventId: `evt_job_${job.id}`,
         rfq,
         reqRow,
         extraData: {
@@ -713,7 +818,7 @@ export async function dispatchDueComparisonJobs(user: SessionUser, force = false
     }
     const updated = await sqlOne<any>(
       `update webhook_scheduled_jobs
-       set status = 'dispatched', dispatched_at = now(), delivery_ids_json = $1, updated_at = now()
+       set delivery_ids_json = $1, updated_at = now()
        where id = $2 returning *`,
       [JSON.stringify(deliveryIds), job.id]
     );
@@ -721,10 +826,74 @@ export async function dispatchDueComparisonJobs(user: SessionUser, force = false
       job_id: job.id,
       rfq_id: job.rfq_id,
       delivery_ids: deliveryIds,
-      dispatched_at: iso(updated?.dispatched_at) || new Date().toISOString(),
+      dispatched_at: iso(updated?.dispatched_at || claimed.dispatched_at) || new Date().toISOString(),
     });
   }
   return dispatched;
+}
+
+/**
+ * Re-attempt webhook deliveries whose retry backoff has elapsed. Safe to call
+ * from a Vercel Cron job: delivery rows are only advanced by the transport
+ * attempt itself and each event carries a stable event id for receiver dedupe.
+ */
+export async function retryDueWebhookDeliveries(limit = 50) {
+  const max = Math.min(Math.max(1, Math.trunc(num(limit) || 50)), 200);
+  const due = await sql<any>(
+    `select * from webhook_deliveries
+     where status = 'retrying' and next_retry_at is not null and next_retry_at <= now()
+     order by next_retry_at asc limit $1`,
+    [max]
+  );
+  const results: any[] = [];
+  for (const delivery of due) {
+    const ep = await sqlOne<any>(`select * from webhook_endpoints where id = $1`, [delivery.webhook_endpoint_id]);
+    if (!ep || !ep.is_enabled) {
+      await sql(
+        `update webhook_deliveries
+         set status = 'failed_permanent', last_error = 'Webhook endpoint disabled or removed', updated_at = now()
+         where id = $1`,
+        [delivery.id]
+      );
+      results.push({ id: delivery.id, status: "failed_permanent" });
+      continue;
+    }
+    const updated = await attemptDelivery(delivery, ep);
+    results.push({
+      id: updated.id,
+      status: updated.status,
+      attempt_count: num(updated.attempt_count),
+      next_retry_at: iso(updated.next_retry_at),
+    });
+  }
+  return results;
+}
+
+export async function handleCronDispatch(req: NextRequest) {
+  const expected = String(process.env.CRON_SECRET || "").trim();
+  if (!expected) {
+    return errResp(503, "CRON_SECRET is not configured on the server; scheduled integration dispatch is disabled.");
+  }
+  const authHeader = req.headers.get("authorization") || "";
+  const provided = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : String(req.headers.get("x-cron-secret") || "").trim();
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return errResp(401, "Invalid cron credentials.");
+  }
+
+  const jobs = await dispatchDueComparisonJobs(null, { force: false, orgId: null, limit: 200 });
+  const retries = await retryDueWebhookDeliveries(100);
+  return j({
+    status: "success",
+    dispatched_count: jobs.length,
+    retried_deliveries: retries.length,
+    jobs,
+    retries,
+    ran_at: new Date().toISOString(),
+  });
 }
 
 /* --------------------- Builder Portal Config Endpoints --------------------- */
@@ -767,22 +936,47 @@ export async function getIntegrationConfig(user: SessionUser) {
 
   return j({
     organization: { id: org.id, name: org.name, org_type: org.org_type },
+    api: {
+      ...getApiBaseUrlDisplay(),
+      inbound_endpoints: [
+        { method: "POST", path: "/integrations/requirements", description: "Create a purchase requirement and RFQ." },
+        { method: "GET", path: "/integrations/requirements/{ref}", description: "Fetch a requirement by NanjilBuilds or builder reference." },
+        { method: "GET", path: "/integrations/rfqs/{ref}", description: "Fetch an RFQ with signed vendor quote links." },
+        { method: "POST", path: "/integrations/rfqs/{ref}/revise", description: "Create the next RFQ revision." },
+        { method: "GET", path: "/integrations/rfqs/{ref}/quotes", description: "Fetch quotations and the comparison matrix." },
+        { method: "POST", path: "/integrations/rfqs/{ref}/selection", description: "Select a quotation and create the Purchase Order." },
+      ],
+    },
     integration: {
       id: intg.id,
       provider: intg.provider,
       display_name: intg.display_name,
       is_enabled: Boolean(intg.is_enabled),
-      comparison_window_minutes: num(intg.comparison_window_minutes),
+      comparison_window_minutes: resolveComparisonWindowMinutes(intg),
+      default_comparison_window_minutes: DEFAULT_COMPARISON_WINDOW_MINUTES,
       created_at: iso(intg.created_at),
     },
-    api_keys: creds.map((c) => ({
-      id: c.id,
-      key_prefix: c.key_prefix || c.client_id,
-      is_active: Boolean(c.is_active) && !c.revoked_at,
-      created_at: iso(c.created_at),
-      last_used_at: iso(c.last_used_at),
-      revoked_at: iso(c.revoked_at),
-    })),
+    api_keys: creds.map((c) => {
+      const isActive = Boolean(c.is_active) && !c.revoked_at;
+      let apiKey: string | null = null;
+      if (isActive && c.api_key_encrypted) {
+        try {
+          apiKey = decryptApiKeyCopy(c.api_key_encrypted);
+        } catch {
+          apiKey = null;
+        }
+      }
+      return {
+        id: c.id,
+        key_prefix: c.key_prefix || c.client_id,
+        label: c.key_label || null,
+        api_key: apiKey,
+        is_active: isActive,
+        created_at: iso(c.created_at),
+        last_used_at: iso(c.last_used_at),
+        revoked_at: iso(c.revoked_at),
+      };
+    }),
     webhooks: endpoints.map((ep) => {
       let events: string[] = [];
       try {
@@ -879,30 +1073,79 @@ export async function updateIntegrationConfig(user: SessionUser, body: any) {
   });
 }
 
-export async function createIntegrationApiKey(user: SessionUser, body: any) {
-  const org = await ensureBuilderOrg(user);
-  if (!org) return errResp(403, "Builder or administrator organization required.");
-  const intg = await getOrCreateOrgIntegration(org);
-
+async function issueIntegrationApiKey(org: any, intg: any, userId: string, label?: string) {
   const keyMode = (process.env.INTEGRATION_KEY_MODE || process.env.NANJIL_INTEGRATION_KEY_MODE || '').trim().toLowerCase();
   const isLiveKeyMode = keyMode === 'live' || process.env.VERCEL_ENV === 'production';
   const keyPrefixEnv = isLiveKeyMode ? 'nb_live_' : 'nb_test_';
   const rawKey = keyPrefixEnv + crypto.randomBytes(24).toString('base64url');
   const keyPrefix = rawKey.slice(0, 16);
   const keyHash = hashApiKey(rawKey);
+  // Keep an AES-256-GCM encrypted copy (separate server-side secret) so the
+  // builder can copy an active key again without regenerating it.
+  const encryptedKey = encryptApiKeyCopy(rawKey);
+  const keyLabel = label ? String(label).trim().slice(0, 100) || null : null;
 
   const cred = await sqlOne<any>(
     `insert into integration_credentials
-      (id, org_id, integration_id, integration_name, client_id, secret_key, key_prefix, api_key_hash, created_by, is_active, created_at, updated_at)
-     values ($1, $2, $3, $4, $5, '[bearer_hashed_only]', $6, $7, $8, true, now(), now())
+      (id, org_id, integration_id, integration_name, client_id, secret_key, key_prefix, api_key_hash, api_key_encrypted, key_label, created_by, is_active, created_at, updated_at)
+     values ($1, $2, $3, $4, $5, '[bearer_hashed_only]', $6, $7, $8, $9, $10, true, now(), now())
      returning *`,
-    [newId("icr"), org.id, intg.id, intg.provider, `key_${crypto.randomBytes(8).toString("hex")}`, keyPrefix, keyHash, user.id]
+    [newId("icr"), org.id, intg.id, intg.provider, `key_${crypto.randomBytes(8).toString("hex")}`, keyPrefix, keyHash, encryptedKey, keyLabel, userId]
   );
 
   await auditIntegration("INTEGRATION_KEY_CREATED", "integration_credential", cred.id, {
     orgId: org.id,
+    userId,
+    details: { key_prefix: keyPrefix, label: label || "" },
+  });
+
+  return { cred, rawKey, keyPrefix };
+}
+
+export async function createIntegrationApiKey(user: SessionUser, body: any) {
+  const org = await ensureBuilderOrg(user);
+  if (!org) return errResp(403, "Builder or administrator organization required.");
+  const intg = await getOrCreateOrgIntegration(org);
+
+  const { cred, rawKey, keyPrefix } = await issueIntegrationApiKey(org, intg, user.id, body?.label);
+
+  return j({
+    id: cred.id,
+    key_prefix: keyPrefix,
+    api_key: rawKey,
+    created_at: iso(cred.created_at),
+    warning: "You can copy this key again while it is active.",
+  });
+}
+
+export async function regenerateIntegrationApiKey(user: SessionUser, keyId: string) {
+  const org = await ensureBuilderOrg(user);
+  if (!org) return errResp(403, "Builder or administrator organization required.");
+  const intg = await getOrCreateOrgIntegration(org);
+
+  const existing = await sqlOne<any>(
+    `select * from integration_credentials where id = $1 and org_id = $2`,
+    [keyId, org.id]
+  );
+  if (!existing) return errResp(404, "API key not found");
+
+  const revoked = await sqlOne<any>(
+    `update integration_credentials
+     set is_active = false, revoked_at = now(), updated_at = now()
+     where id = $1 and org_id = $2 and is_active = true
+     returning *`,
+    [keyId, org.id]
+  );
+  const { cred, rawKey, keyPrefix } = await issueIntegrationApiKey(org, intg, user.id, `Rotated ${existing.key_prefix || existing.client_id}`);
+
+  await auditIntegration("INTEGRATION_KEY_REGENERATED", "integration_credential", cred.id, {
+    orgId: org.id,
     userId: user.id,
-    details: { key_prefix: keyPrefix, label: body?.label || "" },
+    details: {
+      previous_key_id: keyId,
+      previous_key_prefix: existing.key_prefix || existing.client_id,
+      previous_key_revoked: Boolean(revoked),
+    },
   });
 
   return j({
@@ -910,7 +1153,9 @@ export async function createIntegrationApiKey(user: SessionUser, body: any) {
     key_prefix: keyPrefix,
     api_key: rawKey,
     created_at: iso(cred.created_at),
-    warning: "Copy this API key now. It cannot be retrieved again.",
+    replaced_key_id: keyId,
+    replaced_key_revoked: Boolean(revoked),
+    warning: "You can copy this key again while it is active. The previous key has been revoked.",
   });
 }
 
@@ -1338,25 +1583,56 @@ export async function handleInboundRequirement(req: NextRequest, body: any) {
   }
 
   let newRfq: any = null;
+  const rfqWindowRaw = body?.comparison_window_minutes;
+  const rfqWindow =
+    rfqWindowRaw !== undefined && rfqWindowRaw !== null && String(rfqWindowRaw).trim() !== ""
+      ? Math.min(Math.max(0, Math.trunc(num(rfqWindowRaw))), MAX_COMPARISON_WINDOW_MINUTES)
+      : null;
+  const insertRfq = async (rfqNum: string, withWindow: boolean) =>
+    withWindow
+      ? sqlOne<any>(
+          `insert into rfqs
+            (id, org_id, requirement_id, rfq_number, revision, title, status, submission_deadline, delivery_address, instructions, comparison_window_minutes, created_at, updated_at)
+           values ($1, $2, $3, $4, 1, $5, 'open', $6, $7, $8, $9, now(), now())
+           returning *`,
+          [
+            newId("rfq"),
+            orgId,
+            newReq.id,
+            rfqNum,
+            `RFQ: ${reqTitle}`.slice(0, 255),
+            body?.submission_deadline || body?.required_by || null,
+            delivLoc,
+            String(body?.instructions || "Please submit unit rates, GST %, and delivery timeline.").trim(),
+            rfqWindow,
+          ]
+        )
+      : sqlOne<any>(
+          `insert into rfqs
+            (id, org_id, requirement_id, rfq_number, revision, title, status, submission_deadline, delivery_address, instructions, created_at, updated_at)
+           values ($1, $2, $3, $4, 1, $5, 'open', $6, $7, $8, now(), now())
+           returning *`,
+          [
+            newId("rfq"),
+            orgId,
+            newReq.id,
+            rfqNum,
+            `RFQ: ${reqTitle}`.slice(0, 255),
+            body?.submission_deadline || body?.required_by || null,
+            delivLoc,
+            String(body?.instructions || "Please submit unit rates, GST %, and delivery timeline.").trim(),
+          ]
+        );
   for (let attempt = 0; attempt < 10; attempt++) {
     const rfqNum = await nextSeqCode(yearPrefix("RFQ-NGL"), "rfqs", "rfq_number", 4);
     try {
-      newRfq = await sqlOne<any>(
-        `insert into rfqs
-          (id, org_id, requirement_id, rfq_number, revision, title, status, submission_deadline, delivery_address, instructions, created_at, updated_at)
-         values ($1, $2, $3, $4, 1, $5, 'open', $6, $7, $8, now(), now())
-         returning *`,
-        [
-          newId("rfq"),
-          orgId,
-          newReq.id,
-          rfqNum,
-          `RFQ: ${reqTitle}`.slice(0, 255),
-          body?.submission_deadline || body?.required_by || null,
-          delivLoc,
-          String(body?.instructions || "Please submit unit rates, GST %, and delivery timeline.").trim(),
-        ]
-      );
+      newRfq = rfqWindow !== null ? await insertRfq(rfqNum, true).catch((err: any) => {
+        const msg = String(err?.message || "").toLowerCase();
+        if (msg.includes("comparison_window_minutes") || msg.includes("no such column")) {
+          return insertRfq(rfqNum, false);
+        }
+        throw err;
+      }) : await insertRfq(rfqNum, false);
       break;
     } catch (error: any) {
       if (isUniqueViolation(error, ["rfq_number", "ix_rfqs_rfq_number"]) && attempt < 9) continue;
@@ -1424,6 +1700,11 @@ export async function handleInboundRequirement(req: NextRequest, body: any) {
     reqRow: newReq,
   });
 
+  // Start the quotation window for this RFQ (30 minutes by default or the
+  // per-RFQ/integration override). A durable scheduled job is processed later
+  // by the cron worker; nothing is kept in process memory.
+  await scheduleComparisonWindowIfConfigured(orgId, newRfq);
+
   return j(respPayload, 200);
 }
 
@@ -1478,24 +1759,51 @@ export async function handleReviseRfq(req: NextRequest, rfqRef: string, body: an
 
   const rfqNum = await nextSeqCode(yearPrefix("RFQ-NGL"), "rfqs", "rfq_number", 4);
   const newRevision = (num(oldRfq.revision) || 1) + 1;
-  const newRfq = await sqlOne<any>(
-    `insert into rfqs
-      (id, org_id, requirement_id, rfq_number, revision, parent_rfq_id, title, status, submission_deadline, delivery_address, instructions, created_at, updated_at)
-     values ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $9, $10, now(), now())
-     returning *`,
-    [
-      newId("rfq"),
-      orgId,
-      reqRow.id,
-      rfqNum,
-      newRevision,
-      oldRfq.id,
-      String(body?.title || oldRfq.title || "").slice(0, 255),
-      body?.submission_deadline || oldRfq.submission_deadline || null,
-      body?.delivery_location || oldRfq.delivery_address || null,
-      body?.instructions || oldRfq.instructions || null,
-    ]
-  );
+  const windowRaw = body?.comparison_window_minutes !== undefined ? body.comparison_window_minutes : oldRfq.comparison_window_minutes;
+  const rfqWindow =
+    windowRaw !== undefined && windowRaw !== null && String(windowRaw).trim() !== ""
+      ? Math.min(Math.max(0, Math.trunc(num(windowRaw))), MAX_COMPARISON_WINDOW_MINUTES)
+      : null;
+  const revisionParams = [
+    newId("rfq"),
+    orgId,
+    reqRow.id,
+    rfqNum,
+    newRevision,
+    oldRfq.id,
+    String(body?.title || oldRfq.title || "").slice(0, 255),
+    body?.submission_deadline || oldRfq.submission_deadline || null,
+    body?.delivery_location || oldRfq.delivery_address || null,
+    body?.instructions || oldRfq.instructions || null,
+  ];
+  let newRfq: any;
+  const insertRevision = (withWindow: boolean) =>
+    withWindow
+      ? sqlOne<any>(
+          `insert into rfqs
+            (id, org_id, requirement_id, rfq_number, revision, parent_rfq_id, title, status, submission_deadline, delivery_address, instructions, comparison_window_minutes, created_at, updated_at)
+           values ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $9, $10, $11, now(), now())
+           returning *`,
+          [...revisionParams, rfqWindow]
+        )
+      : sqlOne<any>(
+          `insert into rfqs
+            (id, org_id, requirement_id, rfq_number, revision, parent_rfq_id, title, status, submission_deadline, delivery_address, instructions, created_at, updated_at)
+           values ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $9, $10, now(), now())
+           returning *`,
+          revisionParams
+        );
+  if (rfqWindow !== null) {
+    newRfq = await insertRevision(true).catch((err: any) => {
+      const msg = String(err?.message || "").toLowerCase();
+      if (msg.includes("comparison_window_minutes") || msg.includes("no such column")) {
+        return insertRevision(false);
+      }
+      throw err;
+    });
+  } else {
+    newRfq = await insertRevision(false);
+  }
 
   for (const rliId of newItemIds) {
     await sql(`insert into rfq_line_items (id, rfq_id, requirement_line_item_id) values ($1, $2, $3)`, [newId("rfl"), newRfq.id, rliId]);
@@ -1521,6 +1829,8 @@ export async function handleReviseRfq(req: NextRequest, rfqRef: string, body: an
     rfq: newRfq,
     reqRow,
   });
+
+  await scheduleComparisonWindowIfConfigured(orgId, newRfq);
 
   return j({
     status: "revised",
@@ -1609,4 +1919,154 @@ export async function handleIntegrationGetRfqQuotes(req: NextRequest, rfqRef: st
   );
   if (!rfq) return errResp(404, "RFQ not found");
   return j(await buildRfqComparisonData(rfq));
+}
+
+export async function handleIntegrationSelectQuotation(req: NextRequest, rfqRef: string, body: any) {
+  const auth = await authenticateIntegrationRequest(req);
+  if (auth instanceof Response) return auth;
+  const { cred, orgId } = auth;
+
+  const idemKey = String(req.headers.get("idempotency-key") || "").trim();
+  const requestHash = crypto
+    .createHash("sha256")
+    .update(JSON.stringify(canonicalSortJson({ rfq: rfqRef, body })), "utf8")
+    .digest("hex");
+
+  if (idemKey) {
+    const existingIdem = await sqlOne<any>(
+      `select * from inbound_idempotency_records where integration_id = $1 and idempotency_key = $2`,
+      [cred.integration_id, idemKey]
+    );
+    if (existingIdem) {
+      if (existingIdem.request_hash !== requestHash) {
+        return errResp(409, "Idempotency-Key reused with a different request payload.");
+      }
+      const stored = JSON.parse(existingIdem.response_body || "{}");
+      return j({ detail: "Duplicate idempotency key; returning the existing selection.", duplicate: true, ...stored }, 200);
+    }
+  }
+
+  const rfq = await sqlOne<any>(
+    `select * from rfqs where org_id = $1 and (id = $2 or rfq_number = $2)`,
+    [orgId, rfqRef]
+  );
+  if (!rfq) return errResp(404, "RFQ not found");
+
+  const quoteRef = String(
+    body?.quotation_reference || body?.quote_reference || body?.quotation_id || body?.quote_id || body?.quote_number || ""
+  ).trim();
+  if (!quoteRef) return errResp(422, "quotation_reference (NanjilBuilds quote number or quote id) is required.");
+
+  const quote = await sqlOne<any>(
+    `select * from quotes where (id = $1 or quote_number = $1) and rfq_id = $2`,
+    [quoteRef, rfq.id]
+  );
+  if (!quote) return errResp(404, "Quotation not found for this RFQ.");
+
+  const existingPo = await sqlOne<any>(
+    `select id, po_number, status from purchase_orders
+     where org_id = $1 and (quote_id = $2 or (rfq_id = $3 and lower(status) <> 'cancelled'))
+     order by created_at asc limit 1`,
+    [orgId, quote.id, rfq.id]
+  );
+  if (existingPo) {
+    return j(
+      {
+        detail: "A Purchase Order already exists for this RFQ or quotation.",
+        status: "already_awarded",
+        po_id: existingPo.id,
+        po_number: existingPo.po_number,
+        po_status: existingPo.status,
+        nanjil_rfq_id: rfq.rfq_number,
+        quotation_reference: quote.quote_number,
+      },
+      409
+    );
+  }
+
+  let actorUserId = cred.created_by ? String(cred.created_by) : "";
+  if (actorUserId) {
+    const actor = await sqlOne<any>(
+      `select id from users where id = $1 and org_id = $2 and is_active = true`,
+      [actorUserId, orgId]
+    );
+    if (!actor) actorUserId = "";
+  }
+  if (!actorUserId) {
+    const fallback = await sqlOne<any>(
+      `select id from users where org_id = $1 and is_active = true order by created_at asc limit 1`,
+      [orgId]
+    );
+    actorUserId = fallback?.id ? String(fallback.id) : "";
+  }
+  if (!actorUserId) return errResp(422, "No active user account exists in the builder organisation.");
+
+  let awarded: any;
+  try {
+    awarded = await awardQuoteCore({
+      quoteId: quote.id,
+      actorUserId,
+      actorOrgId: orgId,
+      isAdmin: false,
+      notes: body?.notes ? String(body.notes) : null,
+      creditFirstApproval: false,
+    });
+  } catch (error: any) {
+    if (error instanceof PurchaseAwardError) return errResp(error.status, error.message);
+    throw error;
+  }
+
+  const respPayload = {
+    ...awarded,
+    rfq_id: rfq.id,
+    nanjil_rfq_id: rfq.rfq_number,
+    quotation_reference: quote.quote_number,
+    quotation_id: quote.id,
+    vendor_id: quote.vendor_id,
+    requires_manual_approval: awarded.po_status === "pending_approval",
+  };
+
+  if (idemKey) {
+    await sql(
+      `insert into inbound_idempotency_records
+        (id, integration_id, org_id, idempotency_key, request_hash, entity_type, entity_id, response_status, response_body, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, 'purchase_order', $6, 200, $7, now(), now())`,
+      [newId("iir"), cred.integration_id, orgId, idemKey, requestHash, awarded.po_id, JSON.stringify(respPayload)]
+    );
+  }
+
+  await auditIntegration("INTEGRATION_QUOTATION_SELECTED", "purchase_order", awarded.po_id, {
+    orgId,
+    userId: actorUserId,
+    details: {
+      rfq_number: rfq.rfq_number,
+      quote_number: quote.quote_number,
+      po_number: awarded.po_number,
+      po_status: awarded.po_status,
+      required_approvals: awarded.required_approvals,
+      source: "builder_api",
+    },
+  });
+
+  try {
+    const poRow = await sqlOne<any>(`select * from purchase_orders where id = $1`, [awarded.po_id]);
+    const reqRow = rfq.requirement_id
+      ? await sqlOne<any>(`select * from requirements where id = $1`, [rfq.requirement_id])
+      : null;
+    if (poRow) {
+      await emitIntegrationEventBestEffort({
+        orgId,
+        eventType: "purchase_order.created",
+        entityType: "purchase_order",
+        entityId: poRow.id,
+        rfq,
+        reqRow,
+        po: poRow,
+      });
+    }
+  } catch {
+    // Outbound integration events are best-effort and must never block a selection.
+  }
+
+  return j(respPayload, 200);
 }

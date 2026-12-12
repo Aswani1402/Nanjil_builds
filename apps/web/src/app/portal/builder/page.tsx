@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { API_BASE_URL, fetchApi } from "@/lib/api";
 import RequirementFormView from "@/components/procurement/RequirementFormView";
+import PurchaseOrderDetailModal from "@/components/procurement/PurchaseOrderDetailModal";
 
 type ActiveTab = "overview" | "projects" | "requests" | "rfqs" | "pos";
 
@@ -66,6 +67,7 @@ export default function BuilderPortalPage() {
   // Selected Project for Detail Modal/View
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [loadingProjectDetail, setLoadingProjectDetail] = useState<boolean>(false);
+  const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
 
   // Create Project Form
   const [showCreateProject, setShowCreateProject] = useState<boolean>(false);
@@ -146,13 +148,28 @@ export default function BuilderPortalPage() {
   // Selected RFQ Detail View Modal
   const [selectedRfqDetail, setSelectedRfqDetail] = useState<any>(null);
   const [isLoadingRfqDetail, setIsLoadingRfqDetail] = useState<boolean>(false);
+  const [isGeneratingInvites, setIsGeneratingInvites] = useState<boolean>(false);
+  const [copiedInviteVendorId, setCopiedInviteVendorId] = useState<string | null>(null);
 
   useEffect(() => {
     const storedToken = localStorage.getItem("nb_token");
     const storedUser = localStorage.getItem("nb_user");
     if (storedToken && storedUser) {
+      let parsedUser: any = null;
+      try {
+        parsedUser = JSON.parse(storedUser);
+      } catch {
+        parsedUser = null;
+      }
+      const isVendorUser =
+        parsedUser &&
+        (parsedUser.org_type === "vendor" || parsedUser.role === "vendor_admin" || parsedUser.role === "vendor");
+      if (isVendorUser) {
+        window.location.replace("/portal/vendor");
+        return;
+      }
       setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      setUser(parsedUser);
       setIsLoggedIn(true);
       loadDashboardData(storedToken);
     } else {
@@ -473,6 +490,40 @@ export default function BuilderPortalPage() {
       console.error("Error fetching RFQ detail:", err);
     } finally {
       setIsLoadingRfqDetail(false);
+    }
+  };
+
+  const generateInviteLinks = async (rfqId: string) => {
+    setIsGeneratingInvites(true);
+    try {
+      const res: any = await fetchApi(`/procurement/rfqs/${rfqId}/invite-links`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      setSelectedRfqDetail((prev: any) =>
+        prev
+          ? { ...prev, invited_vendors: res.invited_vendors || [], invites_count: (res.invited_vendors || []).length }
+          : prev
+      );
+    } catch (err: any) {
+      console.error("Error generating invite links:", err);
+    } finally {
+      setIsGeneratingInvites(false);
+    }
+  };
+
+  const inviteUrl = (signedPath: string) =>
+    typeof window !== "undefined" ? `${window.location.origin}${signedPath}` : signedPath;
+
+  const copyInviteLink = async (vendorId: string, signedPath: string) => {
+    const url = inviteUrl(signedPath);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedInviteVendorId(vendorId);
+      setTimeout(() => setCopiedInviteVendorId(null), 2500);
+    } catch {
+      alert(`Vendor RFQ link: ${url}`);
     }
   };
 
@@ -1053,45 +1104,6 @@ export default function BuilderPortalPage() {
                   </div>
                 )}
               </div>
-
-              {/* Audit Timeline Section */}
-              <div className="border-4 border-[#2C2624] p-6 bg-white shadow-[4px_4px_0px_#2C2624]">
-                <div className="flex justify-between items-center border-b-3 border-[#2C2624] pb-3 mb-4">
-                  <h3 className="text-base font-black uppercase tracking-tight text-[#2C2624]">
-                    Audit Activity Timeline
-                  </h3>
-                  <span className="text-[11px] font-bold uppercase text-[#2C2624]/60">
-                    Immutable System Log
-                  </span>
-                </div>
-
-                {recentActivity.length === 0 ? (
-                  <p className="text-xs font-bold uppercase text-[#2C2624]/60 py-4 text-center">
-                    No recent audit events.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {recentActivity.slice(0, 5).map((log) => (
-                      <div
-                        key={log.id}
-                        className="p-2.5 border-2 border-[#2C2624] bg-white flex items-center justify-between text-xs"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="font-black uppercase text-[#2C2624]">
-                            &bull; {log.action}
-                          </span>
-                          <span className="text-[10px] font-mono text-[#2C2624]/60 uppercase">
-                            {log.entity_type}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono text-[#2C2624]/60">
-                          {log.timestamp.split("T")[0]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         )}
@@ -1501,12 +1513,13 @@ export default function BuilderPortalPage() {
                       >
                         📄 Download PO PDF
                       </button>
-                      <Link
-                        href="/purchase-management"
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPoId(po.id)}
                         className="text-xs font-black uppercase px-3 py-1.5 bg-white text-[#2C2624] border-2 border-[#2C2624] hover:bg-[#FEF7EC]"
                       >
-                        Track Delivery
-                      </Link>
+                        Manage Delivery
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -2407,18 +2420,25 @@ export default function BuilderPortalPage() {
 
             {/* Invited Vendors */}
             <div className="border-3 border-[#2C2624] bg-white">
-              <div className="p-3 bg-[#2C2624] text-white font-black uppercase tracking-wider text-xs flex justify-between">
+              <div className="p-3 bg-[#2C2624] text-white font-black uppercase tracking-wider text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>Invited District Suppliers ({selectedRfqDetail.invited_vendors?.length || 0})</span>
-                <span>Invitation Status</span>
+                <button
+                  type="button"
+                  onClick={() => generateInviteLinks(selectedRfqDetail.id)}
+                  disabled={isGeneratingInvites}
+                  className="px-2 py-1 bg-[#FFE1C3] text-[#2C2624] border border-[#2C2624] text-[10px] font-black uppercase disabled:opacity-60"
+                >
+                  {isGeneratingInvites ? "Generating…" : "Generate / Refresh Links"}
+                </button>
               </div>
               <div className="divide-y-2 divide-black">
                 {selectedRfqDetail.invited_vendors?.length === 0 ? (
                   <div className="p-3 text-center text-xs font-bold uppercase text-[#2C2624]/60">
-                    No suppliers invited directly.
+                    No suppliers invited yet. Use Generate / Refresh Links to invite matching suppliers and create secure links.
                   </div>
                 ) : (
                   selectedRfqDetail.invited_vendors?.map((v: any, idx: number) => (
-                    <div key={v.invitation_id || idx} className="p-3 flex justify-between items-center text-xs">
+                    <div key={v.invitation_id || idx} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-black uppercase text-[#2C2624]">
@@ -2434,9 +2454,42 @@ export default function BuilderPortalPage() {
                           📍 {v.town}
                         </div>
                       </div>
-                      <span className="font-mono font-black text-xs uppercase px-2 py-0.5 bg-[#2C2624] text-white">
-                        {v.status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-black text-[10px] uppercase px-2 py-0.5 bg-[#2C2624] text-white">
+                          {v.status}
+                        </span>
+                        {v.signed_path && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => copyInviteLink(v.vendor_id, v.signed_path)}
+                              className="px-2 py-1 bg-[#B94D24] text-white border-2 border-[#2C2624] text-[10px] font-black uppercase"
+                            >
+                              {copiedInviteVendorId === v.vendor_id ? "✓ Copied" : "Copy Link"}
+                            </button>
+                            <a
+                              href={v.signed_path}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2 py-1 bg-white text-[#2C2624] border-2 border-[#2C2624] text-[10px] font-black uppercase"
+                            >
+                              Open
+                            </a>
+                            {v.phone && (
+                              <a
+                                href={`https://wa.me/91${String(v.phone).split(/[;,]/)[0].replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(
+                                  `${selectedRfqDetail.rfq_number} — ${selectedRfqDetail.title}. Submit your quotation: ${inviteUrl(v.signed_path)}`
+                                )}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2 py-1 bg-[#128C7E] text-white border-2 border-[#2C2624] text-[10px] font-black uppercase"
+                              >
+                                WhatsApp
+                              </a>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}
@@ -2460,6 +2513,16 @@ export default function BuilderPortalPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {selectedPoId && (
+        <PurchaseOrderDetailModal
+          poId={selectedPoId}
+          token={token}
+          roleMode="builder"
+          onClose={() => setSelectedPoId(null)}
+          onUpdated={() => loadDashboardData(token)}
+        />
       )}
     </div>
   );
