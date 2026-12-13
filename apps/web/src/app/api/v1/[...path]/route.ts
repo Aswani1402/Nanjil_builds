@@ -6202,11 +6202,17 @@ async function dispatch(req: NextRequest, path: string[]) {
     const user = await requireUser(req);
     if (!p1) {
       if (method === "GET") return listProjects(user);
-      if (method === "POST") return createProject(user, await req.json().catch(() => ({})));
+      if (method === "POST") {
+        requireBuilder(user);
+        return createProject(user, await req.json().catch(() => ({})));
+      }
     }
     if (p1) {
       if (method === "GET") return projectDetail(user, p1);
-      if (method === "PATCH" || method === "PUT") return updateProject(user, p1, await req.json().catch(() => ({})));
+      if (method === "PATCH" || method === "PUT") {
+        requireBuilder(user);
+        return updateProject(user, p1, await req.json().catch(() => ({})));
+      }
     }
   }
 
