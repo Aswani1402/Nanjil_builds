@@ -2,6 +2,18 @@ from packages.db.models.base import Base, TimestampMixin, generate_ulid
 from packages.db.models.auth_org import Organization, User, AuditLog
 from packages.db.models.security import PasswordResetToken, AdminTwoFactorChallenge, VendorContactEnquiry
 from packages.db.models.catalogue import Category, Subcategory, Material, MaterialAlias, ServiceCategory, Service
+
+from packages.db.models.catalogue_hierarchy import (
+    Manufacturer, Brand, BrandAlias, CatalogueProduct, CatalogueProductAlias,
+    CatalogueProductSpec, CatalogueProductVariant, CatalogueOrderableVariant,
+    CatalogueProductEvidence, CatalogueMaterialProductLink, CatalogueSourceMapping,
+)
+
+from packages.db.models.catalogue_hierarchy import (
+    Manufacturer, Brand, BrandAlias, CatalogueProduct, CatalogueProductAlias,
+    CatalogueProductSpec, CatalogueProductVariant, CatalogueOrderableVariant,
+    CatalogueProductEvidence, CatalogueMaterialProductLink, CatalogueSourceMapping,
+)
 from packages.db.models.vendor import (
     Vendor, VendorAlias, VendorCategoryMapping, VendorVerification,
     VendorMaterialMapping, VendorServiceMapping, VendorProductListing,
@@ -45,6 +57,28 @@ __all__ = [
     "MaterialAlias",
     "ServiceCategory",
     "Service",
+    "Manufacturer",
+    "Brand",
+    "BrandAlias",
+    "CatalogueProduct",
+    "CatalogueProductAlias",
+    "CatalogueProductSpec",
+    "CatalogueProductVariant",
+    "CatalogueOrderableVariant",
+    "CatalogueProductEvidence",
+    "CatalogueMaterialProductLink",
+    "CatalogueSourceMapping",
+    "Manufacturer",
+    "Brand",
+    "BrandAlias",
+    "CatalogueProduct",
+    "CatalogueProductAlias",
+    "CatalogueProductSpec",
+    "CatalogueProductVariant",
+    "CatalogueOrderableVariant",
+    "CatalogueProductEvidence",
+    "CatalogueMaterialProductLink",
+    "CatalogueSourceMapping",
     "Vendor",
     "VendorAlias",
     "VendorCategoryMapping",

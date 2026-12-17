@@ -114,6 +114,188 @@ def search_materials(
         ]
     }
 
+
+def _norm_text(v: str) -> str:
+    import re
+    v = (v or "").strip().lower()
+    v = re.sub(r"[^a-z0-9]+", " ", v)
+    return re.sub(r"\s+", " ", v).strip()
+
+
+def _score_match(q: str, *fields: str) -> tuple[int, str]:
+    nq = _norm_text(q)
+    if not nq:
+        return (0, "")
+    best = (0, "")
+    labels = ["name","spec","grade","code","alias","brand","product","variant"]
+    for label, f in zip(labels, fields):
+        nf = _norm_text(f)
+        if not nf:
+            continue
+        if nf == nq:
+            return (100, f"exact_{label}")
+        if nf.startswith(nq) or any(part.startswith(nq) for part in nf.split()):
+            if best[0] < 80: best = (80, f"prefix_{label}")
+        if nq in nf:
+            if best[0] < 60: best = (60, f"contains_{label}")
+        if len(nq) >= 4 and abs(len(nq)-len(nf)) <= 1:
+            overlap = len(set(nq) & set(nf))
+            if overlap >= max(3, len(set(nq))-1) and best[0] < 40:
+                best = (40, f"fuzzy_{label}")
+    return best
+
+
+@router.get("/materials/search")
+def search_materials_ranked(
+    q: str = Query("", description="Search query"),
+    category_id: Optional[str] = Query(None),
+    subcategory_id: Optional[str] = Query(None),
+    brand: Optional[str] = Query(None),
+    include_unverified_products: bool = Query(True),
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """Ranked material search across material/alias/brand/product/variant with stable pagination."""
+    query = db.query(Material).filter(Material.is_active == True)
+    if category_id:
+        query = query.filter(Material.category_id == category_id)
+    if subcategory_id:
+        query = query.filter(Material.subcategory_id == subcategory_id)
+    mats = query.all()
+    mat_ids = [m.id for m in mats]
+    alias_rows = db.query(MaterialAlias).filter(MaterialAlias.material_id.in_(mat_ids)).all() if mat_ids else []
+    aliases_by_mat = {}
+    for a in alias_rows:
+        aliases_by_mat.setdefault(a.material_id, []).append(a.alias_name)
+    brands_by_mat = {}
+    products_by_mat = {}
+    variants_by_mat = {}
+    try:
+        from packages.db.models.catalogue_hierarchy import Brand, CatalogueProduct, CatalogueOrderableVariant
+        prod_rows = db.query(CatalogueProduct).filter(CatalogueProduct.material_id.in_(mat_ids), CatalogueProduct.is_active == True).all() if mat_ids else []
+        if not include_unverified_products:
+            prod_rows = [p for p in prod_rows if (p.verification_status or '').lower() == 'verified']
+        brand_ids = [p.brand_id for p in prod_rows if p.brand_id]
+        brand_rows = db.query(Brand).filter(Brand.id.in_(brand_ids)).all() if brand_ids else []
+        bname = {b.id: b.name for b in brand_rows}
+        prod_ids = [p.id for p in prod_rows]
+        var_rows = db.query(CatalogueOrderableVariant).filter(CatalogueOrderableVariant.product_id.in_(prod_ids), CatalogueOrderableVariant.is_active == True).all() if prod_ids else []
+        for p in prod_rows:
+            products_by_mat.setdefault(p.material_id, []).append(p.name)
+            if p.brand_id and bname.get(p.brand_id):
+                brands_by_mat.setdefault(p.material_id, []).append(bname[p.brand_id])
+        for v in var_rows:
+            variants_by_mat.setdefault(v.material_id, []).append(v.display_label)
+    except Exception:
+        pass
+
+    qnorm = _norm_text(q)
+    results = []
+    for m in mats:
+        alias_text = " ".join(aliases_by_mat.get(m.id, []))
+        brand_text = " ".join(brands_by_mat.get(m.id, []))
+        product_text = " ".join(products_by_mat.get(m.id, []))
+        variant_text = " ".join(variants_by_mat.get(m.id, []))
+        if brand and _norm_text(brand) not in _norm_text(brand_text):
+            continue
+        score, reason = _score_match(q, m.name or "", m.spec or "", m.grade_variant or "", m.material_code or "", alias_text, brand_text, product_text, variant_text)
+        if qnorm and score == 0:
+            continue
+        results.append((score, m, reason))
+    results.sort(key=lambda x: (-x[0], (x[1].name or "").lower(), x[1].id))
+    total = len(results)
+    start = (page-1)*limit
+    page_rows = results[start:start+limit]
+    subcat_ids = list({m.subcategory_id for _,m,_ in page_rows if m.subcategory_id})
+    subcats = {s.id: s.name for s in db.query(Subcategory.id, Subcategory.name).filter(Subcategory.id.in_(subcat_ids)).all()} if subcat_ids else {}
+    cat_ids = list({m.category_id for _,m,_ in page_rows if m.category_id})
+    cats = {c.id: c.name for c in db.query(Category.id, Category.name).filter(Category.id.in_(cat_ids)).all()} if cat_ids else {}
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "pages": (total + limit - 1) // limit,
+        "items": [{
+            "id": m.id,
+            "material_code": m.material_code,
+            "category_id": m.category_id,
+            "category_name": cats.get(m.category_id, "General"),
+            "subcategory_id": m.subcategory_id,
+            "subcategory_name": subcats.get(m.subcategory_id, "General"),
+            "name": m.name,
+            "spec": m.spec,
+            "grade_variant": m.grade_variant,
+            "unit": m.unit,
+            "match_score": score,
+            "match_reason": reason,
+            "brands": sorted(set(brands_by_mat.get(m.id, [])))[:10],
+            "product_count": len(products_by_mat.get(m.id, [])),
+            "orderable_variant_count": len(variants_by_mat.get(m.id, [])),
+        } for score,m,reason in page_rows]
+    }
+
+
+@router.get("/materials/{material_id}/products")
+def list_material_products(material_id: str, include_unverified: bool = Query(True), db: Session = Depends(get_db)):
+    material = db.query(Material).filter(or_(Material.id == material_id, Material.material_code == material_id)).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    try:
+        from packages.db.models.catalogue_hierarchy import Brand, CatalogueProduct, CatalogueProductVariant, CatalogueOrderableVariant, CatalogueProductEvidence
+    except Exception:
+        return {"material_id": material.id, "material_name": material.name, "products": [], "note": "Catalogue hierarchy not available on this database"}
+    try:
+        prods = db.query(CatalogueProduct).filter(CatalogueProduct.material_id == material.id, CatalogueProduct.is_active == True).all()
+    except Exception:
+        return {"material_id": material.id, "material_name": material.name, "products": [], "note": "Catalogue hierarchy tables not present"}
+    if not include_unverified:
+        prods = [p for p in prods if (p.verification_status or '').lower() == 'verified']
+    brand_ids = [p.brand_id for p in prods if p.brand_id]
+    brands = {b.id: b for b in db.query(Brand).filter(Brand.id.in_(brand_ids)).all()} if brand_ids else {}
+    out = []
+    for p in prods:
+        variants = db.query(CatalogueProductVariant).filter(CatalogueProductVariant.product_id == p.id, CatalogueProductVariant.is_active == True).all()
+        variant_ids = [v.id for v in variants]
+        orderables = db.query(CatalogueOrderableVariant).filter(CatalogueOrderableVariant.variant_id.in_(variant_ids), CatalogueOrderableVariant.is_active == True).all() if variant_ids else []
+        evidence = db.query(CatalogueProductEvidence).filter(CatalogueProductEvidence.product_id == p.id).all()
+        b = brands.get(p.brand_id)
+        out.append({
+            "id": p.id,
+            "name": p.name,
+            "model_name": p.model_name,
+            "product_type": p.product_type,
+            "verification_status": p.verification_status,
+            "is_orderable": bool(p.is_orderable),
+            "official_url": p.official_url,
+            "brand": ({"id": b.id, "name": b.name, "verification_status": b.verification_status} if b else None),
+            "evidence_count": len(evidence),
+            "variants": [{
+                "id": v.id,
+                "variant_name": v.variant_name,
+                "grade": v.grade,
+                "size_label": v.size_label,
+                "thickness": v.thickness,
+                "finish": v.finish,
+                "color": v.color,
+                "pack_size": v.pack_size,
+                "unit": v.unit,
+                "verification_status": v.verification_status,
+            } for v in variants],
+            "orderable_variants": [{
+                "id": ov.id,
+                "variant_id": ov.variant_id,
+                "display_label": ov.display_label,
+                "sku_code": ov.sku_code,
+                "unit": ov.unit,
+                "pack_quantity": ov.pack_quantity,
+                "min_order_qty": ov.min_order_qty,
+                "is_orderable": bool(ov.is_orderable),
+                "verification_status": ov.verification_status,
+            } for ov in orderables],
+        })
+    return {"material_id": material.id, "material_name": material.name, "products": out}
+
 @router.get("/materials/{material_id}")
 def get_material(material_id: str, db: Session = Depends(get_db)):
     m = db.query(Material).filter(or_(Material.id == material_id, Material.material_code == material_id)).first()
