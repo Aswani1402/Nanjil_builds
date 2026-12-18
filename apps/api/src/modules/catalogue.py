@@ -2,7 +2,7 @@ import json
 from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 
 from packages.db.session import get_db
 from packages.db.models import (
@@ -60,6 +60,10 @@ def search_materials(
     q: Optional[str] = Query(None, description="Search query across material name and specs"),
     category_id: Optional[str] = Query(None, description="Filter by category ID"),
     subcategory_id: Optional[str] = Query(None, description="Filter by subcategory ID"),
+    brand_id: Optional[str] = Query(None, description="Filter by catalogue brand ID"),
+    product_id: Optional[str] = Query(None, description="Filter by catalogue product ID"),
+    brand: Optional[str] = Query(None, description="Filter by brand name"),
+    include_unverified_products: bool = Query(True, description="Include candidate/needs-verification products in brand/product filters"),
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db)
@@ -84,6 +88,24 @@ def search_materials(
         if alias_mat_ids:
             conds.append(Material.id.in_(alias_mat_ids))
         query = query.filter(or_(*conds))
+
+    if brand_id or product_id or (brand and brand.strip()):
+        from packages.db.models.catalogue_hierarchy import Brand as CatalogueBrand, CatalogueProduct as CatalogueProductModel
+        hierarchy_query = (
+            db.query(CatalogueProductModel.material_id)
+            .outerjoin(CatalogueBrand, CatalogueBrand.id == CatalogueProductModel.brand_id)
+            .filter(CatalogueProductModel.is_active == True)
+        )
+        if brand_id:
+            hierarchy_query = hierarchy_query.filter(CatalogueProductModel.brand_id == brand_id)
+        if product_id:
+            hierarchy_query = hierarchy_query.filter(CatalogueProductModel.id == product_id)
+        if brand and brand.strip():
+            hierarchy_query = hierarchy_query.filter(CatalogueBrand.name.ilike(f"%{brand.strip()}%"))
+        if not include_unverified_products:
+            hierarchy_query = hierarchy_query.filter(func.lower(CatalogueProductModel.verification_status) == "verified")
+        hierarchy_mat_ids = [row[0] for row in hierarchy_query.distinct().all()]
+        query = query.filter(Material.id.in_(hierarchy_mat_ids or ["__no_catalogue_product_match__"]))
 
     total = query.count()
     items = query.order_by(Material.id).offset((page - 1) * limit).limit(limit).all()
@@ -150,6 +172,8 @@ def search_materials_ranked(
     q: str = Query("", description="Search query"),
     category_id: Optional[str] = Query(None),
     subcategory_id: Optional[str] = Query(None),
+    brand_id: Optional[str] = Query(None),
+    product_id: Optional[str] = Query(None),
     brand: Optional[str] = Query(None),
     include_unverified_products: bool = Query(True),
     page: int = Query(1, ge=1),
@@ -174,6 +198,10 @@ def search_materials_ranked(
     try:
         from packages.db.models.catalogue_hierarchy import Brand, CatalogueProduct, CatalogueOrderableVariant
         prod_rows = db.query(CatalogueProduct).filter(CatalogueProduct.material_id.in_(mat_ids), CatalogueProduct.is_active == True).all() if mat_ids else []
+        if brand_id:
+            prod_rows = [p for p in prod_rows if p.brand_id == brand_id]
+        if product_id:
+            prod_rows = [p for p in prod_rows if p.id == product_id]
         if not include_unverified_products:
             prod_rows = [p for p in prod_rows if (p.verification_status or '').lower() == 'verified']
         brand_ids = [p.brand_id for p in prod_rows if p.brand_id]
@@ -198,6 +226,8 @@ def search_materials_ranked(
         product_text = " ".join(products_by_mat.get(m.id, []))
         variant_text = " ".join(variants_by_mat.get(m.id, []))
         if brand and _norm_text(brand) not in _norm_text(brand_text):
+            continue
+        if (brand_id or product_id) and m.id not in products_by_mat:
             continue
         score, reason = _score_match(q, m.name or "", m.spec or "", m.grade_variant or "", m.material_code or "", alias_text, brand_text, product_text, variant_text)
         if qnorm and score == 0:

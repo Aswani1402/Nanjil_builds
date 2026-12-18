@@ -103,6 +103,7 @@ def main():
     brands = load_csv(os.path.join(base, "catalogue_brands.csv"))
     products = load_csv(os.path.join(base, "catalogue_products.csv"))
     evidence = load_csv(os.path.join(base, "catalogue_product_evidence.csv"))
+    variants = load_csv(os.path.join(base, "catalogue_orderable_variants.csv"))
 
     report = {
         "mode": "apply" if args.apply else "dry-run",
@@ -122,6 +123,26 @@ def main():
     con.execute("PRAGMA foreign_keys=ON")
     cur = con.cursor()
     cols_cache = {}
+
+    def queue_review(source_record_type, source_record_key, canonical_entity_type, canonical_entity_id, mapping_status, notes):
+        rec = {
+            "id": uid("csm", f"review|{source_record_type}|{source_record_key}|{canonical_entity_type}|{canonical_entity_id}"),
+            "source_system": "workbook_master_reconciliation",
+            "source_record_type": source_record_type,
+            "source_record_key": source_record_key,
+            "canonical_entity_type": canonical_entity_type,
+            "canonical_entity_id": canonical_entity_id,
+            "mapping_status": mapping_status,
+            "notes": notes,
+            "created_at": now(),
+            "updated_at": now(),
+        }
+        natural_key = ["source_system", "source_record_type", "source_record_key", "canonical_entity_type", "canonical_entity_id"]
+        if args.apply:
+            res = upsert(cur, "catalogue_source_mappings", natural_key, rec, cols_cache)
+            report["counts"][f"review_{source_record_type}_{res}"] += 1
+        else:
+            report["counts"][f"review_{source_record_type}_would_upsert"] += 1
 
     required = [
         "materials", "material_aliases", "catalogue_brands", "catalogue_products",
@@ -166,17 +187,21 @@ def main():
             report["warnings"].append({"type": "unknown_mapping_status", "status": status, "canonical_material_id": cid})
 
     name_to_material = {}
+    mid_by_cid = {}
     for r in mapping:
         mid = r.get("existing_db_material_id")
         if not mid:
             continue
-        c = canon.get(r["canonical_material_id"], {})
+        cid = r["canonical_material_id"]
+        mid_by_cid[cid] = mid
+        c = canon.get(cid, {})
         name_to_material[norm(c.get("canonical_material_name", ""))] = mid
 
     # source mappings for matched materials
     for r in mapping:
         cid = r["canonical_material_id"]
         mid = r.get("existing_db_material_id") or None
+        status = r.get("mapping_status")
         c = canon.get(cid, {})
         if mid and mid in existing_materials:
             rec = {
@@ -198,6 +223,23 @@ def main():
                 report["counts"]["source_mapping_would_upsert"] += 1
         else:
             report["counts"]["unmatched_canonical_kept_for_review"] += 1
+            if status == "unmatched_new_canonical_candidate" and not mid:
+                notes = json.dumps({
+                    "canonical_material_id": cid,
+                    "canonical_material_name": c.get("canonical_material_name") or r.get("canonical_material_name"),
+                    "category": r.get("category"),
+                    "subcategory": r.get("subcategory"),
+                    "normalized_key": r.get("normalized_key"),
+                    "review": "Unmatched canonical candidate kept review-only; no active material inserted without a safe existing DB ID and category resolution.",
+                }, ensure_ascii=False)
+                queue_review(
+                    "canonical_material_candidate",
+                    f"canonical:{cid}",
+                    "material_candidate",
+                    cid,
+                    status,
+                    notes,
+                )
             if args.include_unmatched_canonicals:
                 report["warnings"].append({"type": "unmatched_canonical_not_inserted_missing_safe_category_resolution", "canonical_material_id": cid, "name": c.get("canonical_material_name", "")})
 
@@ -220,7 +262,7 @@ def main():
             "normalized_name": norm(name),
             "slug": norm(name).replace(" ", "-")[:255],
             "origin_country": r.get("origin_country") or None,
-            "website_url": r.get("official_url") or None,
+            "website_url": None,
             "verification_status": status,
             "is_active": 1,
             "created_at": now(),
@@ -231,6 +273,25 @@ def main():
             report["counts"][f"brand_{res}"] += 1
         else:
             report["counts"]["brand_would_upsert"] += 1
+        brand_notes = json.dumps({
+            "source_sheet": r.get("source_sheet"),
+            "source_row": r.get("source_row"),
+            "material_family": r.get("material_family"),
+            "matching_terms": r.get("matching_terms"),
+            "mapping_guardrail": r.get("mapping_guardrail"),
+            "reference_urls": r.get("reference_urls"),
+            "evidence_status": r.get("evidence_status"),
+            "notes": r.get("notes"),
+            "review": "Family-level candidate brand only; manufacturer, exact product line, grade, SKU and local availability require later verification.",
+        }, ensure_ascii=False)
+        queue_review(
+            "brand_candidate",
+            f"brand:{uid('brk', norm(r.get('material_family', '')) + '|' + norm(name))}",
+            "brand",
+            bid,
+            status,
+            brand_notes,
+        )
 
     # products (candidate/needs verification only; require resolvable material)
     for r in products:
@@ -242,6 +303,35 @@ def main():
         if not mid:
             report["counts"]["product_skipped_unresolved_material"] += 1
             report["warnings"].append({"type": "product_unresolved_material", "product_name": pname, "material_name": mat_name})
+            source_row = (r.get("source_row") or "").strip()
+            bname = (r.get("brand_name") or r.get("brand_or_manufacturer") or r.get("manufacturer") or "").strip()
+            evidence_status = (r.get("evidence_status") or "").strip() or None
+            raw_verification = (r.get("verification_status") or "Needs Verification").strip() or "Needs Verification"
+            product_key = f"product_evidence:{source_row}" if source_row else f"product_evidence:{uid('pev', norm(pname) + '|' + norm(mat_name))}"
+            product_entity = f"pev_{source_row}" if source_row else uid("pev", norm(pname) + "|" + norm(mat_name))
+            product_notes = json.dumps({
+                "source_sheet": r.get("source_sheet"),
+                "source_row": source_row,
+                "material_family": mat_name,
+                "brand_or_manufacturer": bname,
+                "product_or_model": pname,
+                "variant_or_spec_evidence": r.get("variant_or_spec_evidence"),
+                "evidence_status": evidence_status,
+                "evidence_verification_status": raw_verification,
+                "what_remains_before_orderable_sku": r.get("what_remains_before_orderable_sku"),
+                "source_url": r.get("source_url"),
+                "notes": r.get("notes"),
+                "queue_reason": "unresolved_product_material",
+                "review": "Product evidence preserved review-only; no product, variant, SKU or material link was fabricated without a safe material match.",
+            }, ensure_ascii=False)
+            queue_review(
+                "product_evidence_candidate",
+                product_key,
+                "product_evidence",
+                product_entity,
+                "Needs Verification",
+                product_notes,
+            )
             continue
         bname = (r.get("brand_name") or r.get("brand_or_manufacturer") or r.get("manufacturer") or "").strip()
         bid = brand_id_by_norm.get(norm(bname))
@@ -310,15 +400,45 @@ def main():
         else:
             report["counts"]["evidence_would_insert"] += 1
 
-    # material aliases: only insert when alias differs and target material is resolved by mapping.
+    # material aliases: preserve review candidates; activate only approved aliases.
     for r in aliases:
         alias = (r.get("alias_name") or "").strip()
         canon_name = (r.get("canonical_material_name") or "").strip()
-        if not alias or not canon_name or norm(alias) == norm(canon_name):
+        cid = (r.get("canonical_material_id") or "").strip()
+        if not alias or not canon_name or not cid:
+            report["counts"]["alias_invalid_rows"] += 1
+            report["warnings"].append({"type": "invalid_alias_row", "row": dict(r)})
             continue
-        mid = name_to_material.get(norm(canon_name))
+        mid = mid_by_cid.get(cid) or name_to_material.get(norm(canon_name))
+        review_status = (r.get("review_status") or "review_recommended").strip() or "review_recommended"
+        alias_notes = json.dumps({
+            "canonical_material_id": cid,
+            "canonical_material_name": canon_name,
+            "category": r.get("category"),
+            "subcategory": r.get("subcategory"),
+            "alias_name": alias,
+            "alias_type": r.get("alias_type"),
+            "locale": r.get("locale") or "en",
+            "review_status": review_status,
+            "reason": r.get("reason"),
+            "review": "Normalized spelling candidate preserved for review; not auto-verified as a semantic alias.",
+        }, ensure_ascii=False)
+        queue_review(
+            "material_alias_candidate",
+            f"alias:{cid}:{uid('alk', norm(alias))}",
+            "material_alias",
+            mid or cid,
+            review_status,
+            alias_notes,
+        )
         if not mid:
-            report["counts"]["alias_skipped_unresolved"] += 1
+            report["counts"]["alias_unresolved_material"] += 1
+            continue
+        if review_status.lower() not in {"approved", "verified", "active"}:
+            report["counts"]["alias_review_candidate_not_activated"] += 1
+            continue
+        if norm(alias) == norm(canon_name):
+            report["counts"]["alias_skipped_redundant_normalized_variant"] += 1
             continue
         if args.apply:
             cur.execute("SELECT id FROM material_aliases WHERE material_id=? AND lower(alias_name)=lower(?)", (mid, alias))
@@ -328,11 +448,39 @@ def main():
                 aid = uid("mal", f"alias|{mid}|{norm(alias)}")
                 cur.execute(
                     "INSERT INTO material_aliases (id, material_id, alias_name, locale, created_at, updated_at) VALUES (?,?,?,?,?,?)",
-                    (aid, mid, alias, "en", now(), now()),
+                    (aid, mid, alias, r.get("locale") or "en", now(), now()),
                 )
                 report["counts"]["alias_inserted"] += 1
         else:
             report["counts"]["alias_would_insert"] += 1
+
+    # Variant templates are review-only; do not create products, SKUs or orderable variants.
+    for r in variants:
+        family = (r.get("material_family") or "").strip()
+        source_row = (r.get("source_row") or "").strip()
+        template_status = (r.get("orderable_variant_status") or "template_only_needs_verified_product_and_sku").strip()
+        verification_status = (r.get("verification_status") or "Needs Verification").strip() or "Needs Verification"
+        variant_key = f"variant_template:{source_row}" if source_row else f"variant_template:{uid('vt', norm(family) + '|' + norm(r.get('required_orderable_attributes', '')))}"
+        variant_entity = f"vtpl_{source_row}" if source_row else uid("vtpl", norm(family))
+        variant_notes = json.dumps({
+            "source_sheet": r.get("source_sheet"),
+            "source_row": source_row,
+            "material_family": family,
+            "required_orderable_attributes": r.get("required_orderable_attributes"),
+            "orderable_hierarchy_example": r.get("orderable_hierarchy_example"),
+            "orderable_variant_status": template_status,
+            "verification_status": verification_status,
+            "notes": r.get("notes"),
+            "review": "Attribute template only; no actual product variant, SKU, price, quantity or orderable record was fabricated.",
+        }, ensure_ascii=False)
+        queue_review(
+            "orderable_variant_template",
+            variant_key,
+            "variant_template",
+            variant_entity,
+            template_status,
+            variant_notes,
+        )
 
     report["finished_at"] = now()
     if report["errors"]:
@@ -353,6 +501,7 @@ def main():
         "products_rows": len(products),
         "evidence_rows": len(evidence),
         "alias_rows": len(aliases),
+        "variant_template_rows": len(variants),
         "db_material_count": len(existing_materials),
     }
     out_path = os.path.join(base, "catalogue_import_dry_run_report.json" if args.dry_run else "catalogue_import_apply_report.json")

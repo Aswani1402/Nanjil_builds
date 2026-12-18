@@ -8,12 +8,6 @@ from packages.db.models.catalogue_hierarchy import (
     CatalogueProductSpec, CatalogueProductVariant, CatalogueOrderableVariant,
     CatalogueProductEvidence, CatalogueMaterialProductLink, CatalogueSourceMapping,
 )
-
-from packages.db.models.catalogue_hierarchy import (
-    Manufacturer, Brand, BrandAlias, CatalogueProduct, CatalogueProductAlias,
-    CatalogueProductSpec, CatalogueProductVariant, CatalogueOrderableVariant,
-    CatalogueProductEvidence, CatalogueMaterialProductLink, CatalogueSourceMapping,
-)
 from packages.db.models.vendor import (
     Vendor, VendorAlias, VendorCategoryMapping, VendorVerification,
     VendorMaterialMapping, VendorServiceMapping, VendorProductListing,
@@ -57,17 +51,6 @@ __all__ = [
     "MaterialAlias",
     "ServiceCategory",
     "Service",
-    "Manufacturer",
-    "Brand",
-    "BrandAlias",
-    "CatalogueProduct",
-    "CatalogueProductAlias",
-    "CatalogueProductSpec",
-    "CatalogueProductVariant",
-    "CatalogueOrderableVariant",
-    "CatalogueProductEvidence",
-    "CatalogueMaterialProductLink",
-    "CatalogueSourceMapping",
     "Manufacturer",
     "Brand",
     "BrandAlias",

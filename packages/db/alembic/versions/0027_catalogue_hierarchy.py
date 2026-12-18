@@ -297,42 +297,72 @@ def upgrade() -> None:
     if _has_table(insp, "catalogue_source_mappings") and "ix_catalogue_source_mappings_canonical_entity_id" not in _idx(insp, "catalogue_source_mappings"):
         op.create_index("ix_catalogue_source_mappings_canonical_entity_id", "catalogue_source_mappings", ["canonical_entity_id"], unique=False)
 
-    # Additive procurement references
+    # Additive procurement references (batch mode for SQLite FK/index safety)
     insp = sa.inspect(bind)
     for table in ("requirement_line_items", "quote_line_items", "purchase_order_items"):
         cols = _cols(insp, table)
         if not cols:
             continue
-        if table == "requirement_line_items":
-            _add_col(table, sa.Column("brand_id", sa.String(32), sa.ForeignKey("catalogue_brands.id"), nullable=True), cols)
-        else:
-            _add_col(table, sa.Column("material_id", sa.String(32), sa.ForeignKey("materials.id"), nullable=True), cols)
-        _add_col(table, sa.Column("product_id", sa.String(32), sa.ForeignKey("catalogue_products.id"), nullable=True), cols)
-        _add_col(table, sa.Column("product_variant_id", sa.String(32), sa.ForeignKey("catalogue_product_variants.id"), nullable=True), cols)
-        _add_col(table, sa.Column("orderable_variant_id", sa.String(32), sa.ForeignKey("catalogue_orderable_variants.id"), nullable=True), cols)
-        _add_col(table, sa.Column("selected_product_label", sa.String(500), nullable=True), cols)
-        _add_col(table, sa.Column("selected_variant_label", sa.String(500), nullable=True), cols)
-        insp = sa.inspect(bind)
+        to_add = []
+        # brand_id is carried on all procurement lines for selection provenance.
+        to_add.append(("brand_id", sa.Column("brand_id", sa.String(32), nullable=True), "catalogue_brands"))
+        # material_id already exists on requirement_line_items; additive on quote/PO lines.
+        if table != "requirement_line_items":
+            to_add.append(("material_id", sa.Column("material_id", sa.String(32), nullable=True), "materials"))
+        to_add.extend([
+            ("product_id", sa.Column("product_id", sa.String(32), nullable=True), "catalogue_products"),
+            ("product_variant_id", sa.Column("product_variant_id", sa.String(32), nullable=True), "catalogue_product_variants"),
+            ("orderable_variant_id", sa.Column("orderable_variant_id", sa.String(32), nullable=True), "catalogue_orderable_variants"),
+            ("selected_product_label", sa.Column("selected_product_label", sa.String(500), nullable=True), None),
+            ("selected_variant_label", sa.Column("selected_variant_label", sa.String(500), nullable=True), None),
+        ])
         idx = _idx(insp, table)
-        for col in ["material_id", "brand_id", "product_id", "product_variant_id", "orderable_variant_id"]:
-            if col in _cols(insp, table):
-                iname = f"ix_{table}_{col}"
-                if iname not in idx:
-                    op.create_index(iname, table, [col], unique=False)
+        with op.batch_alter_table(table) as batch_op:
+            for colname, col, fk_table in to_add:
+                if colname not in cols:
+                    batch_op.add_column(col)
+                    if fk_table:
+                        batch_op.create_foreign_key(
+                            f"fk_{table}_{colname}",
+                            fk_table,
+                            [colname],
+                            ["id"],
+                        )
+            cols_after = set(cols) | {cname for cname, _, _ in to_add}
+            for colname in ["material_id", "brand_id", "product_id", "product_variant_id", "orderable_variant_id"]:
+                if colname in cols_after:
+                    iname = f"ix_{table}_{colname}"
+                    if iname not in idx:
+                        batch_op.create_index(iname, [colname], unique=False)
+        insp = sa.inspect(bind)
 
 
 def downgrade() -> None:
     bind = op.get_bind()
     insp = sa.inspect(bind)
+    # Remove additive procurement selection columns/indexes. Use batch mode for SQLite
+    # so FK/index dependencies are recreated correctly when columns are dropped.
     for table, cols in {
-        "purchase_order_items": ["material_id", "product_id", "product_variant_id", "orderable_variant_id", "selected_product_label", "selected_variant_label"],
-        "quote_line_items": ["material_id", "product_id", "product_variant_id", "orderable_variant_id", "selected_product_label", "selected_variant_label"],
+        "purchase_order_items": ["material_id", "brand_id", "product_id", "product_variant_id", "orderable_variant_id", "selected_product_label", "selected_variant_label"],
+        "quote_line_items": ["material_id", "brand_id", "product_id", "product_variant_id", "orderable_variant_id", "selected_product_label", "selected_variant_label"],
         "requirement_line_items": ["brand_id", "product_id", "product_variant_id", "orderable_variant_id", "selected_product_label", "selected_variant_label"],
     }.items():
         existing = _cols(insp, table)
-        for col in cols:
-            if col in existing:
-                op.drop_column(table, col)
+        if not existing:
+            insp = sa.inspect(bind)
+            continue
+        idx = _idx(insp, table)
+        with op.batch_alter_table(table) as batch_op:
+            for col in cols:
+                iname = f"ix_{table}_{col}"
+                if iname in idx:
+                    try:
+                        batch_op.drop_index(iname)
+                    except Exception:
+                        pass
+            for col in cols:
+                if col in existing:
+                    batch_op.drop_column(col)
         insp = sa.inspect(bind)
     for table in [
         "catalogue_source_mappings",
