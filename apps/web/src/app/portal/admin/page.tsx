@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
 
-type AdminTab = "overview" | "verifications" | "listings" | "vendors" | "mappings" | "duplicates" | "builders" | "materials" | "audit_logs" | "whatsapp" | "users" | "orgs";
+type AdminTab = "overview" | "verifications" | "listings" | "vendors" | "mappings" | "catalogue_review" | "duplicates" | "builders" | "materials" | "audit_logs" | "whatsapp" | "users" | "orgs";
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
@@ -15,6 +15,8 @@ export default function AdminConsolePage() {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [vendorsList, setVendorsList] = useState<any[]>([]);
   const [mappingsList, setMappingsList] = useState<any[]>([]);
+  const [catalogueReview, setCatalogueReview] = useState<any>(null);
+  const [catalogueReviewBusy, setCatalogueReviewBusy] = useState(false);
   const [duplicatesList, setDuplicatesList] = useState<any[]>([]);
   const [buildersList, setBuildersList] = useState<any[]>([]);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
@@ -79,6 +81,9 @@ export default function AdminConsolePage() {
       setWaMessages(waMsgs || []);
       setUsersList(usrs?.users || []);
       setOrgsList(orgs?.organizations || []);
+      fetchApi<any>("/admin/catalogue/review?limit=100", { headers: authHeaders })
+        .then(setCatalogueReview)
+        .catch(() => setCatalogueReview(null));
       if (cats && cats.length > 0 && !newMatCatId) {
         setNewMatCatId(cats[0].id);
       }
@@ -303,6 +308,38 @@ export default function AdminConsolePage() {
     }
   };
 
+  const handleCatalogueReviewAction = async (reviewId: string, action: "approve" | "reject" | "request_verification") => {
+    let reason = "Approved via Admin Catalogue Review Console";
+    if (action !== "approve") {
+      const promptText = action === "reject"
+        ? "Enter reason for rejecting this catalogue record:"
+        : "Enter the verification information still required:";
+      const response = window.prompt(promptText);
+      if (!response || !response.trim()) return;
+      reason = response.trim();
+    }
+    setCatalogueReviewBusy(true);
+    setAdminError(null);
+    try {
+      const result = await fetchApi<any>(`/admin/catalogue/review/source-mappings/${reviewId}/transition`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ action, reason }),
+      });
+      setCatalogueReview((prev: any) => prev ? {
+        ...prev,
+        review_items: (prev.review_items || []).map((item: any) =>
+          item.id === reviewId ? { ...item, mapping_status: result.mapping_status || action } : item
+        ),
+      } : prev);
+    } catch (err: any) {
+      setAdminError(err?.message || "Catalogue review action failed");
+      alert(`Catalogue review failed: ${err.message}`);
+    } finally {
+      setCatalogueReviewBusy(false);
+    }
+  };
+
   const handleReviewVerification = async (verificationId: string, decision: "approve" | "reject") => {
     let reason = "";
     if (decision === "reject") {
@@ -411,6 +448,7 @@ export default function AdminConsolePage() {
           { id: "listings", label: `📦 Product Listings (${productListings.length})` },
           { id: "vendors", label: `🚛 Vendors Directory (${vendorsList.length})` },
           { id: "mappings", label: `🔗 Mapping Queue (${mappingsList.length})` },
+          { id: "catalogue_review", label: `🔎 Catalogue Review (${catalogueReview?.counts?.review_queue_total ?? 0})` },
           { id: "duplicates", label: `⚠️ Duplicate Review (${duplicatesList.length})` },
           { id: "builders", label: `🏗️ Builders (${buildersList.length})` },
           { id: "users", label: `👥 Users (${usersList.length})` },
@@ -897,6 +935,126 @@ export default function AdminConsolePage() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* CATALOGUE REVIEW QUEUE */}
+      {activeTab === "catalogue_review" && (
+        <div className="bg-white border-4 border-[#2C2624] shadow-[4px_4px_0px_#2C2624] p-6 space-y-4">
+          <div className="border-b-2 border-[#2C2624] pb-3 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 className="text-base font-black uppercase text-[#2C2624]">Catalogue Review Queue</h3>
+              <p className="text-xs text-[#2C2624] font-bold">
+                Review unresolved materials, aliases, candidate brands, product evidence and variant templates. Uncertain records remain unverified.
+              </p>
+            </div>
+            <span className="text-xs font-black bg-[#2C2624] text-white px-2.5 py-1 border-2 border-[#2C2624]">
+              {catalogueReview?.counts?.review_queue_total ?? 0} pending
+            </span>
+          </div>
+
+          {adminError && (
+            <div className="p-3 border-2 border-[#7D301A] bg-[#FEF7EC] text-[#7D301A] text-xs font-black uppercase">
+              {adminError}
+            </div>
+          )}
+
+          {!catalogueReview ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
+              Loading catalogue review queue...
+            </div>
+          ) : (catalogueReview.review_items || []).length === 0 ? (
+            <div className="p-8 text-center text-xs font-black uppercase text-[#2C2624]">
+              No pending catalogue review records.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[560px]">
+              <table className="min-w-full divide-y-2 divide-black text-left text-xs">
+                <thead className="bg-[#FEF7EC] font-black uppercase sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Type / Status</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Record and Evidence</th>
+                    <th className="px-4 py-2.5 border-r border-[#2C2624]">Entity</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-[#2C2624] font-bold">
+                  {(catalogueReview.review_items || []).map((item: any) => {
+                    let notes: any = {};
+                    try { notes = JSON.parse(item.notes || "{}"); } catch { notes = { raw_notes: item.notes }; }
+                    const evidenceUrls = String(notes.source_url || notes.reference_urls || notes.source_urls || "")
+                      .split("|")
+                      .map((u: string) => u.trim())
+                      .filter((u: string) => /^https?:\/\//i.test(u));
+                    const title = notes.product_or_model || notes.alias_name || notes.canonical_material_name || notes.material_family || item.source_record_key;
+                    const subtitle = notes.brand_or_manufacturer || notes.material_family || notes.category || notes.subcategory || "";
+                    const canApproveAlias = item.source_record_type === "material_alias_candidate" && String(item.canonical_entity_id || "").startsWith("mat_");
+                    return (
+                      <tr key={item.id} className="hover:bg-[#FFE1C3]/40 align-top">
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] uppercase">
+                          <div>{String(item.source_record_type || "").replaceAll("_", " ")}</div>
+                          <div className="mt-1 inline-block bg-[#FEF7EC] border border-[#2C2624] px-2 py-1 text-[10px]">
+                            {item.mapping_status}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] max-w-xl">
+                          <div className="font-black text-[#2C2624]">{title}</div>
+                          {subtitle && <div className="text-[#7D301A] mt-1">{subtitle}</div>}
+                          {notes.review && <div className="mt-1 text-[11px]">{notes.review}</div>}
+                          {notes.reason && <div className="mt-1 text-[11px]">{notes.reason}</div>}
+                          {notes.what_remains_before_orderable_sku && (
+                            <div className="mt-1 text-[11px]">Remaining verification: {notes.what_remains_before_orderable_sku}</div>
+                          )}
+                          {evidenceUrls.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {evidenceUrls.slice(0, 4).map((url: string) => (
+                                <a key={url} href={url} target="_blank" rel="noreferrer" className="underline text-[#B94D24] text-[11px] break-all">
+                                  Evidence link
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 border-r border-[#2C2624] font-mono text-[10px] break-all">
+                          {item.canonical_entity_id}
+                        </td>
+                        <td className="px-4 py-2.5 text-right space-x-2 whitespace-nowrap">
+                          {canApproveAlias && (
+                            <button
+                              disabled={catalogueReviewBusy}
+                              onClick={() => handleCatalogueReviewAction(item.id, "approve")}
+                              className="px-2.5 py-1 bg-[#FFE1C3] text-[#2C2624] font-black uppercase text-[10px] border border-[#2C2624] disabled:opacity-50"
+                            >
+                              Approve alias
+                            </button>
+                          )}
+                          <button
+                            disabled={catalogueReviewBusy}
+                            onClick={() => handleCatalogueReviewAction(item.id, "request_verification")}
+                            className="px-2.5 py-1 bg-white text-[#B94D24] font-black uppercase text-[10px] border border-[#2C2624] disabled:opacity-50"
+                          >
+                            Request info
+                          </button>
+                          <button
+                            disabled={catalogueReviewBusy}
+                            onClick={() => handleCatalogueReviewAction(item.id, "reject")}
+                            className="px-2.5 py-1 bg-white text-[#7D301A] font-black uppercase text-[10px] border border-[#2C2624] disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                          {!canApproveAlias && (
+                            <div className="mt-2 text-[10px] font-bold text-[#2C2624] max-w-[180px] ml-auto">
+                              Brand, product and variant records require primary-source verification; no automatic approval.
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -1952,6 +1952,12 @@ async function createRequirement(user: SessionUser, body: any) {
       capacity_or_workers: item.capacity_or_workers ? String(item.capacity_or_workers).trim() : null,
       target_price_paise: item.target_price_paise ?? null,
       spec_notes: item.spec_notes ? String(item.spec_notes).trim() : null,
+      brand_id: item.brand_id ? String(item.brand_id).trim() || null : null,
+      product_id: item.product_id ? String(item.product_id).trim() || null : null,
+      product_variant_id: item.product_variant_id ? String(item.product_variant_id).trim() || null : null,
+      orderable_variant_id: item.orderable_variant_id ? String(item.orderable_variant_id).trim() || null : null,
+      selected_product_label: item.selected_product_label ? String(item.selected_product_label).trim() || null : null,
+      selected_variant_label: item.selected_variant_label ? String(item.selected_variant_label).trim() || null : null,
     });
   }
 
@@ -1984,8 +1990,8 @@ async function createRequirement(user: SessionUser, body: any) {
     const rliId = newId("rli");
     await sql(
       `insert into requirement_line_items
-        (id, requirement_id, material_id, service_id, service_category_id, requirement_kind, material_name, subcategory_name, quantity, unit, duration_text, capacity_or_workers, target_price_paise, spec_notes)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+        (id, requirement_id, material_id, service_id, service_category_id, requirement_kind, material_name, subcategory_name, quantity, unit, duration_text, capacity_or_workers, target_price_paise, spec_notes, brand_id, product_id, product_variant_id, orderable_variant_id, selected_product_label, selected_variant_label)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
       [
         rliId,
         requirement.id,
@@ -2001,6 +2007,12 @@ async function createRequirement(user: SessionUser, body: any) {
         item.capacity_or_workers,
         item.target_price_paise,
         item.spec_notes,
+        item.brand_id,
+        item.product_id,
+        item.product_variant_id,
+        item.orderable_variant_id,
+        item.selected_product_label,
+        item.selected_variant_label,
       ]
     );
     insertedItems.push({ id: rliId, ...item });
@@ -2173,6 +2185,12 @@ async function requirementDetail(user: SessionUser, id: string) {
       capacity_or_workers: it.capacity_or_workers || null,
       target_price_paise: it.target_price_paise === null ? null : num(it.target_price_paise),
       spec_notes: it.spec_notes,
+      brand_id: it.brand_id || null,
+      product_id: it.product_id || null,
+      product_variant_id: it.product_variant_id || null,
+      orderable_variant_id: it.orderable_variant_id || null,
+      selected_product_label: it.selected_product_label || null,
+      selected_variant_label: it.selected_variant_label || null,
       active_rfq_id: it.active_rfq_id || rfq?.id || null,
       active_rfq_number: it.active_rfq_number || rfq?.rfq_number || null,
       active_rfq_title: it.active_rfq_title || null,
