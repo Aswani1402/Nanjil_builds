@@ -694,7 +694,7 @@ def match_vendors_for_requirement(
     2. Alias cross-reference (VendorAlias)
     3. Keyword candidate (Vendor.products_summary)
     Returns unique vendors ranked by match strength with badges, explanations and verification status.
-    Phone numbers of unverified vendors are masked.
+    Phone numbers are included for vendor contact.
     """
     requirement = db.query(Requirement).filter(
         Requirement.id == requirement_id,
@@ -851,7 +851,8 @@ def match_vendors_for_requirement(
             "match_type": item["match_types"][0],
             "match_types": item["match_types"],
             "match_explanation": "; ".join(item["match_explanations"]),
-            "phone_masked": v.phone if v.is_verified else (v.phone[:4] + "******" if v.phone else "")
+            "phone_masked": v.phone or "",
+            "phone": v.phone or ""
         })
 
     return {
@@ -1964,6 +1965,136 @@ def get_public_quote_form(
     }
 
 
+# --- Quotation submission fingerprint (parity with Next.js route.ts) ---
+# Canonical contract (Next apps/web/src/app/api/v1/[...path]/route.ts):
+#   line key fields/order:
+#     requirement_line_item_id | material_name | trunc(quantity) | unit |
+#     trunc(unit_price_paise) | trunc(tax_rate_bps) | tax_source | tax_notes
+#   lines fingerprint = sorted(line keys).join("\n")
+#   submission fingerprint = sha256(compact JSON of the fixed-order payload).hex()
+# Revisions (changed commercial content) are new Quote rows; only an exact active
+# duplicate retry is an idempotent conflict (409). The partial unique index
+# uq_quotes_rfq_vendor_fingerprint is the cross-worker backstop.
+import hashlib as _quote_hashlib  # noqa: E402
+import json as _quote_json  # noqa: E402
+import math as _quote_math  # noqa: E402
+
+_QUOTE_FP_EXCLUDED_STATUSES = {"rejected", "cancelled", "withdrawn"}
+
+
+def _fp_num(v):
+    if v is None or v == "":
+        return 0
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return 0
+    return f if _quote_math.isfinite(f) else 0
+
+
+def _fp_trunc_str(v):
+    # JS: String(Math.trunc(num(v)))
+    return str(_quote_math.trunc(_fp_num(v)))
+
+
+def _fp_str(v):
+    # JS: String(x || "") for nullable string fields.
+    if v is None or v is False or v == "":
+        return ""
+    return str(v)
+
+
+def _quote_line_field(line, name, numeric=False):
+    if isinstance(line, dict):
+        val = line.get(name)
+    else:
+        val = getattr(line, name, None)
+    return _fp_trunc_str(val) if numeric else _fp_str(val)
+
+
+def _quote_line_key(line) -> str:
+    return "|".join([
+        _quote_line_field(line, "requirement_line_item_id"),
+        _quote_line_field(line, "material_name"),
+        _quote_line_field(line, "quantity", numeric=True),
+        _quote_line_field(line, "unit"),
+        _quote_line_field(line, "unit_price_paise", numeric=True),
+        _quote_line_field(line, "tax_rate_bps", numeric=True),
+        _quote_line_field(line, "tax_source"),
+        _quote_line_field(line, "tax_notes"),
+    ])
+
+
+def _quote_lines_fingerprint(lines) -> str:
+    keys = sorted(_quote_line_key(l) for l in (lines or []))
+    return "\n".join(keys)
+
+
+def _fp_date_only(v) -> str:
+    if v is None or v == "":
+        return ""
+    if isinstance(v, datetime):
+        return v.date().isoformat()
+    if isinstance(v, date):
+        return v.isoformat()
+    return str(v)[:10]
+
+
+def _quote_terms(payment_terms, delivery_timeline):
+    terms = payment_terms.strip() if isinstance(payment_terms, str) else ""
+    terms = terms or "30 days net"
+    timeline = delivery_timeline.strip() if isinstance(delivery_timeline, str) else ""
+    return terms, timeline
+
+
+def _quote_submission_fingerprint(rfq_id, vendor_id, subtotal, tax, delivery, total,
+                                  valid_until, payment_terms, delivery_timeline,
+                                  lines_fp) -> str:
+    terms, timeline = _quote_terms(payment_terms, delivery_timeline)
+    payload = {
+        "rfq_id": rfq_id,
+        "vendor_id": vendor_id,
+        "subtotal_paise": int(subtotal or 0),
+        "tax_paise": int(tax or 0),
+        "delivery_paise": int(delivery or 0),
+        "total_paise": int(total or 0),
+        "valid_until": _fp_date_only(valid_until),
+        "payment_terms": terms,
+        "delivery_timeline": timeline,
+        "lines": lines_fp,
+    }
+    # JS JSON.stringify: compact separators, UTF-8, insertion-order keys, non-ASCII unescaped.
+    canonical = _quote_json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    return _quote_hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _quote_is_exact_duplicate(db, prior, new_lines_fp, subtotal, tax, delivery, total,
+                              valid_until, payment_terms, delivery_timeline) -> bool:
+    """Mirror Next.js prior-quote idempotency: same money + same terms + same lines."""
+    if prior is None:
+        return False
+    prior_lines = (
+        db.query(QuoteLineItem)
+        .filter(QuoteLineItem.quote_id == prior.id)
+        .all()
+    )
+    if _quote_lines_fingerprint(prior_lines) != new_lines_fp:
+        return False
+    same_money = (
+        int(prior.subtotal_paise or 0) == int(subtotal or 0)
+        and int(prior.tax_paise or 0) == int(tax or 0)
+        and int(prior.delivery_paise or 0) == int(delivery or 0)
+        and int(prior.total_paise or 0) == int(total or 0)
+    )
+    new_terms, new_timeline = _quote_terms(payment_terms, delivery_timeline)
+    same_terms = (
+        _fp_date_only(prior.valid_until) == _fp_date_only(valid_until)
+        and (prior.payment_terms or "") == new_terms
+        and (prior.delivery_timeline or "") == new_timeline
+    )
+    return same_money and same_terms
+
+
 @router.post("/quotes")
 def submit_quote(
     req: SubmitQuoteRequest,
@@ -2183,6 +2314,59 @@ def submit_quote(
                     db.rollback()
                     raise HTTPException(status_code=400, detail=eligibility_error)
 
+                # --- Idempotency / revision policy (parity with Next.js) ---
+                # Revisions (changed money/terms/lines) are allowed as new Quote rows;
+                # only an exact active duplicate retry is rejected with 409. The row
+                # locks above (RFQ -> Requirement -> Invitation) serialize concurrent
+                # same-vendor submits; the partial unique fingerprint index is the
+                # cross-worker backstop. Invitation status "quoted" is NOT a rejection.
+                fp_lines = _quote_lines_fingerprint(prepared_lines)
+                submission_fp = _quote_submission_fingerprint(
+                    locked_rfq.id,
+                    target_vendor_id,
+                    calc_subtotal_paise,
+                    calc_tax_paise,
+                    req.delivery_paise,
+                    total_paise,
+                    req.valid_until,
+                    req.payment_terms,
+                    req.delivery_timeline,
+                    fp_lines,
+                )
+
+                prior_active = None
+                prior_candidates = (
+                    db.query(Quote)
+                    .filter(Quote.rfq_id == locked_rfq.id, Quote.vendor_id == target_vendor_id)
+                    .order_by(Quote.created_at.desc())
+                    .all()
+                )
+                for _prior in prior_candidates:
+                    if (_prior.status or "").strip().lower() not in _QUOTE_FP_EXCLUDED_STATUSES:
+                        prior_active = _prior
+                        break
+
+                if prior_active is not None and _quote_is_exact_duplicate(
+                    db,
+                    prior_active,
+                    fp_lines,
+                    calc_subtotal_paise,
+                    calc_tax_paise,
+                    req.delivery_paise,
+                    total_paise,
+                    req.valid_until,
+                    req.payment_terms,
+                    req.delivery_timeline,
+                ):
+                    db.rollback()
+                    raise HTTPException(
+                        status_code=409,
+                        detail=(
+                            f"This exact quotation ({prior_active.quote_number}) was already "
+                            "submitted for this RFQ. Change at least one value to submit a revision."
+                        ),
+                    )
+
                 quote_number = generate_quote_number(db)
 
                 new_quote = Quote(
@@ -2190,6 +2374,7 @@ def submit_quote(
                     vendor_id=target_vendor_id,
                     quote_number=quote_number,
                     status="submitted",
+                    submission_fingerprint=submission_fp,
                     subtotal_paise=calc_subtotal_paise,
                     tax_paise=calc_tax_paise,
                     delivery_paise=req.delivery_paise,
@@ -2225,6 +2410,15 @@ def submit_quote(
                     raise HTTPException(
                         status_code=409,
                         detail="Could not persist quotation due to a concurrent numbering conflict. Please retry.",
+                    )
+                if _is_unique_violation(
+                    exc, ("uq_quotes_rfq_vendor_fingerprint", "submission_fingerprint")
+                ):
+                    # Cross-worker / concurrent exact-duplicate backstop. Rollback already
+                    # issued above; surface a safe conflict, never a raw database error.
+                    raise HTTPException(
+                        status_code=409,
+                        detail="This exact quotation was already submitted for this RFQ. Change at least one value to submit a revision.",
                     )
                 raise
             except Exception:

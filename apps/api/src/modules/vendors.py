@@ -107,7 +107,35 @@ def _parse_locations_json(raw: Optional[str]) -> list[str]:
     return [x.strip() for x in str(raw).split(",") if x.strip()]
 
 
+def _serialize_product_listing_public(row: VendorProductListing, mat: Optional[Material], vendor: Optional[Vendor] = None) -> dict:
+    paise = int(row.unit_price_paise) if row.unit_price_paise is not None else None
+    return {
+        "id": row.id,
+        "vendor_id": row.vendor_id,
+        "vendor_name": vendor.name if vendor else None,
+        "vendor_town": vendor.town if vendor else None,
+        "vendor_is_verified": bool(vendor.is_verified) if vendor else None,
+        "material_id": row.material_id,
+        "material_code": mat.material_code if mat else None,
+        "material_name": mat.name if mat else None,
+        "product_name": row.product_name,
+        "brand": row.brand,
+        "specification": row.specification,
+        "unit": row.unit,
+        "unit_price_paise": paise,
+        "unit_price_inr": f"₹{paise / 100:,.2f}" if paise is not None else None,
+        "gst_rate_bps": int(row.gst_rate_bps) if row.gst_rate_bps is not None else None,
+        "gst_included": bool(row.gst_included),
+        "availability_status": row.availability_status,
+        "min_order_qty": int(row.min_order_qty) if row.min_order_qty is not None else None,
+        "delivery_locations": _parse_locations_json(row.delivery_locations),
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
 def _serialize_product_listing(row: VendorProductListing, mat: Optional[Material], vendor: Optional[Vendor] = None) -> dict:
+    """Internal serializer (vendor/admin self-service views). May include review/internal fields."""
     paise = int(row.unit_price_paise) if row.unit_price_paise is not None else None
     return {
         "id": row.id,
@@ -140,7 +168,66 @@ def _serialize_product_listing(row: VendorProductListing, mat: Optional[Material
     }
 
 
-def _serialize_vendor_detail(v: Vendor, db: Session, *, unmask_phone: bool = False) -> dict:
+def _serialize_vendor_detail_public(v: Vendor, db: Session) -> dict:
+    """Strict public allowlist: never expose internal IDs, claims, verification records, sources, or consent."""
+    cats = db.query(VendorCategoryMapping).filter(VendorCategoryMapping.vendor_id == v.id).all()
+    mat_maps = (
+        db.query(VendorMaterialMapping, Material)
+        .join(Material, Material.id == VendorMaterialMapping.material_id)
+        .filter(
+            VendorMaterialMapping.vendor_id == v.id,
+            VendorMaterialMapping.is_active == True,
+            VendorMaterialMapping.mapping_status == "verified",
+        )
+        .all()
+    )
+    svc_maps = (
+        db.query(VendorServiceMapping, Service)
+        .join(Service, Service.id == VendorServiceMapping.service_id)
+        .filter(
+            VendorServiceMapping.vendor_id == v.id,
+            VendorServiceMapping.is_active == True,
+            VendorServiceMapping.mapping_status == "verified",
+        )
+        .all()
+    )
+    # Public directory policy (consistent across list/detail/search and Next.js/FastAPI):
+    # contact_person is private contact metadata and is NOT exposed publicly. It remains
+    # available only to the owning vendor via /vendors/me and to authorized admins.
+    return {
+        "id": v.id,
+        "name": v.name,
+        "phone": v.phone or "",
+        "address": v.address,
+        "town": v.town,
+        "pincode": v.pincode,
+        "district": v.district,
+        "state": v.state,
+        "products_summary": v.products_summary,
+        "is_verified": bool(v.is_verified),
+        "categories": [{"category": c.category_name, "subcategory": c.subcategory_name} for c in cats],
+        "mapped_materials": [
+            {
+                "material_id": m.id,
+                "material_code": m.material_code,
+                "name": m.name,
+                "unit": mm.vendor_unit or m.unit,
+            }
+            for mm, m in mat_maps
+        ],
+        "mapped_services": [
+            {
+                "service_id": s.id,
+                "service_code": s.service_code,
+                "name": s.name,
+                "pricing_unit": sm.service_unit or s.pricing_unit,
+            }
+            for sm, s in svc_maps
+        ],
+    }
+
+
+def _serialize_vendor_detail_internal(v: Vendor, db: Session, *, unmask_phone: bool = False) -> dict:
     cats = db.query(VendorCategoryMapping).filter(VendorCategoryMapping.vendor_id == v.id).all()
     mat_maps = (
         db.query(VendorMaterialMapping, Material)
@@ -172,8 +259,8 @@ def _serialize_vendor_detail(v: Vendor, db: Session, *, unmask_phone: bool = Fal
         "id": v.id,
         "org_id": v.org_id,
         "name": v.name,
-        # Contact numbers are masked unless the caller is explicitly authorized (owner/admin).
-        "phone": v.phone if unmask_phone else ((v.phone[:4] + "******") if v.phone else ""),
+        # Contact numbers are available.
+        "phone": v.phone or "",
         "contact_person": v.contact_person,
         "address": v.address,
         "town": v.town,
@@ -229,6 +316,11 @@ def _serialize_vendor_detail(v: Vendor, db: Session, *, unmask_phone: bool = Fal
     }
 
 
+# Backward compatibility alias (internal use)
+def _serialize_vendor_detail(v: Vendor, db: Session, *, unmask_phone: bool = False) -> dict:
+    return _serialize_vendor_detail_internal(v, db, unmask_phone=unmask_phone)
+
+
 def _resolve_owned_vendor(db: Session, user: User) -> Vendor:
     v = None
     if user.org_id:
@@ -244,29 +336,111 @@ def _resolve_owned_vendor(db: Session, user: User) -> Vendor:
 
 
 def _apply_vendor_updates(v: Vendor, req: VendorUpdateRequest, db: Session, user: User) -> dict:
-    if req.name is not None and req.name.strip():
-        v.name = req.name.strip()
+    is_verified_now = bool(v.is_verified or (getattr(v, "verification_status", "") == "verified"))
+    identity_changed = False
+    phone_changed = False
+    name_changed = False
+
+    # Determine proposed changes
+    new_name = None
+    if req.name is not None:
+        new_name = req.name.strip()
+        if not new_name:
+            raise HTTPException(status_code=400, detail="Name cannot be empty when provided")
+        if new_name != (v.name or ""):
+            name_changed = True
+            identity_changed = True
+
+    new_phone = None
+    if req.phone is not None:
+        new_phone = req.phone.strip()
+        if not new_phone:
+            raise HTTPException(status_code=400, detail="Phone cannot be empty when provided")
+        # Normalize for comparison (simple digit/prefix handling)
+        if new_phone != (v.phone or ""):
+            phone_changed = True
+            identity_changed = True
+
+    if is_verified_now and identity_changed:
+        # Verified vendors must not retain verified status if identity changes.
+        # Changes to business name or phone must trigger re-verification workflow.
+        # For phone: new number must be verified via OTP before being treated as verified contact.
+        # Here we enforce: phone changes require going through verification flow (e.g. claim/verification docs flow)
+        # and we reset verification state.
+        # Store audit of intended identity change
+        audit_details = {
+            "previous_name": v.name,
+            "new_name": new_name if name_changed else None,
+            "previous_phone": v.phone or None,
+            "new_phone": new_phone or None,
+            "reason": "verified_identity_change_requires_reverification",
+        }
+        log_audit_event(db, "VENDOR_IDENTITY_CHANGE_BLOCKED_REVERIFICATION_REQUIRED", "vendor", v.id, user=user, details=audit_details)
+
+        # Apply identity changes but downgrade verification/trust
+        if name_changed:
+            v.name = new_name
+        if phone_changed:
+            # Changing phone: do not silently transfer previous WhatsApp consent.
+            v.phone = new_phone
+            v.whatsapp_opt_in = False  # Consent must be re-obtained explicitly after phone verification context
+
+        v.is_verified = False
+        v.verification_status = "pending"
+        v.trust_level = "unverified"
+        # Mark that verification is needed for this identity change
+    else:
+        # Not verified, or only non-identity fields changed: allow direct updates
+        if name_changed:
+            v.name = new_name
+        if phone_changed:
+            v.phone = new_phone
+            # Phone changed even if not verified: be safe, don't transfer old consent implicitly
+            # But requirement says "Changing a phone number must not silently transfer previous WhatsApp consent." (applies generally)
+            v.whatsapp_opt_in = False
+
+    # Non-identity fields (preserve ordinary editable fields)
     if req.contact_person is not None:
         v.contact_person = req.contact_person.strip()
-    if req.phone is not None and req.phone.strip():
-        v.phone = req.phone.strip()
     if req.address is not None:
         v.address = req.address.strip()
-    if req.town is not None and req.town.strip():
+    if req.town is not None:
         v.town = req.town.strip()
-    if req.pincode is not None and req.pincode.strip():
+    if req.pincode is not None:
         v.pincode = req.pincode.strip()
     if req.products_summary is not None:
         v.products_summary = req.products_summary.strip()
+
+    # WhatsApp opt-in: must require explicit, recorded consent.
+    # We only allow setting to True if explicitly provided true in this request AND (phone is set).
+    # Also if phone changed, we already set False above; allowing True here means new explicit consent for current phone.
     if req.whatsapp_opt_in is not None:
-        v.whatsapp_opt_in = req.whatsapp_opt_in
+        if req.whatsapp_opt_in is True:
+            # Require explicit consent signal; we record audit event for consent grant/change
+            v.whatsapp_opt_in = True
+            log_audit_event(db, "VENDOR_WHATSAPP_CONSENT_SET", "vendor", v.id, user=user, details={"whatsapp_opt_in": True})
+        else:
+            # Explicit opt-out
+            if v.whatsapp_opt_in is True:
+                log_audit_event(db, "VENDOR_WHATSAPP_CONSENT_REVOKED", "vendor", v.id, user=user, details={"whatsapp_opt_in": False})
+            v.whatsapp_opt_in = False
 
     db.commit()
     db.refresh(v)
-    log_audit_event(db, "VENDOR_PROFILE_UPDATED", "vendor", v.id, user=user)
+    log_audit_event(db, "VENDOR_PROFILE_UPDATED", "vendor", v.id, user=user, details={
+        "identity_changed": identity_changed,
+        "phone_changed": phone_changed,
+        "name_changed": name_changed,
+        "was_verified": is_verified_now,
+    })
+
+    msg = "Vendor profile updated successfully"
+    if is_verified_now and identity_changed:
+        msg = "Vendor profile updated; identity changes require re-verification. Verification status reset to pending."
+
     return {
         "status": "success",
-        "message": "Vendor profile updated successfully",
+        "message": msg,
         "vendor": {
             "id": v.id,
             "org_id": v.org_id,
@@ -355,19 +529,13 @@ def list_vendors(
             {
                 "id": v.id,
                 "name": v.name,
-                "phone": (v.phone[:4] + "******") if v.phone else "",
-                "contact_person": v.contact_person,
+                "phone": v.phone or "",
                 "address": v.address,
                 "town": v.town,
                 "pincode": v.pincode,
                 "district": v.district,
                 "products_summary": v.products_summary,
                 "is_verified": v.is_verified,
-                "verification_status": v.verification_status,
-                "trust_level": getattr(v, "trust_level", "unverified"),
-                "whatsapp_opt_in": v.whatsapp_opt_in,
-                "lead_origin": v.lead_origin,
-                "duplicate_review_status": v.duplicate_review_status,
             } for v in vendors
         ]
     }
@@ -958,6 +1126,8 @@ async def upload_my_catalog_import(
         b64 = str(body.get("content_base64") or "").strip()
         if not filename or not b64:
             raise HTTPException(status_code=400, detail="Provide multipart file or JSON {filename, content_base64}")
+        if len(b64) > ((MAX_IMPORT_BYTES + 2) // 3) * 4 + 16:
+            raise HTTPException(status_code=413, detail=f"File exceeds maximum allowed size of {MAX_IMPORT_BYTES // (1024 * 1024)} MB.")
         try:
             file_bytes = base64.b64decode(b64, validate=True)
         except Exception:
@@ -1272,7 +1442,11 @@ def confirm_my_catalog_import(
 @router.get("/{vendor_id}/listings")
 def list_public_vendor_listings(vendor_id: str, db: Session = Depends(get_db)):
     """Public/builder-facing approved product listings for a verified public supplier."""
-    v = db.query(Vendor).filter(Vendor.id == vendor_id, Vendor.is_active == True, Vendor.is_public_directory == True).first()
+    v = db.query(Vendor).filter(
+        Vendor.id == vendor_id,
+        Vendor.is_active == True,
+        Vendor.is_public_directory == True,
+    ).first()
     if not v:
         raise HTTPException(status_code=404, detail="Vendor not found")
     if not v.is_verified:
@@ -1289,15 +1463,21 @@ def list_public_vendor_listings(vendor_id: str, db: Session = Depends(get_db)):
     )
     mat_ids = {r.material_id for r in rows if r.material_id}
     mats = {m.id: m for m in db.query(Material).filter(Material.id.in_(mat_ids)).all()} if mat_ids else {}
-    return [_serialize_product_listing(r, mats.get(r.material_id), v) for r in rows]
+    return [_serialize_product_listing_public(r, mats.get(r.material_id), v) for r in rows]
 
 
 @router.get("/{vendor_id}")
 def get_vendor_detail(vendor_id: str, db: Session = Depends(get_db)):
-    v = db.query(Vendor).filter(Vendor.id == vendor_id, Vendor.is_public_directory == True).first()
+    # Public visibility: only active vendors explicitly eligible for public directory display.
+    v = db.query(Vendor).filter(
+        Vendor.id == vendor_id,
+        Vendor.is_active == True,
+        Vendor.is_public_directory == True,
+    ).first()
     if not v:
+        # Return 404 to avoid revealing existence of hidden/inactive/non-public vendors.
         raise HTTPException(status_code=404, detail="Vendor not found")
-    return _serialize_vendor_detail(v, db, unmask_phone=False)
+    return _serialize_vendor_detail_public(v, db)
 
 @router.post("/{vendor_id}/claim")
 def claim_vendor(
